@@ -25,8 +25,11 @@ public final class HandheldRadioItem extends Item {
 		if (player.isShiftKeyDown()) {
 			if (HandheldStationService.hasBattery(stack)) {
 				give(serverPlayer, HandheldStationService.removeBattery(serverPlayer, stack));
-			} else if (HandheldStationService.removeAntenna(stack)) {
-				give(serverPlayer, new ItemStack(SkyfieldMod.RUBBER_DUCK_ANTENNA_ITEM));
+			} else {
+				ItemStack antenna = HandheldStationService.removeAntenna(stack);
+				if (!antenna.isEmpty()) {
+					give(serverPlayer, antenna);
+				}
 			}
 			return InteractionResult.SUCCESS;
 		}
@@ -37,8 +40,8 @@ public final class HandheldRadioItem extends Item {
 			serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal("已装入 Skyfield™ L2A电池"));
 			return InteractionResult.SUCCESS;
 		}
-		if (offhand.getItem() == SkyfieldMod.RUBBER_DUCK_ANTENNA_ITEM && !HandheldStationService.hasAntenna(stack)) {
-			if (HandheldStationService.installAntenna(stack)) {
+		if (offhand.getItem() instanceof HandheldAntennaItem && !HandheldStationService.hasAntenna(stack)) {
+			if (HandheldStationService.installAntenna(stack, offhand)) {
 				offhand.shrink(1);
 				serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal("已装上标准移动电台胶棒天线"));
 			}

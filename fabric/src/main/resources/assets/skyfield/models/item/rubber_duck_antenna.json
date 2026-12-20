@@ -1,107 +1,28 @@
 {
 	"format_version": "26.3",
-	"credit": "Made with Blockbench",
-	"parent": "minecraft:block/block",
+	"credit": "Skyfield Radio / standard mobile rubber-duck antenna (MCX handheld item)",
 	"textures": {
 		"2": "skyfield:block/rubber_duck_antenna_standard"
 	},
 	"elements": [
 		{
-			"name": "connector-collar",
-			"from": [
-				6.5,
-				0,
-				6.5
-			],
-			"to": [
-				9.5,
-				0.8,
-				9.5
-			],
-			"rotation": {
-				"angle": 0,
-				"axis": "y",
-				"origin": [
-					0,
-					-2,
-					0
-				]
-			},
-			"faces": {
-				"north": {
-					"uv": [
-						4,
-						12,
-						12,
-						14
-					],
-					"texture": "#2"
-				},
-				"east": {
-					"uv": [
-						4,
-						12,
-						12,
-						14
-					],
-					"texture": "#2"
-				},
-				"south": {
-					"uv": [
-						4,
-						12,
-						12,
-						14
-					],
-					"texture": "#2"
-				},
-				"west": {
-					"uv": [
-						4,
-						12,
-						12,
-						14
-					],
-					"texture": "#2"
-				},
-				"up": {
-					"uv": [
-						4,
-						0,
-						12,
-						8
-					],
-					"texture": "#2"
-				},
-				"down": {
-					"uv": [
-						4,
-						0,
-						12,
-						8
-					],
-					"texture": "#2"
-				}
-			}
-		},
-		{
 			"name": "connector-subcollar",
 			"from": [
-				7.5,
+				8,
 				0.5,
 				7.5
 			],
 			"to": [
-				8.5,
-				1.3,
-				8.5
+				8.25,
+				0.8,
+				7.75
 			],
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
 				"origin": [
 					0,
-					-1.5,
+					-2.5,
 					0
 				]
 			},
@@ -165,21 +86,21 @@
 		{
 			"name": "antenna-mast-48_7cm",
 			"from": [
-				7.7,
-				1.3,
+				7.95,
+				0.3,
 				7.7
 			],
 			"to": [
 				8.3,
-				9.0792,
-				8.3
+				2.7,
+				8.05
 			],
 			"rotation": {
 				"angle": 0,
 				"axis": "y",
 				"origin": [
 					-0.25,
-					-1.5,
+					-2.5,
 					-0.25
 				]
 			},
@@ -240,5 +161,126 @@
 				}
 			}
 		}
-	]
+	],
+	"display": {
+		"thirdperson_righthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0,
+				2,
+				0
+			],
+			"scale": [
+				0.55,
+				0.55,
+				0.55
+			]
+		},
+		"thirdperson_lefthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0,
+				2,
+				0
+			],
+			"scale": [
+				0.55,
+				0.55,
+				0.55
+			]
+		},
+		"firstperson_righthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0,
+				2,
+				0
+			],
+			"scale": [
+				0.65,
+				0.65,
+				0.65
+			]
+		},
+		"firstperson_lefthand": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0,
+				2,
+				0
+			],
+			"scale": [
+				0.65,
+				0.65,
+				0.65
+			]
+		},
+		"gui": {
+			"rotation": [
+				30,
+				45,
+				0
+			],
+			"translation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				0.75,
+				0.75,
+				0.75
+			]
+		},
+		"ground": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0,
+				2,
+				0
+			],
+			"scale": [
+				0.6,
+				0.6,
+				0.6
+			]
+		},
+		"fixed": {
+			"rotation": [
+				0,
+				0,
+				0
+			],
+			"translation": [
+				0,
+				0,
+				0
+			],
+			"scale": [
+				0.6,
+				0.6,
+				0.6
+			]
+		}
+	}
 }

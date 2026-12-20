@@ -132,15 +132,10 @@ public final class SkyfieldMod implements ModInitializer {
 		new AntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, ANTENNA_ID)))
 	);
 	public static final Identifier RUBBER_DUCK_ANTENNA_ID = Identifier.fromNamespaceAndPath(MOD_ID, "rubber_duck_antenna");
-	public static final AntennaBlock RUBBER_DUCK_ANTENNA = Registry.register(
-		BuiltInRegistries.BLOCK,
-		RUBBER_DUCK_ANTENNA_ID,
-		new AntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, RUBBER_DUCK_ANTENNA_ID)))
-	);
 	public static final BlockEntityType<AntennaBlockEntity> ANTENNA_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		ANTENNA_ID,
-		new BlockEntityType<>(AntennaBlockEntity::new, Set.of(ANTENNA, RUBBER_DUCK_ANTENNA))
+		new BlockEntityType<>(AntennaBlockEntity::new, Set.of(ANTENNA))
 	);
 	public static final Item ANTENNA_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
@@ -153,7 +148,7 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Item RUBBER_DUCK_ANTENNA_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
 		RUBBER_DUCK_ANTENNA_ID,
-		new BlockItem(RUBBER_DUCK_ANTENNA, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, RUBBER_DUCK_ANTENNA_ID)).stacksTo(64).useBlockDescriptionPrefix())
+		new HandheldAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, RUBBER_DUCK_ANTENNA_ID)).stacksTo(16))
 	);
 	public static final Identifier L2A_BATTERY_ID = Identifier.fromNamespaceAndPath(MOD_ID, "l2a_battery");
 	public static final Item L2A_BATTERY_ITEM = Registry.register(
@@ -270,7 +265,6 @@ public final class SkyfieldMod implements ModInitializer {
 		);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, CHUNK_ANCHOR_ENTITY);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, AUDIO_CONSOLE_ENTITY);
-		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, BATTERY_CHARGER_ENTITY);
 		LOGGER.info("Skyfield Radio loaded: transceiver + power adapter, hidden wire links, Team Reborn Energy on adapter, panel packets registered");
 	}
 

@@ -9,6 +9,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -83,7 +84,7 @@ final class HandheldStationService {
 	}
 
 	static boolean hasAntenna(ItemStack stack) {
-		return tag(stack).getBooleanOr("antenna", false);
+		return tag(stack).getIntOr("antenna_item_id", -1) >= 0;
 	}
 
 	static void setFrequency(ItemStack stack, long value) {
@@ -126,20 +127,25 @@ final class HandheldStationService {
 		return battery;
 	}
 
-	static boolean installAntenna(ItemStack handheld) {
-		if (hasAntenna(handheld)) {
+	static boolean installAntenna(ItemStack handheld, ItemStack antennaStack) {
+		if (hasAntenna(handheld) || !(antennaStack.getItem() instanceof HandheldAntennaItem)) {
 			return false;
 		}
-		edit(handheld, tag -> tag.putBoolean("antenna", true));
+		int id = BuiltInRegistries.ITEM.getId(antennaStack.getItem());
+		edit(handheld, tag -> tag.putInt("antenna_item_id", id));
 		return true;
 	}
 
-	static boolean removeAntenna(ItemStack handheld) {
+	static ItemStack removeAntenna(ItemStack handheld) {
 		if (!hasAntenna(handheld)) {
-			return false;
+			return ItemStack.EMPTY;
 		}
-		edit(handheld, tag -> tag.putBoolean("antenna", false));
-		return true;
+		int id = tag(handheld).getIntOr("antenna_item_id", -1);
+		edit(handheld, tag -> tag.remove("antenna_item_id"));
+		if (id < 0) {
+			return ItemStack.EMPTY;
+		}
+		return new ItemStack(BuiltInRegistries.ITEM.byId(id));
 	}
 
 	static void acceptMicrophone(ServerPlayer player, byte[] pcm) {

@@ -1,82 +1,26 @@
 {
-  "format_version": "26.3",
-  "credit": "Made with Blockbench",
-  "parent": "minecraft:block/block",
-  "textures": {
-    "front": "skyfield:block/battery_charger_front",
-    "side": "skyfield:block/battery_charger_side",
-    "particle": "skyfield:block/battery_charger_panel",
-    "panel": "skyfield:block/battery_charger_panel"
-  },
-  "elements": [
-    {
-      "name": "casing",
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#front"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#panel"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#panel"
-        }
-      }
-    }
-  ]
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"textures": {
+		"front": "skyfield:block/battery_charger_front",
+		"side": "skyfield:block/battery_charger_side",
+		"particle": "skyfield:block/battery_charger_panel",
+		"panel": "skyfield:block/battery_charger_panel"
+	},
+	"elements": [
+		{
+			"from": [5, 0, 5],
+			"to": [11, 3, 11],
+			"rotation": {"angle": 0, "axis": "y", "origin": [7, 0, 7]},
+			"faces": {
+				"north": {"uv": [4, 8, 10, 11], "texture": "#side"},
+				"east": {"uv": [4, 4, 10, 7], "texture": "#side"},
+				"south": {"uv": [4, 4, 10, 7], "texture": "#side"},
+				"west": {"uv": [4, 4, 10, 7], "texture": "#side"},
+				"up": {"uv": [5, 5, 11, 11], "texture": "#front"},
+				"down": {"uv": [0, 0, 6, 6], "texture": "#panel"}
+			}
+		}
+	]
 }
