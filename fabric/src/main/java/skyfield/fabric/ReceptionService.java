@@ -10,6 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import skyfield.core.receiver.FmReceiver;
 import skyfield.antenna.HalfWaveDipole;
 import skyfield.propagation.FresnelDiffraction;
+import skyfield.propagation.Deygout;
 import skyfield.core.rf.Coax;
 import skyfield.core.rf.RfMath;
 import skyfield.core.rf.SMeter;
@@ -53,26 +54,28 @@ final class ReceptionService {
 		double h2 = antennaHeightAboveGround(level, rxPos);
 		double horizonLossDb = FresnelDiffraction.beyondHorizonLossDb(horizontal, h1, h2);
 		int steps = Math.clamp((int)Math.ceil(horizontal / 4.0), 8, 96);
-		double maxV = 0.0;
-		for (int i = 1; i < steps; i++) {
+		List<Deygout.ProfilePoint> profile = new ArrayList<>(steps + 1);
+		for (int i = 0; i <= steps; i++) {
 			double t = i / (double)steps;
+			if (i == 0) {
+				profile.add(new Deygout.ProfilePoint(0.0, tx.y));
+				continue;
+			}
+			if (i == steps) {
+				profile.add(new Deygout.ProfilePoint(horizontal, rx.y));
+				continue;
+			}
 			double px = tx.x + dx * t;
 			double pz = tx.z + dz * t;
 			int groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
 				(int)Math.floor(px), (int)Math.floor(pz));
-			double lineY = tx.y + (rx.y - tx.y) * t;
-			double obstruction = groundY - lineY;
 			double d1 = horizontal * t;
 			double d2 = horizontal - d1;
 			// Standard-refraction effective Earth radius (k = 4/3).
 			double bulge = d1 * d2 / (2.0 * FresnelDiffraction.EFFECTIVE_EARTH_RADIUS_METERS);
-			double effectiveObstruction = obstruction + bulge;
-			if (effectiveObstruction <= 0.0) {
-				continue;
-			}
-			maxV = Math.max(maxV, FresnelDiffraction.fresnelParameter(effectiveObstruction, d1, d2, wavelength));
+			profile.add(new Deygout.ProfilePoint(d1, groundY + bulge));
 		}
-		return (maxV > 0.0 ? FresnelDiffraction.knifeEdgeLossDb(maxV) : 0.0) + horizonLossDb;
+		return Deygout.lossDb(profile, frequencyHz) + horizonLossDb;
 	}
 
 	private static double antennaHeightAboveGround(Level level, BlockPos antennaPos) {
