@@ -11,6 +11,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * Sends 50 ms (2400 samples @ 48 kHz) receiver audio frames to players who
@@ -25,7 +27,11 @@ final class AudioStreamService {
 	}
 
 	static void register(ServerPlayer player, BlockPos transceiverPos) {
-		SESSIONS.put(player.getUUID(), new Session(transceiverPos.immutable()));
+		register(player, transceiverPos.asLong());
+	}
+
+	static void register(ServerPlayer player, long key) {
+		SESSIONS.put(player.getUUID(), new Session(key));
 	}
 
 	static void stop(UUID playerId) {
@@ -37,7 +43,7 @@ final class AudioStreamService {
 		Iterator<Map.Entry<UUID, Session>> iterator = SESSIONS.entrySet().iterator();
 		while (iterator.hasNext()) {
 			Map.Entry<UUID, Session> entry = iterator.next();
-			if (!entry.getValue().transceiverPos().equals(pos)) {
+			if (entry.getValue().key() != pos.asLong()) {
 				continue;
 			}
 			ServerPlayer player = level.getServer().getPlayerList().getPlayer(entry.getKey());
@@ -61,6 +67,14 @@ final class AudioStreamService {
 	}
 
 	static void receiveMic(ServerPlayer player, SkyfieldPackets.MicFrame frame) {
+		if (frame.pos() == HandheldStationService.KEY) {
+			ItemStack stack = player.getMainHandItem();
+			if (HandheldStationService.isHandheld(stack) && HandheldStationService.transmitting(stack)
+				&& HandheldStationService.microphoneEnabled(stack)) {
+				HandheldStationService.acceptMicrophone(player, frame.pcm());
+			}
+			return;
+		}
 		BlockPos pos = BlockPos.of(frame.pos());
 		if (player.level().getBlockEntity(pos) instanceof TransceiverBlockEntity radio && radio.transmitting
 			&& radio.microphoneEnabled) {
@@ -79,6 +93,24 @@ final class AudioStreamService {
 		return pcm;
 	}
 
-	private record Session(BlockPos transceiverPos) {
+	static void tickHandhelds(MinecraftServer server) {
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			Session session = SESSIONS.get(player.getUUID());
+			if (session == null || session.key() != HandheldStationService.KEY) {
+				continue;
+			}
+			ItemStack stack = player.getMainHandItem();
+			if (!HandheldStationService.isHandheld(stack)) {
+				continue;
+			}
+			ReceptionService.Result result = ReceptionService.receiveHandheld(player, stack, FRAME_SAMPLES);
+			if (result == null || result.squelched()) {
+				continue;
+			}
+			ServerPlayNetworking.send(player, new SkyfieldPackets.AudioFrame(HandheldStationService.KEY, toPcm(result.audio())));
+		}
+	}
+
+	private record Session(long key) {
 	}
 }

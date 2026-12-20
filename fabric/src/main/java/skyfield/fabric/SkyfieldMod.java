@@ -50,7 +50,7 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Item F145MO_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
 		F145MO_ID,
-		new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, F145MO_ID)).stacksTo(1))
+		new HandheldRadioItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, F145MO_ID)).stacksTo(1))
 	);
 	public static final Identifier POWER_ADAPTER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "power_adapter");
 	public static final PowerAdapterBlock POWER_ADAPTER = Registry.register(
@@ -226,6 +226,10 @@ public final class SkyfieldMod implements ModInitializer {
 		registerCreativeTab();
 		SkyfieldPackets.init();
 		ServerTickEvents.END_SERVER_TICK.register(PowerAdapterBlockEntity::distributeAll);
+		ServerTickEvents.END_SERVER_TICK.register(server -> {
+			HandheldStationService.tickStations(server);
+			AudioStreamService.tickHandhelds(server);
+		});
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (player.isShiftKeyDown() && player.getItemInHand(hand).getItem() instanceof CableToolItem tool) {
 				return tool.tryCut(player, level);

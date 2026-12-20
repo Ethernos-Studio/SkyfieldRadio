@@ -87,6 +87,10 @@ final class PanelService {
 			AudioStreamService.stop(player.getUUID());
 			return;
 		}
+		if (action.pos() == HandheldStationService.KEY) {
+			HandheldStationService.handleAction(player, action.op());
+			return;
+		}
 		ServerLevel level = player.level();
 		BlockPos pos = BlockPos.of(action.pos());
 		if (!level.hasChunkAt(pos)) {

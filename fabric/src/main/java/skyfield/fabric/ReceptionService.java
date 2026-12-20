@@ -7,6 +7,10 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import java.util.UUID;
 import skyfield.core.receiver.FmReceiver;
 import skyfield.antenna.HalfWaveDipole;
 import skyfield.propagation.FresnelDiffraction;
@@ -110,11 +114,27 @@ final class ReceptionService {
 			|| !(level.getBlockEntity(receiver.antennaPos) instanceof AntennaBlockEntity)) {
 			return null;
 		}
+		return receiveAt(level, Vec3.atCenterOf(receiver.antennaPos), receiver.getBlockPos(), receiver.getBlockPos(),
+			receiver.frequencyHz, receiver.coaxMeters, samples, null, receiver.getBlockPos().asLong());
+	}
+
+	static Result receiveHandheld(ServerPlayer player, ItemStack stack, int samples) {
+		if (!HandheldStationService.isHandheld(stack) || !HandheldStationService.hasAntenna(stack)
+			|| HandheldStationService.batteryEnergy(stack) <= 0L) {
+			return null;
+		}
+		return receiveAt(player.level(), player.getEyePosition(), player.blockPosition(), null,
+			HandheldStationService.frequency(stack), 0, samples, player.getUUID(),
+			0x48414E44L + player.getUUID().getLeastSignificantBits());
+	}
+
+	private static Result receiveAt(Level level, Vec3 rxAntenna, BlockPos rxHeightPos, BlockPos receiverBlockPos,
+			long receiverFrequencyHz, int receiverCoaxMeters, int samples, UUID excludePlayer, long noiseSeed) {
 		double noiseFloorDbm = RfMath.noiseFloorDbm(IF_BANDWIDTH_HZ, NOISE_FIGURE_DB, EXTERNAL_NOISE_DB);
-		double receiverCoaxLossDb = Coax.matchedLossDb(receiver.coaxMeters, receiver.frequencyHz);
+		double receiverCoaxLossDb = Coax.matchedLossDb(receiverCoaxMeters, receiverFrequencyHz);
 		List<Transmitter> transmitters = new ArrayList<>();
 		for (BlockPos pos : CoaxLinkIndex.radios(level)) {
-			if (pos.equals(receiver.getBlockPos())) {
+			if (pos.equals(receiverBlockPos)) {
 				continue;
 			}
 			if (!level.hasChunkAt(pos)) {
@@ -124,12 +144,11 @@ final class ReceptionService {
 				|| tx.antennaPos == null || !(level.getBlockEntity(tx.antennaPos) instanceof AntennaBlockEntity)) {
 				continue;
 			}
-			long offsetHz = tx.frequencyHz - receiver.frequencyHz;
+			long offsetHz = tx.frequencyHz - receiverFrequencyHz;
 			if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) {
 				continue;
 			}
 			Vec3 txAntenna = Vec3.atCenterOf(tx.antennaPos);
-			Vec3 rxAntenna = Vec3.atCenterOf(receiver.antennaPos);
 			double dx = rxAntenna.x - txAntenna.x;
 			double dy = rxAntenna.y - txAntenna.y;
 			double dz = rxAntenna.z - txAntenna.z;
@@ -145,7 +164,7 @@ final class ReceptionService {
 				pathLossDb = sky.lossDb();
 			} else {
 				pathLossDb = FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
-					+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.antennaPos, receiver.antennaPos, tx.frequencyHz);
+					+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.antennaPos, rxHeightPos, tx.frequencyHz);
 			}
 			double eirpDbm = RfMath.wattsToDbm(tx.powerWatts())
 				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz)
@@ -157,6 +176,49 @@ final class ReceptionService {
 				audio = new double[samples];
 			}
 			transmitters.add(new Transmitter(offsetHz, receivedDbm, audio));
+		}
+		if (level instanceof ServerLevel serverLevel) {
+			for (ServerPlayer player : serverLevel.getServer().getPlayerList().getPlayers()) {
+				if (player.level() != level || player.getUUID().equals(excludePlayer)) {
+					continue;
+				}
+				ItemStack handheld = player.getMainHandItem();
+				if (!HandheldStationService.isHandheld(handheld) || !HandheldStationService.transmitting(handheld)
+					|| !HandheldStationService.hasAntenna(handheld)
+					|| HandheldStationService.batteryEnergy(handheld) <= 0L) {
+					continue;
+				}
+				long txFrequency = HandheldStationService.frequency(handheld);
+				long offsetHz = txFrequency - receiverFrequencyHz;
+				if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) {
+					continue;
+				}
+				Vec3 txAntenna = player.getEyePosition();
+				double dx = rxAntenna.x - txAntenna.x;
+				double dy = rxAntenna.y - txAntenna.y;
+				double dz = rxAntenna.z - txAntenna.z;
+				double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
+				double txGainDbi = HalfWaveDipole.gainDbi(dx, dy, dz);
+				double rxGainDbi = HalfWaveDipole.gainDbi(-dx, -dy, -dz);
+				double pathLossDb;
+				if (txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ) {
+					Skywave.Result sky = Skywave.evaluate(txFrequency, Math.sqrt(dx * dx + dz * dz), Skywave.Ionosphere.DAY);
+					if (!sky.supported()) {
+						continue;
+					}
+					pathLossDb = sky.lossDb();
+				} else {
+					pathLossDb = FresnelDiffraction.freeSpaceLossDb(distance, txFrequency)
+						+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, player.blockPosition(), rxHeightPos, txFrequency);
+				}
+				double eirpDbm = RfMath.wattsToDbm(HandheldStationService.powerWatts(handheld)) + txGainDbi;
+				double receivedDbm = eirpDbm - pathLossDb + rxGainDbi - receiverCoaxLossDb;
+				double[] audio = HandheldStationService.transmitAudio(player, samples);
+				if (audio == null) {
+					audio = new double[samples];
+				}
+				transmitters.add(new Transmitter(offsetHz, receivedDbm, audio));
+			}
 		}
 		if (transmitters.isEmpty()) {
 			return null;
@@ -171,7 +233,7 @@ final class ReceptionService {
 				baseband[i] = baseband[i].add(signal[i].scale(amplitude));
 			}
 		}
-		Awgn.add(baseband, Math.pow(10.0, noiseFloorDbm / 10.0), 0x5EEDL + receiver.getBlockPos().asLong() + receiver.frequencyHz);
+		Awgn.add(baseband, Math.pow(10.0, noiseFloorDbm / 10.0), 0x5EEDL + noiseSeed + receiverFrequencyHz);
 		FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ, IF_BANDWIDTH_HZ, 8.0, 2.0, 1024).receive(baseband, noiseFloorDbm);
 		SMeter meter = SMeter.of(result.signalPowerDbm(), true);
 		return new Result(true, result.signalPowerDbm(), result.snrDb(), meter.sUnits(), meter.display(), result.squelched(), result.audio());
