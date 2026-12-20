@@ -99,6 +99,8 @@ final class PanelService {
 				case "console_toggle" -> console.toggleBroadcasting();
 				case "console_program" -> console.nextProgram();
 				case "console_refresh" -> {
+					ProgramLibrary.refresh();
+					console.ensureProgramValid();
 				}
 				default -> {
 					return;

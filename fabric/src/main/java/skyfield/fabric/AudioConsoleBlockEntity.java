@@ -19,9 +19,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  */
 public final class AudioConsoleBlockEntity extends BlockEntity {
 	private static final int FRAME_SAMPLES = 2_400;
-	private static final String[] PROGRAMS = {"1 kHz 测试音", "440 Hz 持续音"};
 	private boolean broadcasting;
-	private int programIndex;
+	private String program = ProgramLibrary.TONE_1K;
 	private long cursor;
 
 	public AudioConsoleBlockEntity(BlockPos pos, BlockState state) {
@@ -33,11 +32,18 @@ public final class AudioConsoleBlockEntity extends BlockEntity {
 	}
 
 	public String programName() {
-		return PROGRAMS[this.programIndex];
+		return ProgramLibrary.label(this.program);
 	}
 
 	public int programCount() {
-		return PROGRAMS.length;
+		return ProgramLibrary.programIds().size();
+	}
+
+	void ensureProgramValid() {
+		if (!ProgramLibrary.programIds().contains(this.program)) {
+			this.program = ProgramLibrary.TONE_1K;
+			this.cursor = 0L;
+		}
 	}
 
 	void toggleBroadcasting() {
@@ -46,7 +52,7 @@ public final class AudioConsoleBlockEntity extends BlockEntity {
 	}
 
 	void nextProgram() {
-		this.programIndex = (this.programIndex + 1) % PROGRAMS.length;
+		this.program = ProgramLibrary.next(this.program);
 		this.cursor = 0L;
 		this.sync();
 	}
@@ -62,7 +68,7 @@ public final class AudioConsoleBlockEntity extends BlockEntity {
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		output.putBoolean("broadcasting", this.broadcasting);
-		output.putInt("program_index", this.programIndex);
+		output.putString("program", this.program);
 		output.putLong("cursor", this.cursor);
 	}
 
@@ -70,7 +76,9 @@ public final class AudioConsoleBlockEntity extends BlockEntity {
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		this.broadcasting = input.getBooleanOr("broadcasting", false);
-		this.programIndex = Math.clamp(input.getIntOr("program_index", 0), 0, PROGRAMS.length - 1);
+		String legacy = input.getIntOr("program_index", 0) == 1 ? ProgramLibrary.TONE_440 : ProgramLibrary.TONE_1K;
+		this.program = input.getStringOr("program", legacy);
+		this.ensureProgramValid();
 		this.cursor = input.getLongOr("cursor", 0L);
 	}
 
@@ -89,9 +97,19 @@ public final class AudioConsoleBlockEntity extends BlockEntity {
 			return;
 		}
 		double[] samples = new double[FRAME_SAMPLES];
-		double frequency = console.programIndex == 0 ? 1_000.0 : 440.0;
-		for (int i = 0; i < samples.length; i++) {
-			samples[i] = Math.sin(2.0 * Math.PI * frequency * (console.cursor + i) / 48_000.0) * 0.7;
+		double[] clip = ProgramLibrary.clip(console.program);
+		if (clip != null) {
+			if (clip.length == 0) {
+				return;
+			}
+			for (int i = 0; i < samples.length; i++) {
+				samples[i] = clip[(int)((console.cursor + i) % clip.length)];
+			}
+		} else {
+			double frequency = ProgramLibrary.TONE_440.equals(console.program) ? 440.0 : 1_000.0;
+			for (int i = 0; i < samples.length; i++) {
+				samples[i] = Math.sin(2.0 * Math.PI * frequency * (console.cursor + i) / 48_000.0) * 0.7;
+			}
 		}
 		console.cursor += samples.length;
 		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
