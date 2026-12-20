@@ -27,6 +27,10 @@ import dev.groundwave.core.rf.RfMath;
 import dev.groundwave.core.rf.SMeter;
 import dev.groundwave.core.rf.RfNoise;
 import dev.groundwave.noise.ReceiverNoise;
+import dev.groundwave.link.LinkEngine;
+import dev.groundwave.link.LinkReport;
+import dev.groundwave.link.LinkRequest;
+import dev.groundwave.space.Vector3;
 import dev.groundwave.core.signal.Awgn;
 import dev.groundwave.core.signal.Complex;
 import dev.groundwave.core.signal.FmBaseband;
@@ -245,8 +249,11 @@ final class ReceptionService {
 				}
 				pathLossDb = sky.lossDb();
 			} else {
-				pathLossDb = FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
-					+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.antennaPos, rxHeightPos, tx.frequencyHz);
+				Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos,
+					tx.frequencyHz, tx.foldedPowerWatts());
+				pathLossDb = gatewayLoss != null ? gatewayLoss
+					: FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
+						+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.antennaPos, rxHeightPos, tx.frequencyHz);
 			}
 			double txSwr = AntennaBlockEntity.swrAt(tx.frequencyHz);
 			double eirpDbm = RfMath.wattsToDbm(tx.foldedPowerWatts())
@@ -291,8 +298,11 @@ final class ReceptionService {
 					}
 					pathLossDb = sky.lossDb();
 				} else {
-					pathLossDb = FresnelDiffraction.freeSpaceLossDb(distance, txFrequency)
-						+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, player.blockPosition(), rxHeightPos, txFrequency);
+					Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos,
+						txFrequency, HandheldStationService.foldedPowerWatts(handheld));
+					pathLossDb = gatewayLoss != null ? gatewayLoss
+						: FresnelDiffraction.freeSpaceLossDb(distance, txFrequency)
+							+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, player.blockPosition(), rxHeightPos, txFrequency);
 				}
 				double txSwr = AntennaBlockEntity.swrAt(txFrequency);
 				double eirpDbm = RfMath.wattsToDbm(HandheldStationService.foldedPowerWatts(handheld))
@@ -326,6 +336,22 @@ final class ReceptionService {
 		double smoothedDbm = agc.update(result.signalPowerDbm());
 		SMeter meter = SMeter.of(smoothedDbm, true);
 		return new Result(true, smoothedDbm, result.snrDb(), meter.sUnits(), meter.display(), result.squelched(), result.audio());
+	}
+
+	private static Double groundwaveVhfLoss(Level level, Vec3 txAntenna, Vec3 rxAntenna, BlockPos rxHeightPos,
+			long frequencyHz, double transmitPowerWatts) {
+		if (!(level instanceof ServerLevel serverLevel)
+			|| frequencyHz < 30_000_000L || frequencyHz > 3_000_000_000L) {
+			return null;
+		}
+		LinkReport report = LinkEngine.evaluate(new SkyfieldGroundwaveWorld(serverLevel, rxHeightPos),
+			new LinkRequest(toVector(txAntenna), toVector(rxAntenna), frequencyHz, transmitPowerWatts, 0.0, 0.0,
+				(int)IF_BANDWIDTH_HZ, 0.0, level.isThundering() ? 1.0 : 0.0));
+		return report.supported() ? report.pathLossDb() : null;
+	}
+
+	private static Vector3 toVector(Vec3 point) {
+		return new Vector3(point.x, point.y, point.z);
 	}
 
 	record Result(boolean hasSignal, double signalDbm, double snrDb, double sUnits, String sMeterText, boolean squelched, double[] audio) {
