@@ -2,13 +2,17 @@ package skyfield.fabric;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.slf4j.Logger;
@@ -95,6 +99,7 @@ public final class SkyfieldMod implements ModInitializer {
 
 	@Override
 	public void onInitialize() {
+		registerCreativeTab();
 		SkyfieldPackets.init();
 		ServerPlayNetworking.registerGlobalReceiver(
 			SkyfieldPackets.PanelAction.TYPE,
@@ -107,6 +112,33 @@ public final class SkyfieldMod implements ModInitializer {
 			POWER_ADAPTER_ENTITY
 		);
 		LOGGER.info("Skyfield Radio loaded: transceiver + power adapter, hidden wire links, Team Reborn Energy on adapter, panel packets registered");
+	}
+
+	private static void registerCreativeTab() {
+		Registry.register(
+			BuiltInRegistries.CREATIVE_MODE_TAB,
+			ResourceKey.create(Registries.CREATIVE_MODE_TAB, Identifier.fromNamespaceAndPath(MOD_ID, "skyfield")),
+			FabricCreativeModeTab.builder()
+				.title(Component.translatable("itemGroup.skyfield"))
+				.icon(() -> new ItemStack(TRANSCEIVER_ITEM))
+				.displayItems((parameters, output) -> {
+					output.accept(TRANSCEIVER_ITEM);
+					output.accept(POWER_ADAPTER_ITEM);
+					output.accept(ANTENNA_ITEM);
+					output.accept(POWER_WIRE_2M);
+					output.accept(POWER_WIRE_5M);
+					output.accept(POWER_WIRE_10M);
+					output.accept(POWER_WIRE_20M);
+					output.accept(POWER_WIRE_50M);
+					output.accept(CABLE_TOOL_ITEM);
+					output.accept(COAX_2M);
+					output.accept(COAX_5M);
+					output.accept(COAX_10M);
+					output.accept(COAX_20M);
+					output.accept(COAX_50M);
+				})
+				.build()
+		);
 	}
 
 	private static Item registerPowerWire(int meters) {

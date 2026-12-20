@@ -8,6 +8,7 @@
 	"item.skyfield.power_wire_50m": "50m Power Wire",
 	"item.skyfield.cable_tool": "Cable Tool",
 	"block.skyfield.antenna": "Skyfield Whip Antenna",
+	"itemGroup.skyfield": "Skyfield Radio",
 	"item.skyfield.coax_2m": "2m Coaxial Feedline",
 	"item.skyfield.coax_5m": "5m Coaxial Feedline",
 	"item.skyfield.coax_10m": "10m Coaxial Feedline",
