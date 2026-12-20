@@ -83,9 +83,7 @@ final class TransceiverScreen extends Screen {
 	@Override
 	public void onClose() {
 		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
-		if (!(this.bool("transmitting") && this.bool("microphoneEnabled"))) {
-			RadioMic.stop();
-		}
+		RadioMic.update(pos, this.bool("transmitting") && this.bool("microphoneEnabled"));
 		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, "ui_closed", ""));
 		RadioAudio.stop();
 		super.onClose();
