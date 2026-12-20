@@ -87,6 +87,9 @@ public final class TransceiverBlock extends BaseEntityBlock {
 		if (stack.getItem() instanceof CoaxWireItem) {
 			return CoaxWireItem.useOnBlock(player, level, pos, stack);
 		}
+		if (stack.getItem() instanceof AudioCableItem) {
+			return AudioCableItem.useOnBlock(player, level, pos, stack);
+		}
 		if (stack.getItem() instanceof PowerWireItem) {
 			return PowerWireItem.useOnBlock(player, level, pos, stack);
 		}

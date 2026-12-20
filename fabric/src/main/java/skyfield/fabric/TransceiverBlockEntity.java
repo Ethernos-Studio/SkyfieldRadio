@@ -33,6 +33,9 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public boolean transmitting;
 	public BlockPos antennaPos;
 	public int coaxMeters;
+	public BlockPos audioSourcePos;
+	public int audioCableMeters;
+	public String audioCableLabel = "";
 
 	public final SimpleEnergyStorage energyStorage = new SimpleEnergyStorage(CAPACITY, MAX_INSERT, MAX_EXTRACT) {
 		@Override
@@ -75,13 +78,23 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		if (count <= 0) {
 			return;
 		}
-		int shift = count;
-		System.arraycopy(this.microphone, shift, this.microphone, 0, MIC_BUFFER_SAMPLES - shift);
+		double[] samples = new double[count];
 		for (int i = 0; i < count; i++) {
 			int lo = pcm[i * 2] & 0xFF;
 			int hi = pcm[i * 2 + 1];
-			this.microphone[MIC_BUFFER_SAMPLES - count + i] = (short)(lo | (hi << 8)) / 32768.0;
+			samples[i] = (short)(lo | (hi << 8)) / 32768.0;
 		}
+		this.acceptSamples(samples);
+	}
+
+	void acceptSamples(double[] samples) {
+		int count = Math.min(samples.length, MIC_BUFFER_SAMPLES);
+		if (count <= 0) {
+			return;
+		}
+		int shift = count;
+		System.arraycopy(this.microphone, shift, this.microphone, 0, MIC_BUFFER_SAMPLES - shift);
+		System.arraycopy(samples, 0, this.microphone, MIC_BUFFER_SAMPLES - count, count);
 		this.micLastTick = this.level == null ? 0L : this.level.getGameTime();
 	}
 
@@ -120,6 +133,41 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		return true;
 	}
 
+	public boolean hasAudioSource() {
+		return this.audioSourcePos != null;
+	}
+
+	boolean connectAudioSource(BlockPos target, int meters) {
+		if (this.audioSourcePos != null) {
+			return false;
+		}
+		this.audioSourcePos = target.immutable();
+		this.audioCableMeters = meters;
+		this.audioCableLabel = "";
+		this.sync();
+		return true;
+	}
+
+	boolean removeAudioSource(Level level, Vec3 dropPoint) {
+		if (this.audioSourcePos == null) {
+			return false;
+		}
+		ItemEntity drop = new ItemEntity(level, dropPoint.x, dropPoint.y, dropPoint.z, new ItemStack(SkyfieldMod.audioCable(this.audioCableMeters)));
+		drop.setDefaultPickUpDelay();
+		level.addFreshEntity(drop);
+		this.audioSourcePos = null;
+		this.audioCableMeters = 0;
+		this.audioCableLabel = "";
+		this.sync();
+		return true;
+	}
+
+	public boolean hasActiveAudioConsole(Level level) {
+		return this.audioSourcePos != null && level.hasChunkAt(this.audioSourcePos)
+			&& level.getBlockEntity(this.audioSourcePos) instanceof AudioConsoleBlockEntity console
+			&& console.isBroadcasting();
+	}
+
 	static void tick(Level level, BlockPos pos, BlockState state, TransceiverBlockEntity station) {
 		if (level.isClientSide()) {
 			return;
@@ -133,6 +181,17 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			level.addFreshEntity(entity);
 			station.antennaPos = null;
 			station.coaxMeters = 0;
+			station.sync();
+		}
+		if (station.audioSourcePos != null && level.hasChunkAt(station.audioSourcePos)
+			&& !(level.getBlockEntity(station.audioSourcePos) instanceof AudioConsoleBlockEntity)) {
+			Vec3 drop = Vec3.atCenterOf(pos);
+			ItemEntity entity = new ItemEntity(level, drop.x, drop.y + 0.35, drop.z, new ItemStack(SkyfieldMod.audioCable(station.audioCableMeters)));
+			entity.setDefaultPickUpDelay();
+			level.addFreshEntity(entity);
+			station.audioSourcePos = null;
+			station.audioCableMeters = 0;
+			station.audioCableLabel = "";
 			station.sync();
 		}
 		if (level instanceof ServerLevel serverLevel) {
@@ -149,6 +208,10 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		long packedAntenna = input.getLongOr("antenna_pos", 0L);
 		this.antennaPos = packedAntenna == 0L ? null : BlockPos.of(packedAntenna);
 		this.coaxMeters = normalizeCoaxMeters(input.getIntOr("coax_meters", 2));
+		long packedAudio = input.getLongOr("audio_source_pos", 0L);
+		this.audioSourcePos = packedAudio == 0L ? null : BlockPos.of(packedAudio);
+		this.audioCableMeters = normalizeCoaxMeters(input.getIntOr("audio_cable_meters", 2));
+		this.audioCableLabel = input.getStringOr("audio_cable_label", "");
 		try {
 			this.mode = Mode.valueOf(input.getStringOr("mode", this.mode.name()));
 		} catch (IllegalArgumentException ex) {
@@ -166,6 +229,9 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		output.putString("mode", this.mode.name());
 		output.putLong("antenna_pos", this.antennaPos == null ? 0L : this.antennaPos.asLong());
 		output.putInt("coax_meters", this.coaxMeters);
+		output.putLong("audio_source_pos", this.audioSourcePos == null ? 0L : this.audioSourcePos.asLong());
+		output.putInt("audio_cable_meters", this.audioCableMeters);
+		output.putString("audio_cable_label", this.audioCableLabel);
 		output.putBoolean("transmitting", this.transmitting);
 	}
 

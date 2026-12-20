@@ -1,0 +1,104 @@
+package skyfield.fabric;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/**
+ * Skyfield automatic voice console. For this slice it plays two built-in 48 kHz
+ * test programs and pushes 50 ms stereo-free frames into every linked
+ * transceiver that is currently transmitting. The transceiver then uses its
+ * normal FM/audio pipeline to radiate what the console is playing.
+ */
+public final class AudioConsoleBlockEntity extends BlockEntity {
+	private static final int FRAME_SAMPLES = 2_400;
+	private static final String[] PROGRAMS = {"1 kHz 测试音", "440 Hz 持续音"};
+	private boolean broadcasting;
+	private int programIndex;
+	private long cursor;
+
+	public AudioConsoleBlockEntity(BlockPos pos, BlockState state) {
+		super(SkyfieldMod.AUDIO_CONSOLE_ENTITY, pos, state);
+	}
+
+	public boolean isBroadcasting() {
+		return this.broadcasting;
+	}
+
+	public String programName() {
+		return PROGRAMS[this.programIndex];
+	}
+
+	public int programCount() {
+		return PROGRAMS.length;
+	}
+
+	void toggleBroadcasting() {
+		this.broadcasting = !this.broadcasting;
+		this.sync();
+	}
+
+	void nextProgram() {
+		this.programIndex = (this.programIndex + 1) % PROGRAMS.length;
+		this.cursor = 0L;
+		this.sync();
+	}
+
+	private void sync() {
+		this.setChanged();
+		if (this.level instanceof ServerLevel serverLevel) {
+			serverLevel.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 2);
+		}
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putBoolean("broadcasting", this.broadcasting);
+		output.putInt("program_index", this.programIndex);
+		output.putLong("cursor", this.cursor);
+	}
+
+	@Override
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.broadcasting = input.getBooleanOr("broadcasting", false);
+		this.programIndex = Math.clamp(input.getIntOr("program_index", 0), 0, PROGRAMS.length - 1);
+		this.cursor = input.getLongOr("cursor", 0L);
+	}
+
+	@Override
+	public ClientboundBlockEntityDataPacket getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
+	}
+
+	@Override
+	public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+		return this.saveWithoutMetadata(provider);
+	}
+
+	static void tick(Level level, BlockPos pos, BlockState state, AudioConsoleBlockEntity console) {
+		if (level.isClientSide() || !console.broadcasting) {
+			return;
+		}
+		double[] samples = new double[FRAME_SAMPLES];
+		double frequency = console.programIndex == 0 ? 1_000.0 : 440.0;
+		for (int i = 0; i < samples.length; i++) {
+			samples[i] = Math.sin(2.0 * Math.PI * frequency * (console.cursor + i) / 48_000.0) * 0.7;
+		}
+		console.cursor += samples.length;
+		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
+			if (level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio && radio.transmitting
+				&& pos.equals(radio.audioSourcePos)) {
+				radio.acceptSamples(samples);
+			}
+		}
+	}
+}

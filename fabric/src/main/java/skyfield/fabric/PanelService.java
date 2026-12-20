@@ -94,6 +94,19 @@ final class PanelService {
 		if (player.distanceToSqr(Vec3.atCenterOf(pos)) > Math.pow(player.blockInteractionRange() + 1.5, 2.0)) {
 			return;
 		}
+		if (level.getBlockEntity(pos) instanceof AudioConsoleBlockEntity console) {
+			switch (action.op()) {
+				case "console_toggle" -> console.toggleBroadcasting();
+				case "console_program" -> console.nextProgram();
+				case "console_refresh" -> {
+				}
+				default -> {
+					return;
+				}
+			}
+			ConsolePanelService.sendState(player, console, "update");
+			return;
+		}
 		if (level.getBlockEntity(pos) instanceof PowerAdapterBlockEntity adapter) {
 			if ("refresh_adapter".equals(action.op())) {
 				AdapterPanelService.sendState(player, adapter, "update");

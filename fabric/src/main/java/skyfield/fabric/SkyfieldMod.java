@@ -96,6 +96,30 @@ public final class SkyfieldMod implements ModInitializer {
 			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, ANTENNA_ID)).stacksTo(64).useBlockDescriptionPrefix()
 		)
 	);
+	public static final Identifier AUDIO_CONSOLE_ID = Identifier.fromNamespaceAndPath(MOD_ID, "audio_console");
+	public static final AudioConsoleBlock AUDIO_CONSOLE = Registry.register(
+		BuiltInRegistries.BLOCK,
+		AUDIO_CONSOLE_ID,
+		new AudioConsoleBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).setId(ResourceKey.create(Registries.BLOCK, AUDIO_CONSOLE_ID)))
+	);
+	public static final BlockEntityType<AudioConsoleBlockEntity> AUDIO_CONSOLE_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		AUDIO_CONSOLE_ID,
+		new BlockEntityType<>(AudioConsoleBlockEntity::new, Set.of(AUDIO_CONSOLE))
+	);
+	public static final Item AUDIO_CONSOLE_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		AUDIO_CONSOLE_ID,
+		new BlockItem(
+			AUDIO_CONSOLE,
+			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, AUDIO_CONSOLE_ID)).stacksTo(64).useBlockDescriptionPrefix()
+		)
+	);
+	public static final Item AUDIO_CABLE_2M = registerAudioCable(2);
+	public static final Item AUDIO_CABLE_5M = registerAudioCable(5);
+	public static final Item AUDIO_CABLE_10M = registerAudioCable(10);
+	public static final Item AUDIO_CABLE_20M = registerAudioCable(20);
+	public static final Item AUDIO_CABLE_50M = registerAudioCable(50);
 
 	@Override
 	public void onInitialize() {
@@ -129,6 +153,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(TRANSCEIVER_ITEM);
 					output.accept(POWER_ADAPTER_ITEM);
 					output.accept(ANTENNA_ITEM);
+					output.accept(AUDIO_CONSOLE_ITEM);
 					output.accept(POWER_WIRE_2M);
 					output.accept(POWER_WIRE_5M);
 					output.accept(POWER_WIRE_10M);
@@ -140,6 +165,11 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(COAX_10M);
 					output.accept(COAX_20M);
 					output.accept(COAX_50M);
+					output.accept(AUDIO_CABLE_2M);
+					output.accept(AUDIO_CABLE_5M);
+					output.accept(AUDIO_CABLE_10M);
+					output.accept(AUDIO_CABLE_20M);
+					output.accept(AUDIO_CABLE_50M);
 				})
 				.build()
 		);
@@ -180,6 +210,25 @@ public final class SkyfieldMod implements ModInitializer {
 			case 20 -> COAX_20M;
 			case 50 -> COAX_50M;
 			default -> COAX_2M;
+		};
+	}
+
+	private static Item registerAudioCable(int meters) {
+		Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, "audio_cable_" + meters + "m");
+		return Registry.register(
+			BuiltInRegistries.ITEM,
+			id,
+			new AudioCableItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16), meters)
+		);
+	}
+
+	public static Item audioCable(int meters) {
+		return switch (meters) {
+			case 5 -> AUDIO_CABLE_5M;
+			case 10 -> AUDIO_CABLE_10M;
+			case 20 -> AUDIO_CABLE_20M;
+			case 50 -> AUDIO_CABLE_50M;
+			default -> AUDIO_CABLE_2M;
 		};
 	}
 }
