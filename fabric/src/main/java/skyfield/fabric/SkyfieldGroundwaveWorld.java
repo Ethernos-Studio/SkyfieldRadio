@@ -39,13 +39,16 @@ final class SkyfieldGroundwaveWorld implements VirtualWorld {
 	@Override
 	public TerrainProvider terrain() {
 		return new TerrainProvider() {
+			private int lastLoadedHeight = level.getSeaLevel() + 1;
+
 			@Override
 			public int groundHeight(int x, int z) {
 				BlockPos pos = new BlockPos(x, 0, z);
 				if (!level.hasChunkAt(pos)) {
-					return level.getSeaLevel() + 1;
+					return lastLoadedHeight;
 				}
-				return level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+				lastLoadedHeight = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+				return lastLoadedHeight;
 			}
 
 			@Override
