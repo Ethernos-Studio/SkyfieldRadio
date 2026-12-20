@@ -61,6 +61,7 @@ final class TransceiverScreen extends Screen {
 				.bounds(this.left + this.w - 10 - closeWidth, y, closeWidth, 18)
 				.build()
 		);
+		RadioMic.update(this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L, this.bool("transmitting"));
 	}
 
 	private void button(String text, int x, int y, int bw, int bh, String op) {
@@ -79,6 +80,10 @@ final class TransceiverScreen extends Screen {
 	@Override
 	public void onClose() {
 		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
+		if (this.bool("transmitting")) {
+			ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, "ptt", ""));
+		}
+		RadioMic.stop();
 		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, "ui_closed", ""));
 		RadioAudio.stop();
 		super.onClose();

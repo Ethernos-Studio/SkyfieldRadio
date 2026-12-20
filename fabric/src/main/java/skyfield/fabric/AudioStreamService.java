@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Sends 50 ms (2400 samples @ 48 kHz) receiver audio frames to players who
@@ -56,6 +57,16 @@ final class AudioStreamService {
 		SkyfieldPackets.AudioFrame frame = new SkyfieldPackets.AudioFrame(pos.asLong(), toPcm(result.audio()));
 		for (ServerPlayer listener : listeners) {
 			ServerPlayNetworking.send(listener, frame);
+		}
+	}
+
+	static void receiveMic(ServerPlayer player, SkyfieldPackets.MicFrame frame) {
+		BlockPos pos = BlockPos.of(frame.pos());
+		if (player.distanceToSqr(Vec3.atCenterOf(pos)) > Math.pow(player.blockInteractionRange() + 8.0, 2.0)) {
+			return;
+		}
+		if (player.level().getBlockEntity(pos) instanceof TransceiverBlockEntity radio && radio.transmitting) {
+			radio.acceptMicrophone(frame.pcm());
 		}
 	}
 

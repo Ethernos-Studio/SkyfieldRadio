@@ -40,6 +40,9 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			TransceiverBlockEntity.this.sync();
 		}
 	};
+	private static final int MIC_BUFFER_SAMPLES = 4_800;
+	private final double[] microphone = new double[MIC_BUFFER_SAMPLES];
+	private long micLastTick = Long.MIN_VALUE / 2;
 
 	public TransceiverBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.TRANSCEIVER_ENTITY, pos, state);
@@ -64,6 +67,31 @@ public final class TransceiverBlockEntity extends BlockEntity {
 
 	public boolean hasAntenna() {
 		return this.antennaPos != null;
+	}
+
+	void acceptMicrophone(byte[] pcm) {
+		int available = pcm.length / 2;
+		int count = Math.min(available, MIC_BUFFER_SAMPLES);
+		if (count <= 0) {
+			return;
+		}
+		int shift = count;
+		System.arraycopy(this.microphone, shift, this.microphone, 0, MIC_BUFFER_SAMPLES - shift);
+		for (int i = 0; i < count; i++) {
+			int lo = pcm[i * 2] & 0xFF;
+			int hi = pcm[i * 2 + 1];
+			this.microphone[MIC_BUFFER_SAMPLES - count + i] = (short)(lo | (hi << 8)) / 32768.0;
+		}
+		this.micLastTick = this.level == null ? 0L : this.level.getGameTime();
+	}
+
+	double[] transmitAudio(int samples) {
+		if (samples > MIC_BUFFER_SAMPLES || this.level == null || this.level.getGameTime() - this.micLastTick > 10L) {
+			return null;
+		}
+		double[] result = new double[samples];
+		System.arraycopy(this.microphone, MIC_BUFFER_SAMPLES - samples, result, 0, samples);
+		return result;
 	}
 
 	boolean connectAntenna(BlockPos target, int meters) {

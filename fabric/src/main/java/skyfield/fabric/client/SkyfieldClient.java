@@ -27,6 +27,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 			if ("open".equals(op)) {
 				if (adapter) {
 					RadioAudio.stop();
+					RadioMic.stop();
 					client.gui.setScreen(new PowerAdapterScreen(data));
 				} else {
 					RadioAudio.start();

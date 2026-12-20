@@ -14,6 +14,7 @@ public final class SkyfieldPackets {
 		PayloadTypeRegistry.clientboundPlay().register(OpenPanel.TYPE, OpenPanel.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(AudioFrame.TYPE, AudioFrame.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PanelAction.TYPE, PanelAction.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(MicFrame.TYPE, MicFrame.CODEC);
 	}
 
 	public record OpenPanel(String json) implements CustomPacketPayload {
@@ -58,6 +59,22 @@ public final class SkyfieldPackets {
 
 		@Override
 		public Type<AudioFrame> type() {
+			return TYPE;
+		}
+	}
+
+	public record MicFrame(long pos, byte[] pcm) implements CustomPacketPayload {
+		public static final Type<MicFrame> TYPE = new Type(Identifier.fromNamespaceAndPath("skyfield", "mic_frame"));
+		static final StreamCodec<RegistryFriendlyByteBuf, MicFrame> CODEC = StreamCodec.of(
+			(buf, payload) -> {
+				buf.writeLong(payload.pos);
+				buf.writeByteArray(payload.pcm);
+			},
+			buf -> new MicFrame(buf.readLong(), buf.readByteArray())
+		);
+
+		@Override
+		public Type<MicFrame> type() {
 			return TYPE;
 		}
 	}

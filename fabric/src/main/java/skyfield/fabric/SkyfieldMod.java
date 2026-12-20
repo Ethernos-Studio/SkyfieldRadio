@@ -105,6 +105,10 @@ public final class SkyfieldMod implements ModInitializer {
 			SkyfieldPackets.PanelAction.TYPE,
 			(action, context) -> PanelService.handleAction(context.player(), action)
 		);
+		ServerPlayNetworking.registerGlobalReceiver(
+			SkyfieldPackets.MicFrame.TYPE,
+			(frame, context) -> AudioStreamService.receiveMic(context.player(), frame)
+		);
 		EnergyStorage.SIDED.registerForBlockEntity(
 			(blockEntity, direction) -> direction != null && direction == blockEntity.getBlockState().getValue(PowerAdapterBlock.FACING)
 				? blockEntity.energyStorage

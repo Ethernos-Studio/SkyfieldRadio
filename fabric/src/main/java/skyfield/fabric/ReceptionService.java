@@ -58,17 +58,20 @@ final class ReceptionService {
 			double fsplDb = 20.0 * Math.log10(distance) + 20.0 * Math.log10(tx.frequencyHz) - 147.55;
 			double eirpDbm = RfMath.wattsToDbm(tx.powerWatts())
 				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz);
-			transmitters.add(new Transmitter(offsetHz, eirpDbm - fsplDb));
+			double[] audio = tx.transmitAudio(samples);
+			if (audio == null) {
+				audio = FmBaseband.audioTone(samples, SAMPLE_RATE, 1_000.0);
+			}
+			transmitters.add(new Transmitter(offsetHz, eirpDbm - fsplDb, audio));
 		}
 		if (transmitters.isEmpty()) {
 			return null;
 		}
 
-		double[] audio = FmBaseband.audioTone(samples, SAMPLE_RATE, 1_000.0);
 		Complex[] baseband = new Complex[samples];
 		Arrays.fill(baseband, Complex.ZERO);
 		for (Transmitter transmitter : transmitters) {
-			Complex[] signal = FmBaseband.modulate(audio, SAMPLE_RATE, DEVIATION_HZ, transmitter.offsetHz());
+			Complex[] signal = FmBaseband.modulate(transmitter.audio(), SAMPLE_RATE, DEVIATION_HZ, transmitter.offsetHz());
 			double amplitude = Math.pow(10.0, transmitter.receivedDbm() / 20.0);
 			for (int i = 0; i < samples; i++) {
 				baseband[i] = baseband[i].add(signal[i].scale(amplitude));
@@ -83,6 +86,6 @@ final class ReceptionService {
 	record Result(boolean hasSignal, double signalDbm, double snrDb, double sUnits, String sMeterText, boolean squelched, double[] audio) {
 	}
 
-	private record Transmitter(long offsetHz, double receivedDbm) {
+	private record Transmitter(long offsetHz, double receivedDbm, double[] audio) {
 	}
 }
