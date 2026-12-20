@@ -29,4 +29,20 @@ class CoaxTest {
 		assertEquals(10.0 * Math.pow(10.0, -1.2 / 10.0), delivered, 1.0e-9);
 		assertEquals(7.58577575, delivered, 1.0e-6);
 	}
+
+	@Test
+	void matchedLineInputStaysFiftyOhmsAndHasElectricalLength() {
+		Coax.Impedance zin = Coax.inputImpedance(50.0, 0.0, 10.0, 145_000_000.0);
+		assertEquals(50.0, zin.resistanceOhms(), 1.0e-6);
+		assertEquals(0.0, zin.reactanceOhms(), 1.0e-6);
+		assertTrue(Coax.electricalLengthRadians(10.0, 145_000_000.0) > 0.0);
+	}
+
+	@Test
+	void inputSwrIsReducedByLineLossButMismatchStillExists() {
+		assertEquals(3.0, Coax.inputSwr(3.0, 0.0), 1.0e-9);
+		double withLoss = Coax.inputSwr(3.0, Coax.matchedLossDb(10.0, 145_000_000.0));
+		assertTrue(withLoss > 1.0 && withLoss < 3.0);
+		assertEquals(1.0, Coax.inputSwr(1.0, 1.2), 0.0);
+	}
 }

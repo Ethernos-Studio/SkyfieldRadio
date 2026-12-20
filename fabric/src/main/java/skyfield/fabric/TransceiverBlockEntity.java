@@ -15,6 +15,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import skyfield.rig.Mode;
 import skyfield.rig.RadioDefinition;
 import skyfield.core.rf.RfMath;
+import skyfield.core.rf.Coax;
 import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 import team.reborn.energy.api.base.SimpleEnergyItem;
@@ -289,7 +290,11 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public double foldedPowerWatts() {
-		return this.powerWatts() * RfMath.swrFoldbackFactor(this.antennaSwr());
+		return this.powerWatts() * RfMath.swrFoldbackFactor(this.inputSwr());
+	}
+
+	public double inputSwr() {
+		return Coax.inputSwr(this.antennaSwr(), Coax.matchedLossDb(this.coaxMeters, this.frequencyHz));
 	}
 
 	public void tune(long deltaHz) {

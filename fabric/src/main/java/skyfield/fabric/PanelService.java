@@ -65,7 +65,8 @@ final class PanelService {
 		json.addProperty("reasonCode", evaluation.code().name());
 		json.addProperty("status", evaluation.message());
 		double feedlineLossDb = antennaConnected ? Coax.matchedLossDb(station.coaxMeters, station.frequencyHz) : 0.0;
-		double foldbackFactor = RfMath.swrFoldbackFactor(swr);
+		double inputSwr = Coax.inputSwr(swr, feedlineLossDb);
+		double foldbackFactor = RfMath.swrFoldbackFactor(inputSwr);
 		double foldedPowerWatts = station.powerWatts() * foldbackFactor;
 		double mismatchLossDb = RfMath.mismatchLossDb(swr);
 		json.addProperty("antennaConnected", antennaConnected);
