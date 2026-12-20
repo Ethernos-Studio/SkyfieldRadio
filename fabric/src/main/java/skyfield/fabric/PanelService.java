@@ -46,7 +46,7 @@ final class PanelService {
 		boolean antennaConnected = station.antennaPos != null
 			&& player.level().hasChunkAt(station.antennaPos)
 			&& player.level().getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity;
-		double swr = antennaConnected ? AntennaBlockEntity.DEFAULT_SWR : 1.0;
+		double swr = antennaConnected ? AntennaBlockEntity.swrAt(station.frequencyHz) : 1.0;
 		TxEvaluation evaluation = TxRules.evaluate(new TxRequest(
 			definition,
 			station.frequencyHz,
