@@ -62,10 +62,19 @@ final class PanelService {
 	static void handleAction(ServerPlayer player, SkyfieldPackets.PanelAction action) {
 		ServerLevel level = player.level();
 		BlockPos pos = BlockPos.of(action.pos());
-		if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof TransceiverBlockEntity station)) {
+		if (!level.hasChunkAt(pos)) {
 			return;
 		}
 		if (player.distanceToSqr(Vec3.atCenterOf(pos)) > Math.pow(player.blockInteractionRange() + 1.5, 2.0)) {
+			return;
+		}
+		if (level.getBlockEntity(pos) instanceof PowerAdapterBlockEntity adapter) {
+			if ("refresh_adapter".equals(action.op())) {
+				AdapterPanelService.sendState(player, adapter, "update");
+			}
+			return;
+		}
+		if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity station)) {
 			return;
 		}
 		switch (action.op()) {

@@ -1,0 +1,81 @@
+package skyfield.fabric.compat;
+
+import java.util.Locale;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import skyfield.fabric.PowerAdapterBlock;
+import skyfield.fabric.PowerAdapterBlockEntity;
+import skyfield.fabric.TransceiverBlock;
+import skyfield.fabric.TransceiverBlockEntity;
+import snownee.jade.api.BlockAccessor;
+import snownee.jade.api.IBlockComponentProvider;
+import snownee.jade.api.IServerDataProvider;
+import snownee.jade.api.ITooltip;
+import snownee.jade.api.IWailaClientRegistration;
+import snownee.jade.api.IWailaCommonRegistration;
+import snownee.jade.api.IWailaPlugin;
+import snownee.jade.api.config.IPluginConfig;
+
+/**
+ * Optional Jade tooltip adapter. Jade loads the "jade" entrypoint only when
+ * Jade is installed, so Skyfield still works without Jade.
+ */
+public final class SkyfieldJadePlugin implements IWailaPlugin {
+	private static final Identifier ENERGY_UID = Identifier.fromNamespaceAndPath("skyfield", "energy");
+
+	@Override
+	public void register(IWailaCommonRegistration registration) {
+		EnergyProvider provider = new EnergyProvider();
+		registration.registerBlockDataProvider(provider, TransceiverBlockEntity.class);
+		registration.registerBlockDataProvider(provider, PowerAdapterBlockEntity.class);
+	}
+
+	@Override
+	public void registerClient(IWailaClientRegistration registration) {
+		EnergyProvider provider = new EnergyProvider();
+		registration.registerBlockComponent(provider, TransceiverBlock.class);
+		registration.registerBlockComponent(provider, PowerAdapterBlock.class);
+	}
+
+	private static final class EnergyProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+		@Override
+		public Identifier getUid() {
+			return ENERGY_UID;
+		}
+
+		@Override
+		public void appendServerData(CompoundTag tag, BlockAccessor accessor) {
+			BlockEntity blockEntity = accessor.getBlockEntity();
+			if (blockEntity instanceof TransceiverBlockEntity radio) {
+				tag.putLong("energy", radio.energyStorage.amount);
+				tag.putLong("capacity", radio.energyStorage.capacity);
+				tag.putLong("frequency_hz", radio.frequencyHz);
+				tag.putString("mode", radio.mode.name());
+				tag.putDouble("power_watts", radio.powerWatts());
+			} else if (blockEntity instanceof PowerAdapterBlockEntity adapter) {
+				tag.putLong("energy", adapter.energyStorage.amount);
+				tag.putLong("capacity", adapter.energyStorage.capacity);
+				tag.putInt("links", adapter.links().size());
+			}
+		}
+
+		@Override
+		public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
+			CompoundTag tag = accessor.getServerData();
+			if (!tag.contains("energy")) {
+				return;
+			}
+			tooltip.add(Component.literal(String.format(Locale.ROOT, "Energy: %d / %d E",
+				tag.getLongOr("energy", 0L), tag.getLongOr("capacity", 0L))));
+			if (tag.contains("frequency_hz")) {
+				tooltip.add(Component.literal(String.format(Locale.ROOT, "%.4f MHz · %s · %.0f W",
+					tag.getLongOr("frequency_hz", 0L) / 1_000_000.0,
+					tag.getStringOr("mode", "FM"), tag.getDoubleOr("power_watts", 0.0))));
+			} else if (tag.contains("links")) {
+				tooltip.add(Component.literal("Power links: " + tag.getIntOr("links", 0)));
+			}
+		}
+	}
+}

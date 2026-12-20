@@ -19,7 +19,8 @@ import team.reborn.energy.api.base.SimpleEnergyStorage;
  * storage is exposed. The transmitter will later withdraw from this storage.
  */
 public final class TransceiverBlockEntity extends BlockEntity {
-	public static final long CAPACITY = 100_000L;
+	// Deliberately tiny onboard buffer: 1.5x the max per-tick PA draw (10 W / 0.5 efficiency = 20 E/t).
+	public static final long CAPACITY = 30L;
 	public static final long MAX_INSERT = 1_000L;
 	public static final long MAX_EXTRACT = 1_000L;
 	public long frequencyHz = 145_500_000L;

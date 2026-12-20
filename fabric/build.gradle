@@ -18,6 +18,8 @@ dependencies {
 	implementation 'net.fabricmc.fabric-api:fabric-rendering-v1:25.3.4+515ac5339e'
 	implementation 'teamreborn:energy:5.0.0'
 	include 'teamreborn:energy:5.0.0'
+	// Optional Jade tooltip integration; Jade itself is not bundled.
+	compileOnly files('libs/Jade-mc26.2-Fabric-26.2.11.jar')
 }
 
 processResources {

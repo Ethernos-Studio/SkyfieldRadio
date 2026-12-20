@@ -21,10 +21,11 @@ import team.reborn.energy.api.base.SimpleEnergyStorage;
  * lines while the player holds the Line Tracer.
  */
 public final class PowerAdapterBlockEntity extends BlockEntity {
-	public static final long CAPACITY = 4_000L;
+	// Aggressive buffer: only 1.5x the adapter's 100 E/t output for one tick.
+	public static final long CAPACITY = 150L;
 	public static final long MAX_INSERT = 1_000L;
 	static final long TRANSFER_PER_TICK = 100L;
-	private static final int MAX_LINKS = 32;
+	public static final int MAX_LINKS = 32;
 
 	public final SimpleEnergyStorage energyStorage = new SimpleEnergyStorage(CAPACITY, MAX_INSERT, 0L) {
 		@Override
@@ -72,6 +73,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
+		output.putLong("energy", this.energyStorage.amount);
 		output.putInt("link_count", this.links.size());
 		for (int i = 0; i < this.links.size(); i++) {
 			output.putLong("link_" + i, this.links.get(i).asLong());
@@ -81,6 +83,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
+		this.energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
 		this.links.clear();
 		int count = Math.clamp(input.getIntOr("link_count", 0), 0, MAX_LINKS);
 		for (int i = 0; i < count; i++) {

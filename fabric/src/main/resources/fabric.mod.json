@@ -15,6 +15,9 @@
 		],
 		"client": [
 			"skyfield.fabric.client.SkyfieldClient"
+		],
+		"jade": [
+			"skyfield.fabric.compat.SkyfieldJadePlugin"
 		]
 	},
 	"depends": {
@@ -23,5 +26,8 @@
 		"java": ">=25",
 		"fabric-api": "*",
 		"team_reborn_energy": "*"
+	},
+	"suggests": {
+		"jade": "*"
 	}
 }

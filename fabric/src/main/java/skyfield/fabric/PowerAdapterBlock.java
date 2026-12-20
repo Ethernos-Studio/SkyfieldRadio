@@ -19,6 +19,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.server.level.ServerPlayer;
 
 public final class PowerAdapterBlock extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
@@ -59,6 +60,14 @@ public final class PowerAdapterBlock extends BaseEntityBlock {
 			return PowerWireItem.useOnBlock(player, level, pos);
 		}
 		return super.useItemOn(stack, state, level, pos, player, hand, hit);
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof PowerAdapterBlockEntity adapter) {
+			AdapterPanelService.sendState(serverPlayer, adapter, "open");
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
