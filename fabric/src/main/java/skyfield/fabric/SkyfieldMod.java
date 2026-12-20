@@ -88,7 +88,8 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final PowerAdapterBlock POWER_HUB = Registry.register(
 		BuiltInRegistries.BLOCK,
 		POWER_HUB_ID,
-		new PowerAdapterBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).setId(ResourceKey.create(Registries.BLOCK, POWER_HUB_ID)))
+		new PowerAdapterBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, POWER_HUB_ID)))
 	);
 	public static final BlockEntityType<PowerAdapterBlockEntity> POWER_HUB_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
