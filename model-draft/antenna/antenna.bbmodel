@@ -1,0 +1,336 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "Skyfield Antenna 48.7cm",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "from": [
+        5,
+        0,
+        5
+      ],
+      "to": [
+        11,
+        2,
+        11
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "name": "antenna-base",
+      "type": "cube",
+      "uuid": "ad0b3758-725d-4539-b5ac-399bec28a54e",
+      "box_uv": false,
+      "color": 0,
+      "visibility": true,
+      "export": true,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        }
+      }
+    },
+    {
+      "from": [
+        6.5,
+        2,
+        6.5
+      ],
+      "to": [
+        9.5,
+        2.8,
+        9.5
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "name": "connector-collar",
+      "type": "cube",
+      "uuid": "92999a05-c5b9-495d-b1aa-4c476746b3c0",
+      "box_uv": false,
+      "color": 0,
+      "visibility": true,
+      "export": true,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    },
+    {
+      "from": [
+        7.7,
+        2.8,
+        7.7
+      ],
+      "to": [
+        8.3,
+        7.792,
+        8.3
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "name": "antenna-mast-48_7cm",
+      "type": "cube",
+      "uuid": "64a9df15-692d-4213-8e88-da7877a22f48",
+      "box_uv": false,
+      "color": 0,
+      "visibility": true,
+      "export": true,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        }
+      }
+    }
+  ],
+  "outliner": [
+    {
+      "name": "Skyfield Antenna",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "uuid": "cf10cb09-4f3f-4f5d-9111-a77f7ab1b476",
+      "color": 0,
+      "export": true,
+      "mirror_uv": false,
+      "isOpen": true,
+      "locked": false,
+      "visibility": true,
+      "autouv": 0,
+      "children": [
+        0,
+        1,
+        2
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "transceiver_panel.png",
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "mode": "bitmap",
+      "particle": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAQ0lEQVR4AeySMQoAIAwDQz/QRXTx/38TXHyBRvEF7ZrCQZdkCGde+85g4HlpiMAoXsF9oqgAGpHyyIPvwZoDEbghDgAAAP//+dlviQAAAAZJREFUAwCeaT4hoVcGdQAAAABJRU5ErkJggg==",
+      "uuid": "82b4909e-110b-46ef-b940-f1f00e0db556"
+    },
+    {
+      "id": "1",
+      "name": "transceiver_brass.png",
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "mode": "bitmap",
+      "particle": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAABkElEQVR4nKVTy1LDMBATiR95tqUwXPkY/oTP7zAFmreTFEbr2u2BAww+ZeKVVquV715fnr+e9grhaJUgtxrWpEiTRP6t5zMmt2KYZszLOdYejguuSACb0qIuDcrMCIFKPcGyeoJudGg6h1M3RYwKH/tNjl2dYVtZVIVBZhS0SuVuXlaMbkHba1ithPh4Gq4Em9IK+GHrSTaVRZFpmAuBW1b04yykt6riCHVppLOQ7ApYnaLpHY7Od7FGoS5MVCQjzQuAzhNwZspmZ4LfPnp8thOGcRZAnmlMbsHjrpAajtMN/k75DqnIo2x2JpgkzcWsurRRSZlrqSUmEqg0EXmcmbLZmeDDexfdLi8q7utMaoMXCf55VDCFq6LblMmZg+wwAv/xjjWsJSYSTM7vmaui25QaZAcTuSXetYOTWmIiQTc6CUkID91mt0AU1jjNK07thLZ3gokETediwiRYlRW3aVgIEjsT/NGMsiViIgGzfZswSvw5yn7FJAnvIb4FZjskjCH582MKSvhkc+t+9ZyJ+QYxfgnbCCtyxwAAAABJRU5ErkJggg==",
+      "uuid": "0b9f03fe-43a5-4bb6-872d-200ca2209ad5"
+    }
+  ]
+}

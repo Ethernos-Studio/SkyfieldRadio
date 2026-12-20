@@ -7,6 +7,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import skyfield.fabric.PowerAdapterBlock;
 import skyfield.fabric.PowerAdapterBlockEntity;
+import skyfield.fabric.AntennaBlock;
+import skyfield.fabric.AntennaBlockEntity;
 import skyfield.fabric.TransceiverBlock;
 import skyfield.fabric.TransceiverBlockEntity;
 import snownee.jade.api.BlockAccessor;
@@ -30,6 +32,7 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 		EnergyDataProvider provider = new EnergyDataProvider();
 		registration.registerBlockDataProvider(provider, TransceiverBlockEntity.class);
 		registration.registerBlockDataProvider(provider, PowerAdapterBlockEntity.class);
+		registration.registerBlockDataProvider(provider, AntennaBlockEntity.class);
 	}
 
 	@Override
@@ -37,6 +40,7 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 		EnergyComponentProvider provider = new EnergyComponentProvider();
 		registration.registerBlockComponent(provider, TransceiverBlock.class);
 		registration.registerBlockComponent(provider, PowerAdapterBlock.class);
+		registration.registerBlockComponent(provider, AntennaBlock.class);
 	}
 
 	private static final class EnergyDataProvider implements IServerDataProvider<BlockAccessor> {
@@ -54,10 +58,14 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 				tag.putLong("frequency_hz", radio.frequencyHz);
 				tag.putString("mode", radio.mode.name());
 				tag.putDouble("power_watts", radio.powerWatts());
+				tag.putBoolean("has_antenna", radio.antennaPos != null);
+				tag.putInt("coax_meters", radio.coaxMeters);
 			} else if (blockEntity instanceof PowerAdapterBlockEntity adapter) {
 				tag.putLong("energy", adapter.energyStorage.amount);
 				tag.putLong("capacity", adapter.energyStorage.capacity);
 				tag.putInt("links", adapter.links().size());
+			} else if (blockEntity instanceof AntennaBlockEntity) {
+				tag.putDouble("antenna_swr", AntennaBlockEntity.DEFAULT_SWR);
 			}
 		}
 	}
@@ -71,6 +79,11 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 		@Override
 		public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
 			CompoundTag tag = accessor.getServerData();
+			if (tag.contains("antenna_swr")) {
+				tooltip.add(Component.literal(String.format(Locale.ROOT, "VHF 鞭状天线 · SWR %.2f",
+					tag.getDoubleOr("antenna_swr", AntennaBlockEntity.DEFAULT_SWR))));
+				return;
+			}
 			if (!tag.contains("energy")) {
 				return;
 			}
@@ -80,6 +93,9 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 				tooltip.add(Component.literal(String.format(Locale.ROOT, "%.4f MHz · %s · %.0f W",
 					tag.getLongOr("frequency_hz", 0L) / 1_000_000.0,
 					tag.getStringOr("mode", "FM"), tag.getDoubleOr("power_watts", 0.0))));
+				tooltip.add(Component.literal(tag.getBooleanOr("has_antenna", false)
+					? "天线：已连接 · " + tag.getIntOr("coax_meters", 0) + " 米同轴馈线"
+					: "天线：未连接"));
 			} else if (tag.contains("links")) {
 				tooltip.add(Component.literal("Power links: " + tag.getIntOr("links", 0)));
 			}
