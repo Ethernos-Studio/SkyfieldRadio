@@ -21,6 +21,7 @@ import skyfield.propagation.Skywave;
 import skyfield.core.rf.Coax;
 import skyfield.core.rf.RfMath;
 import skyfield.core.rf.SMeter;
+import skyfield.core.rf.RfNoise;
 import skyfield.core.signal.Awgn;
 import skyfield.core.signal.Complex;
 import skyfield.core.signal.FmBaseband;
@@ -121,6 +122,26 @@ final class ReceptionService {
 		return Math.max(0.5, antennaPos.getY() + 0.5 - ground);
 	}
 
+	/**
+	 * A lightweight local-environment estimate from the receiver's loaded
+	 * chunk: vanilla-only terrain is rural; machine-dense chunks become
+	 * suburban/city for the P.372 man-made-noise term.
+	 */
+	private static RfNoise.Environment noiseEnvironment(Level level, BlockPos pos) {
+		if (!level.hasChunkAt(pos)) {
+			return RfNoise.Environment.RURAL;
+		}
+		int machines = 0;
+		for (var be : level.getChunkAt(pos).getBlockEntities().values()) {
+			var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
+			if (key != null && !key.getNamespace().equals("minecraft")) {
+				machines++;
+			}
+		}
+		return machines >= 12 ? RfNoise.Environment.CITY
+			: machines >= 3 ? RfNoise.Environment.SUBURBAN : RfNoise.Environment.RURAL;
+	}
+
 	static Result receive(Level level, TransceiverBlockEntity receiver) {
 		return receive(level, receiver, SAMPLES);
 	}
@@ -147,7 +168,8 @@ final class ReceptionService {
 
 	private static Result receiveAt(Level level, Vec3 rxAntenna, BlockPos rxHeightPos, BlockPos receiverBlockPos,
 			long receiverFrequencyHz, int receiverCoaxMeters, int samples, UUID excludePlayer, long noiseSeed) {
-		double noiseFloorDbm = RfMath.noiseFloorDbm(IF_BANDWIDTH_HZ, NOISE_FIGURE_DB, EXTERNAL_NOISE_DB);
+		double externalNoiseDb = RfNoise.externalNoiseDb(receiverFrequencyHz, noiseEnvironment(level, rxHeightPos));
+		double noiseFloorDbm = RfMath.noiseFloorDbm(IF_BANDWIDTH_HZ, NOISE_FIGURE_DB, externalNoiseDb);
 		double receiverCoaxLossDb = Coax.matchedLossDb(receiverCoaxMeters, receiverFrequencyHz);
 		List<Transmitter> transmitters = new ArrayList<>();
 		for (BlockPos pos : CoaxLinkIndex.radios(level)) {
