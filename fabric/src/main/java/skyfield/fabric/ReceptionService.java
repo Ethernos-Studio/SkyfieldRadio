@@ -12,6 +12,7 @@ import skyfield.antenna.HalfWaveDipole;
 import skyfield.propagation.FresnelDiffraction;
 import skyfield.propagation.Deygout;
 import skyfield.propagation.SmoothEarthDiffraction;
+import skyfield.propagation.Atmosphere;
 import skyfield.core.rf.Coax;
 import skyfield.core.rf.RfMath;
 import skyfield.core.rf.SMeter;
@@ -52,7 +53,8 @@ final class ReceptionService {
 		}
 		double h1 = antennaHeightAboveGround(level, txPos);
 		double h2 = antennaHeightAboveGround(level, rxPos);
-		double smoothEarthLossDb = SmoothEarthDiffraction.lossDb(horizontal, frequencyHz, h1, h2);
+		double kFactor = Atmosphere.STANDARD.kFactorAt((h1 + h2) * 0.0005);
+		double smoothEarthLossDb = SmoothEarthDiffraction.lossDb(horizontal, frequencyHz, h1, h2, kFactor);
 		int steps = Math.clamp((int)Math.ceil(horizontal / 4.0), 8, 96);
 		List<Deygout.ProfilePoint> profile = new ArrayList<>(steps + 1);
 		for (int i = 0; i <= steps; i++) {
@@ -72,7 +74,7 @@ final class ReceptionService {
 			double d1 = horizontal * t;
 			double d2 = horizontal - d1;
 			// Standard-refraction effective Earth radius (k = 4/3).
-			double bulge = d1 * d2 / (2.0 * FresnelDiffraction.EFFECTIVE_EARTH_RADIUS_METERS);
+			double bulge = d1 * d2 / (2.0 * 6_371_000.0 * kFactor);
 			profile.add(new Deygout.ProfilePoint(d1, groundY + bulge));
 		}
 		// Terrain edges and smooth-Earth diffraction are alternative loss

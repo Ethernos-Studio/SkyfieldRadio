@@ -30,7 +30,7 @@ class FresnelDiffractionTest {
 
 	@Test
 	void standardRefractionHorizonIsAboutEightKilometresForTwoOneMetreAntennas() {
-		assertEquals(8240.0, FresnelDiffraction.radioHorizonMeters(1.0, 1.0), 1.0e-6);
+		assertEquals(8243.62, FresnelDiffraction.radioHorizonMeters(1.0, 1.0), 0.1);
 		assertTrue(FresnelDiffraction.radioHorizonMeters(4.0, 4.0) > FresnelDiffraction.radioHorizonMeters(1.0, 1.0));
 	}
 

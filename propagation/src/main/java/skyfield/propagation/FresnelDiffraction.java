@@ -42,7 +42,13 @@ public final class FresnelDiffraction {
 
 	/** Standard-refraction (k=4/3) radio horizon distance in metres. */
 	public static double radioHorizonMeters(double h1Meters, double h2Meters) {
-		return 4120.0 * (Math.sqrt(Math.max(0.0, h1Meters)) + Math.sqrt(Math.max(0.0, h2Meters)));
+		return radioHorizonMeters(h1Meters, h2Meters, 4.0 / 3.0);
+	}
+
+	public static double radioHorizonMeters(double h1Meters, double h2Meters, double kFactor) {
+		double earthRadiusMeters = 6_371_000.0 * kFactor;
+		return (Math.sqrt(2.0 * earthRadiusMeters * Math.max(0.0, h1Meters))
+			+ Math.sqrt(2.0 * earthRadiusMeters * Math.max(0.0, h2Meters)));
 	}
 
 }

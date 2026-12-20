@@ -13,15 +13,19 @@ public final class SmoothEarthDiffraction {
 	}
 
 	public static double lossDb(double distanceMeters, double frequencyHz, double h1Meters, double h2Meters) {
+		return lossDb(distanceMeters, frequencyHz, h1Meters, h2Meters, 4.0 / 3.0);
+	}
+
+	public static double lossDb(double distanceMeters, double frequencyHz, double h1Meters, double h2Meters, double kFactor) {
 		if (!(distanceMeters > 0.0) || !(frequencyHz > 0.0)) {
 			return 0.0;
 		}
-		if (distanceMeters <= FresnelDiffraction.radioHorizonMeters(h1Meters, h2Meters)) {
+		if (distanceMeters <= FresnelDiffraction.radioHorizonMeters(h1Meters, h2Meters, kFactor)) {
 			return 0.0;
 		}
 		double dKm = distanceMeters / 1000.0;
 		double fMHz = frequencyHz / 1_000_000.0;
-		double ae = EFFECTIVE_EARTH_RADIUS_KM;
+		double ae = 6_371.0 * kFactor;
 		double beta = 1.0;
 		double x = 2.188 * beta * Math.cbrt(fMHz) * dKm / Math.pow(ae, 2.0 / 3.0);
 		double y1 = 9.575e-3 * beta * Math.pow(fMHz, 2.0 / 3.0) * h1Meters / Math.cbrt(ae);
