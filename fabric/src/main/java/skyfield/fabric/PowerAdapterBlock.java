@@ -74,6 +74,22 @@ public final class PowerAdapterBlock extends BaseEntityBlock {
 	}
 
 	@Override
+	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof PowerAdapterBlockEntity adapter) {
+			adapter.reclaimAll(level);
+		}
+		return super.playerWillDestroy(level, pos, state, player);
+	}
+
+	@Override
+	public void wasExploded(net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+		if (level.getBlockEntity(pos) instanceof PowerAdapterBlockEntity adapter) {
+			adapter.reclaimAll(level);
+		}
+		super.wasExploded(level, pos, explosion);
+	}
+
+	@Override
 	protected RenderShape getRenderShape(BlockState state) {
 		return RenderShape.MODEL;
 	}
