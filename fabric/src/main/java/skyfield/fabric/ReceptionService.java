@@ -21,6 +21,7 @@ import skyfield.propagation.Deygout;
 import skyfield.propagation.SmoothEarthDiffraction;
 import skyfield.propagation.Atmosphere;
 import skyfield.propagation.Skywave;
+import skyfield.propagation.GroundReflection;
 import skyfield.core.rf.Coax;
 import skyfield.core.rf.RfMath;
 import skyfield.core.rf.SMeter;
@@ -73,6 +74,13 @@ final class ReceptionService {
 		double kFactor = atmosphere.surfaceDuctPresent() ? 4.0 / 3.0
 			: atmosphere.kFactorAt((h1 + h2) * 0.0005);
 		double smoothEarthLossDb = SmoothEarthDiffraction.lossDb(horizontal, frequencyHz, h1, h2, kFactor);
+		double groundReflectionGainDb = 0.0;
+		if (horizontal <= FresnelDiffraction.radioHorizonMeters(h1, h2, kFactor)) {
+			int midX = (int)Math.floor((tx.x + rx.x) * 0.5);
+			int midZ = (int)Math.floor((tx.z + rx.z) * 0.5);
+			groundReflectionGainDb = GroundReflection.reflectionGainDb(
+				groundMaterial(level, midX, midZ), frequencyHz, horizontal, h1, h2, 0.2);
+		}
 		int steps = Math.clamp((int)Math.ceil(horizontal / 4.0), 8, 96);
 		List<Deygout.ProfilePoint> profile = new ArrayList<>(steps + 1);
 		int lastGroundY = level.hasChunkAt(txPos)
@@ -112,7 +120,7 @@ final class ReceptionService {
 		// Terrain edges and smooth-Earth diffraction are alternative loss
 		// mechanisms for the same path; take the dominant one instead of
 		// double-counting both.
-		return Math.max(Deygout.lossDb(profile, frequencyHz), smoothEarthLossDb);
+		return Math.max(Deygout.lossDb(profile, frequencyHz), smoothEarthLossDb) - groundReflectionGainDb;
 	}
 
 	private static double antennaHeightAboveGround(Level level, BlockPos antennaPos) {
@@ -145,6 +153,29 @@ final class ReceptionService {
 		}
 		return machines >= 12 ? RfNoise.Environment.CITY
 			: machines >= 3 ? RfNoise.Environment.SUBURBAN : RfNoise.Environment.RURAL;
+	}
+
+	private static GroundReflection.Material groundMaterial(Level level, int x, int z) {
+		if (!level.hasChunkAt(new BlockPos(x, 0, z))) {
+			return GroundReflection.GRASS;
+		}
+		int groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+		var state = level.getBlockState(new BlockPos(x, groundY - 1, z));
+		String path = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock()).getPath();
+		if (state.getFluidState().is(net.minecraft.tags.FluidTags.WATER) || path.contains("water")) {
+			return GroundReflection.WATER;
+		}
+		if (path.contains("ice") || path.contains("snow")) {
+			return GroundReflection.ICE;
+		}
+		if (path.contains("sand") || path.contains("gravel")) {
+			return GroundReflection.SAND;
+		}
+		if (path.contains("stone") || path.contains("deepslate") || path.contains("cobble")
+			|| path.contains("andesite") || path.contains("diorite") || path.contains("granite")) {
+			return GroundReflection.ROCK;
+		}
+		return GroundReflection.GRASS;
 	}
 
 	static Result receive(Level level, TransceiverBlockEntity receiver) {
