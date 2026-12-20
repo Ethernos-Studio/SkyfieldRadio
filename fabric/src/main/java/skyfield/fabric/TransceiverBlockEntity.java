@@ -266,7 +266,14 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public void toggleTransmitting() {
-		this.transmitting = !this.transmitting;
+		this.setTransmitting(!this.transmitting);
+	}
+
+	public void setTransmitting(boolean transmitting) {
+		if (this.transmitting == transmitting) {
+			return;
+		}
+		this.transmitting = transmitting;
 		this.sync();
 	}
 }

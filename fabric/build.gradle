@@ -17,6 +17,8 @@ dependencies {
 	implementation 'net.fabricmc.fabric-api:fabric-networking-api-v1:6.3.5+2989c6a09e'
 	implementation 'net.fabricmc.fabric-api:fabric-rendering-v1:25.3.4+515ac5339e'
 	implementation 'net.fabricmc.fabric-api:fabric-creative-tab-api-v1:5.0.16+6468574f9e'
+	implementation 'net.fabricmc.fabric-api:fabric-key-mapping-api-v1:2.0.6+e2bdee789e'
+	implementation 'net.fabricmc.fabric-api:fabric-lifecycle-events-v1:4.1.5+29b6eb019e'
 	implementation 'teamreborn:energy:5.0.0'
 	include 'teamreborn:energy:5.0.0'
 	// Optional Jade tooltip integration; Jade itself is not bundled.

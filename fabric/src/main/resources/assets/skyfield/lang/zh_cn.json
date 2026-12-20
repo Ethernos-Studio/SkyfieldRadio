@@ -19,5 +19,6 @@
 	"item.skyfield.audio_cable_5m": "5米音频传输线",
 	"item.skyfield.audio_cable_10m": "10米音频传输线",
 	"item.skyfield.audio_cable_20m": "20米音频传输线",
-	"item.skyfield.audio_cable_50m": "50米音频传输线"
+	"item.skyfield.audio_cable_50m": "50米音频传输线",
+	"key.skyfield.quick_ptt": "快速 PTT（按住）"
 }

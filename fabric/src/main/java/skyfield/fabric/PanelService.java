@@ -127,6 +127,8 @@ final class PanelService {
 			case "mode" -> station.cycleMode();
 			case "power" -> station.cyclePower();
 			case "ptt" -> station.toggleTransmitting();
+			case "ptt_on" -> station.setTransmitting(true);
+			case "ptt_off" -> station.setTransmitting(false);
 			case "refresh" -> {
 			}
 			default -> {

@@ -12,6 +12,7 @@ import skyfield.fabric.SkyfieldPackets;
 public final class SkyfieldClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
+		QuickPtt.register();
 		BlockEntityRendererRegistry.register(SkyfieldMod.TRANSCEIVER_ENTITY, TransceiverRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
 		ClientPlayNetworking.registerGlobalReceiver(SkyfieldPackets.OpenPanel.TYPE, (payload, context) -> {
@@ -28,13 +29,12 @@ public final class SkyfieldClient implements ClientModInitializer {
 			if ("open".equals(op)) {
 				if (adapter) {
 					RadioAudio.stop();
-					RadioMic.stop();
 					client.gui.setScreen(new PowerAdapterScreen(data));
 				} else if (console) {
 					RadioAudio.stop();
-					RadioMic.stop();
 					client.gui.setScreen(new AudioConsoleScreen(data));
 				} else {
+					QuickPtt.setActivePos(data.has("pos") ? data.get("pos").getAsLong() : 0L);
 					RadioAudio.start();
 					client.gui.setScreen(new TransceiverScreen(data));
 				}

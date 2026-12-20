@@ -19,5 +19,6 @@
 	"item.skyfield.audio_cable_5m": "5m Audio Cable",
 	"item.skyfield.audio_cable_10m": "10m Audio Cable",
 	"item.skyfield.audio_cable_20m": "20m Audio Cable",
-	"item.skyfield.audio_cable_50m": "50m Audio Cable"
+	"item.skyfield.audio_cable_50m": "50m Audio Cable",
+	"key.skyfield.quick_ptt": "Quick PTT (hold)"
 }
