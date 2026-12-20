@@ -1,10 +1,10 @@
 {
   "parent": "minecraft:block/block",
   "textures": {
-    "particle": "skyfield:block/transceiver_panel",
+    "particle": "skyfield:block/power_hub_panel",
     "front": "skyfield:block/power_hub_front",
-    "side": "skyfield:block/transceiver_side",
-    "panel": "skyfield:block/transceiver_panel"
+    "side": "skyfield:block/power_hub_side",
+    "panel": "skyfield:block/power_hub_panel"
   },
   "elements": [
     {
