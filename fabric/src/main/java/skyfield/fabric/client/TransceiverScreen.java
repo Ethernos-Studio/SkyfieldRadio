@@ -1,0 +1,122 @@
+package skyfield.fabric.client;
+
+import com.google.gson.JsonObject;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+import skyfield.fabric.SkyfieldPackets;
+
+/**
+ * Generic renderer for a RadioDefinition's PanelSpec. The handheld archetype
+ * gets a compact LCD panel; base/mobile use a larger panel. Radio-specific
+ * layout comes from the payload, not from radio-id conditionals in the UI.
+ */
+final class TransceiverScreen extends Screen {
+	private JsonObject data;
+	private String lastJson;
+	private int left;
+	private int top;
+	private int w;
+	private int h;
+
+	TransceiverScreen(JsonObject data) {
+		super(Component.literal(data.has("model") ? data.get("model").getAsString() : "Skyfield Radio"));
+		this.data = data;
+		this.lastJson = data.toString();
+	}
+
+	@Override
+	protected void init() {
+		this.clearWidgets();
+		String archetype = this.str("archetype");
+		boolean handheld = archetype.equals("HANDHELD");
+		this.w = Math.min(handheld ? 300 : 380, this.width - 12);
+		this.h = Math.min(handheld ? 146 : 184, this.height - 12);
+		this.left = (this.width - this.w) / 2;
+		this.top = (this.height - this.h) / 2;
+
+		this.addRenderableWidget(
+			Button.builder(Component.literal("×"), b -> this.onClose())
+				.bounds(this.left + this.w - 22, this.top + 6, 16, 16)
+				.build()
+		);
+		int y = this.top + this.h - 28;
+		this.button("VFO −", this.left + 10, y, 58, 18, "vfo_down");
+		this.button("VFO +", this.left + 72, y, 58, 18, "vfo_up");
+		this.button("模式", this.left + 134, y, 58, 18, "mode");
+		this.button("功率", this.left + 196, y, 58, 18, "power");
+		this.button("关闭", this.left + this.w - 76, y, 66, 18, "refresh");
+	}
+
+	private void button(String text, int x, int y, int bw, int bh, String op) {
+		this.addRenderableWidget(
+			Button.builder(Component.literal(text), b -> this.send(op))
+				.bounds(x, y, bw, bh)
+				.build()
+		);
+	}
+
+	private void send(String op) {
+		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
+		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, op, ""));
+	}
+
+	void update(JsonObject next) {
+		String json = next.toString();
+		if (json.equals(this.lastJson)) {
+			return;
+		}
+		this.data = next;
+		this.lastJson = json;
+		this.init();
+	}
+
+	private String str(String key) {
+		return this.data.has(key) ? this.data.get(key).getAsString() : "";
+	}
+
+	private double num(String key) {
+		return this.data.has(key) ? this.data.get(key).getAsDouble() : 0.0;
+	}
+
+	@Override
+	public boolean isPauseScreen() {
+		return false;
+	}
+
+	@Override
+	public void extractBackground(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		g.fill(0, 0, this.width, this.height, 0xC0000000);
+	}
+
+	@Override
+	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float delta) {
+		boolean handheld = this.str("archetype").equals("HANDHELD");
+		int body = handheld ? 0xFF202820 : 0xFF1A2633;
+		g.fill(this.left, this.top, this.left + this.w, this.top + this.h, 0xFF0A0F14);
+		g.fill(this.left + 4, this.top + 4, this.left + this.w - 4, this.top + this.h - 4, body);
+		this.text(g, this.getTitle().getString(), 10, 11, 0xFFE8EEF2);
+
+		int lcdTop = this.top + 27;
+		int lcdHeight = Math.max(38, (int)this.num("rows") * 13 + 12);
+		g.fill(this.left + 10, lcdTop, this.left + this.w - 10, lcdTop + lcdHeight, handheld ? 0xFF9DBD83 : 0xFF0E1820);
+		int lcdColor = handheld ? 0xFF17220F : 0xFF6FD1A8;
+		this.text(g, this.str("frequencyText") + "  " + this.str("mode"), 16, 32, lcdColor);
+		this.text(
+			g,
+			String.format(java.util.Locale.ROOT, "%.0f W   %d / %d", this.num("power"), (long)this.num("energy"), (long)this.num("capacity")),
+			16,
+			46,
+			lcdColor
+		);
+		int statusY = lcdTop + lcdHeight + 2;
+		this.text(g, this.str("status"), 12, statusY - this.top, this.data.has("allowed") && this.data.get("allowed").getAsBoolean() ? 0xFF6FD1A8 : 0xFFFFC857);
+		super.extractRenderState(g, mouseX, mouseY, delta);
+	}
+
+	private void text(GuiGraphicsExtractor g, String text, int x, int y, int color) {
+		g.text(this.font, this.font.plainSubstrByWidth(text, this.w - x - 8), this.left + x, this.top + y, color, false);
+	}
+}

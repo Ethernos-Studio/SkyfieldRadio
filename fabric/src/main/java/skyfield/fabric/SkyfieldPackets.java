@@ -1,0 +1,47 @@
+package skyfield.fabric;
+
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.Identifier;
+
+public final class SkyfieldPackets {
+	private SkyfieldPackets() {
+	}
+
+	static void init() {
+		PayloadTypeRegistry.clientboundPlay().register(OpenPanel.TYPE, OpenPanel.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(PanelAction.TYPE, PanelAction.CODEC);
+	}
+
+	public record OpenPanel(String json) implements CustomPacketPayload {
+		public static final Type<OpenPanel> TYPE = new Type(Identifier.fromNamespaceAndPath("skyfield", "open_panel"));
+		static final StreamCodec<RegistryFriendlyByteBuf, OpenPanel> CODEC = StreamCodec.of(
+			(buf, payload) -> buf.writeUtf(payload.json, 32767),
+			buf -> new OpenPanel(buf.readUtf(32767))
+		);
+
+		@Override
+		public Type<OpenPanel> type() {
+			return TYPE;
+		}
+	}
+
+	public record PanelAction(long pos, String op, String arg) implements CustomPacketPayload {
+		public static final Type<PanelAction> TYPE = new Type(Identifier.fromNamespaceAndPath("skyfield", "panel_action"));
+		static final StreamCodec<RegistryFriendlyByteBuf, PanelAction> CODEC = StreamCodec.of(
+			(buf, payload) -> {
+				buf.writeLong(payload.pos);
+				buf.writeUtf(payload.op, 32);
+				buf.writeUtf(payload.arg, 64);
+			},
+			buf -> new PanelAction(buf.readLong(), buf.readUtf(32), buf.readUtf(64))
+		);
+
+		@Override
+		public Type<PanelAction> type() {
+			return TYPE;
+		}
+	}
+}

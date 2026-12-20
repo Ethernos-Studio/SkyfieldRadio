@@ -1,0 +1,84 @@
+package skyfield.fabric;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import java.util.Locale;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.phys.Vec3;
+import skyfield.rig.PanelSpec;
+import skyfield.rig.RadioDefinition;
+import skyfield.rig.TxEvaluation;
+import skyfield.rig.TxRequest;
+import skyfield.rig.TxRules;
+
+final class PanelService {
+	private static final Gson GSON = new Gson();
+
+	private PanelService() {
+	}
+
+	static void sendState(ServerPlayer player, TransceiverBlockEntity station, String op) {
+		RadioDefinition definition = station.definition();
+		PanelSpec panel = definition.panel();
+		JsonObject json = new JsonObject();
+		json.addProperty("op", op);
+		json.addProperty("pos", station.getBlockPos().asLong());
+		json.addProperty("model", definition.displayName());
+		json.addProperty("archetype", panel.archetype().name());
+		json.addProperty("rows", panel.displayRows());
+		json.addProperty("cols", panel.displayColumns());
+		JsonArray controls = new JsonArray();
+		panel.controls().forEach(controls::add);
+		json.add("controls", controls);
+		json.addProperty("frequencyHz", station.frequencyHz);
+		json.addProperty("frequencyText", String.format(Locale.ROOT, "%.4f MHz", station.frequencyHz / 1_000_000.0));
+		json.addProperty("mode", station.mode.name());
+		json.addProperty("power", station.powerWatts());
+		json.addProperty("maxPower", definition.maxPowerWatts());
+		json.addProperty("energy", station.energyStorage.amount);
+		json.addProperty("capacity", station.energyStorage.capacity);
+
+		TxEvaluation evaluation = TxRules.evaluate(new TxRequest(
+			definition,
+			station.frequencyHz,
+			station.mode,
+			station.powerWatts(),
+			false,
+			1.0,
+			false,
+			1000.0,
+			0.5
+		));
+		json.addProperty("allowed", evaluation.allowed());
+		json.addProperty("reasonCode", evaluation.code().name());
+		json.addProperty("status", evaluation.message());
+		ServerPlayNetworking.send(player, new SkyfieldPackets.OpenPanel(GSON.toJson(json)));
+	}
+
+	static void handleAction(ServerPlayer player, SkyfieldPackets.PanelAction action) {
+		ServerLevel level = player.level();
+		BlockPos pos = BlockPos.of(action.pos());
+		if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof TransceiverBlockEntity station)) {
+			return;
+		}
+		if (player.distanceToSqr(Vec3.atCenterOf(pos)) > Math.pow(player.blockInteractionRange() + 1.5, 2.0)) {
+			return;
+		}
+		switch (action.op()) {
+			case "vfo_down" -> station.tune(-SkyfieldRadios.TUNE_STEP_HZ);
+			case "vfo_up" -> station.tune(SkyfieldRadios.TUNE_STEP_HZ);
+			case "mode" -> station.cycleMode();
+			case "power" -> station.cyclePower();
+			case "refresh" -> {
+			}
+			default -> {
+				return;
+			}
+		}
+		sendState(player, station, "update");
+	}
+}

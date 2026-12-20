@@ -1,0 +1,24 @@
+allprojects {
+	group = 'dev.skyfield'
+	version = '0.1.0-SNAPSHOT'
+}
+
+subprojects {
+	apply plugin: 'java'
+	repositories {
+		mavenCentral()
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+	}
+	java {
+		toolchain {
+			languageVersion = JavaLanguageVersion.of(25)
+		}
+	}
+	tasks.withType(JavaCompile).configureEach {
+		options.release = 25
+		options.encoding = 'UTF-8'
+	}
+}

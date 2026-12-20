@@ -1,0 +1,101 @@
+package skyfield.fabric;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import skyfield.rig.Mode;
+import skyfield.rig.RadioDefinition;
+import team.reborn.energy.api.base.SimpleEnergyStorage;
+
+/**
+ * The first energy-aware block entity. Energy comes from the standard Team
+ * Reborn Energy capability (push-based, transaction aware); no private EU
+ * storage is exposed. The transmitter will later withdraw from this storage.
+ */
+public final class TransceiverBlockEntity extends BlockEntity {
+	public static final long CAPACITY = 100_000L;
+	public static final long MAX_INSERT = 1_000L;
+	public static final long MAX_EXTRACT = 1_000L;
+	public long frequencyHz = 145_500_000L;
+	public int powerIndex = 0;
+	public Mode mode = Mode.FM;
+
+	public final SimpleEnergyStorage energyStorage = new SimpleEnergyStorage(CAPACITY, MAX_INSERT, MAX_EXTRACT) {
+		@Override
+		protected void onFinalCommit() {
+			TransceiverBlockEntity.this.sync();
+		}
+	};
+
+	public TransceiverBlockEntity(BlockPos pos, BlockState state) {
+		super(SkyfieldMod.TRANSCEIVER_ENTITY, pos, state);
+	}
+
+	@Override
+	public ClientboundBlockEntityDataPacket getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
+	}
+
+	@Override
+	public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+		return this.saveWithoutMetadata(provider);
+	}
+
+	void sync() {
+		this.setChanged();
+		if (this.level instanceof ServerLevel serverLevel) {
+			serverLevel.sendBlockUpdated(this.worldPosition, this.getBlockState(), this.getBlockState(), 2);
+		}
+	}
+
+	@Override
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		this.energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
+		this.frequencyHz = Math.clamp(input.getLongOr("frequency_hz", this.frequencyHz), 144_000_000L, 148_000_000L);
+		this.powerIndex = Math.clamp(input.getIntOr("power_index", this.powerIndex), 0, SkyfieldRadios.POWERS.length - 1);
+		try {
+			this.mode = Mode.valueOf(input.getStringOr("mode", this.mode.name()));
+		} catch (IllegalArgumentException ex) {
+			this.mode = Mode.FM;
+		}
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putLong("energy", this.energyStorage.amount);
+		output.putLong("frequency_hz", this.frequencyHz);
+		output.putInt("power_index", this.powerIndex);
+		output.putString("mode", this.mode.name());
+	}
+
+	public RadioDefinition definition() {
+		return SkyfieldRadios.VHF_HANDHELD;
+	}
+
+	public double powerWatts() {
+		return SkyfieldRadios.POWERS[this.powerIndex];
+	}
+
+	public void tune(long deltaHz) {
+		this.frequencyHz = Math.clamp(this.frequencyHz + deltaHz, 144_000_000L, 148_000_000L);
+		this.sync();
+	}
+
+	public void cyclePower() {
+		this.powerIndex = (this.powerIndex + 1) % SkyfieldRadios.POWERS.length;
+		this.sync();
+	}
+
+	public void cycleMode() {
+		this.mode = this.mode == Mode.FM ? Mode.NFM : Mode.FM;
+		this.sync();
+	}
+}

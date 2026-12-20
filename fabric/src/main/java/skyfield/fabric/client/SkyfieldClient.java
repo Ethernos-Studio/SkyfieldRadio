@@ -1,0 +1,33 @@
+package skyfield.fabric.client;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.Minecraft;
+import skyfield.fabric.SkyfieldMod;
+import skyfield.fabric.SkyfieldPackets;
+
+public final class SkyfieldClient implements ClientModInitializer {
+	@Override
+	public void onInitializeClient() {
+		BlockEntityRendererRegistry.register(SkyfieldMod.TRANSCEIVER_ENTITY, TransceiverRenderer::new);
+		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
+		ClientPlayNetworking.registerGlobalReceiver(SkyfieldPackets.OpenPanel.TYPE, (payload, context) -> {
+			JsonObject data;
+			try {
+				data = JsonParser.parseString(payload.json()).getAsJsonObject();
+			} catch (RuntimeException ex) {
+				return;
+			}
+			Minecraft client = context.client();
+			String op = data.has("op") ? data.get("op").getAsString() : "";
+			if ("open".equals(op)) {
+				client.gui.setScreen(new TransceiverScreen(data));
+			} else if ("update".equals(op) && client.gui.screen() instanceof TransceiverScreen screen) {
+				screen.update(data);
+			}
+		});
+	}
+}

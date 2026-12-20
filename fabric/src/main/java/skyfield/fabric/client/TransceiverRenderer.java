@@ -1,0 +1,89 @@
+package skyfield.fabric.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import java.util.Locale;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
+import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
+import net.minecraft.world.phys.Vec3;
+import skyfield.fabric.TransceiverBlockEntity;
+import skyfield.rig.Mode;
+
+/**
+ * World-space LCD readout: the LCD texture stays dark; two text lines are drawn
+ * over the LCD front face only while the transceiver has energy. Coordinates
+ * come from the model LCD cube [4.6,4.4,1.05] -> [11.6,8.2,1.55] (model units).
+ */
+final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockEntity, TransceiverRenderer.State> {
+	private static final float LCD_LEFT = 4.6F / 16.0F;
+	private static final float LCD_RIGHT = 11.6F / 16.0F;
+	private static final float LCD_TOP = 8.2F / 16.0F;
+	private static final float LCD_BOTTOM = 4.4F / 16.0F;
+	private static final float LCD_Z = 1.05F / 16.0F - 0.002F;
+	private static final int FULL_BRIGHT = 0xF000F0;
+	private static final int LINE_ONE_COLOR = 0xFF7FE8C8;
+	private static final int LINE_TWO_COLOR = 0xFFEAF4EB;
+
+	TransceiverRenderer(BlockEntityRendererProvider.Context context) {
+	}
+
+	@Override
+	public State createRenderState() {
+		return new State();
+	}
+
+	@Override
+	public void extractRenderState(TransceiverBlockEntity station, State state, float tickDelta, Vec3 cameraPos, CrumblingOverlay crumbling) {
+		BlockEntityRenderer.super.extractRenderState(station, state, tickDelta, cameraPos, crumbling);
+		state.frequencyHz = station.frequencyHz;
+		state.powerWatts = station.powerWatts();
+		state.mode = station.mode;
+		state.energy = station.energyStorage.amount;
+	}
+
+	@Override
+	public void submit(State state, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera) {
+		if (state.energy <= 0L) {
+			return;
+		}
+		Font font = Minecraft.getInstance().font;
+		String lineOne = String.format(Locale.ROOT, "%.3f", state.frequencyHz / 1_000_000.0);
+		String lineTwo = state.mode.name() + " " + Math.round(state.powerWatts) + "W";
+		float textWidth = Math.max(font.width(lineOne), font.width(lineTwo));
+		float maxWidth = (LCD_RIGHT - LCD_LEFT) * 0.86F;
+		float scale = Math.min(maxWidth / Math.max(1, textWidth), (LCD_TOP - LCD_BOTTOM) * 0.42F / font.lineHeight);
+
+		pose.pushPose();
+		pose.translate((LCD_LEFT + LCD_RIGHT) / 2.0F, (LCD_TOP + LCD_BOTTOM) / 2.0F + font.lineHeight * scale, LCD_Z);
+		// The model front faces north (-Z). Rotate 180° so text faces north and
+		// flip Y because font coordinates grow downward while world Y grows up.
+		pose.mulPose(Axis.YP.rotationDegrees(180.0F));
+		pose.scale(scale, -scale, scale);
+		this.submitLine(nodes, pose, font, lineOne, 0, LINE_ONE_COLOR);
+		this.submitLine(nodes, pose, font, lineTwo, font.lineHeight, LINE_TWO_COLOR);
+		pose.popPose();
+	}
+
+	private void submitLine(SubmitNodeCollector nodes, PoseStack pose, Font font, String text, int y, int color) {
+		FormattedCharSequence sequence = Component.literal(text).getVisualOrderText();
+		pose.pushPose();
+		pose.translate(-font.width(text) / 2.0F, y, 0.0F);
+		nodes.submitText(pose, 0.0F, 0.0F, sequence, false, Font.DisplayMode.POLYGON_OFFSET, FULL_BRIGHT, color, 0, 0);
+		pose.popPose();
+	}
+
+	static final class State extends BlockEntityRenderState {
+		long frequencyHz;
+		double powerWatts;
+		Mode mode = Mode.FM;
+		long energy;
+	}
+}

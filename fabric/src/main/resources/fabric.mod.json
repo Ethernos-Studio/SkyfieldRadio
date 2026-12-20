@@ -1,0 +1,27 @@
+{
+	"schemaVersion": 1,
+	"id": "skyfield",
+	"version": "${version}",
+	"name": "Skyfield Radio",
+	"description": "Signal-level Minecraft amateur radio simulation: real baseband DSP, per-model panels, freeform antennas and standard energy.",
+	"authors": [
+		"Skyfield Radio contributors"
+	],
+	"license": "Apache-2.0",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"skyfield.fabric.SkyfieldMod"
+		],
+		"client": [
+			"skyfield.fabric.client.SkyfieldClient"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "=26.2",
+		"java": ">=25",
+		"fabric-api": "*",
+		"team_reborn_energy": "*"
+	}
+}
