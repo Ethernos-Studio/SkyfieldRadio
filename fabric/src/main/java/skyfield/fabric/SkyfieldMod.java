@@ -6,11 +6,16 @@ import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.util.Unit;
+import com.mojang.serialization.Codec;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
@@ -27,6 +32,14 @@ import java.util.Set;
 public final class SkyfieldMod implements ModInitializer {
 	public static final String MOD_ID = "skyfield";
 	public static final Logger LOGGER = LoggerFactory.getLogger("skyfield");
+	public static final DataComponentType<Unit> ANTENNA_INSTALLED = Registry.register(
+		BuiltInRegistries.DATA_COMPONENT_TYPE,
+		Identifier.fromNamespaceAndPath(MOD_ID, "antenna_installed"),
+		DataComponentType.<Unit>builder()
+			.persistent(Codec.BOOL.xmap(ignored -> Unit.INSTANCE, unit -> true))
+			.networkSynchronized(StreamCodec.unit(Unit.INSTANCE))
+			.build()
+	);
 	public static final Identifier TRANSCEIVER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "transceiver");
 	public static final TransceiverBlock TRANSCEIVER = Registry.register(
 		BuiltInRegistries.BLOCK,

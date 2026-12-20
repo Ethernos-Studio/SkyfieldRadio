@@ -16,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.CustomData;
+import net.minecraft.util.Unit;
 import skyfield.rig.Mode;
 import skyfield.rig.PanelSpec;
 import skyfield.rig.RadioDefinition;
@@ -134,6 +135,7 @@ final class HandheldStationService {
 		}
 		int id = BuiltInRegistries.ITEM.getId(antennaStack.getItem());
 		edit(handheld, tag -> tag.putInt("antenna_item_id", id));
+		handheld.set(SkyfieldMod.ANTENNA_INSTALLED, Unit.INSTANCE);
 		return true;
 	}
 
@@ -146,6 +148,7 @@ final class HandheldStationService {
 			tag.remove("antenna_item_id");
 			tag.remove("antenna");
 		});
+		handheld.remove(SkyfieldMod.ANTENNA_INSTALLED);
 		if (id < 0) {
 			// Older item state stored only a boolean for the rubber-duck antenna.
 			return new ItemStack(SkyfieldMod.RUBBER_DUCK_ANTENNA_ITEM);
