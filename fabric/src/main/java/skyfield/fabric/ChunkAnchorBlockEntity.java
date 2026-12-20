@@ -16,7 +16,8 @@ import team.reborn.energy.api.base.SimpleEnergyStorage;
 public final class ChunkAnchorBlockEntity extends BlockEntity {
 	public static final long CAPACITY = 4_000L;
 	public static final long MAX_INSERT = 1_000L;
-	public static final long ENERGY_PER_TICK = 20L;
+	// Low enough for early-game generators/cables to sustain an anchor continuously.
+	public static final long ENERGY_PER_TICK = 4L;
 	private boolean running;
 
 	public final SimpleEnergyStorage energyStorage = new SimpleEnergyStorage(CAPACITY, MAX_INSERT, 0L) {

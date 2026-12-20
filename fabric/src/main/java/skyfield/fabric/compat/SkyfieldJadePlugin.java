@@ -9,6 +9,8 @@ import skyfield.fabric.PowerAdapterBlock;
 import skyfield.fabric.PowerAdapterBlockEntity;
 import skyfield.fabric.AntennaBlock;
 import skyfield.fabric.AntennaBlockEntity;
+import skyfield.fabric.ChunkAnchorBlock;
+import skyfield.fabric.ChunkAnchorBlockEntity;
 import skyfield.fabric.TransceiverBlock;
 import skyfield.fabric.TransceiverBlockEntity;
 import skyfield.core.rf.Coax;
@@ -34,6 +36,7 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 		registration.registerBlockDataProvider(provider, TransceiverBlockEntity.class);
 		registration.registerBlockDataProvider(provider, PowerAdapterBlockEntity.class);
 		registration.registerBlockDataProvider(provider, AntennaBlockEntity.class);
+		registration.registerBlockDataProvider(provider, ChunkAnchorBlockEntity.class);
 	}
 
 	@Override
@@ -42,6 +45,7 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 		registration.registerBlockComponent(provider, TransceiverBlock.class);
 		registration.registerBlockComponent(provider, PowerAdapterBlock.class);
 		registration.registerBlockComponent(provider, AntennaBlock.class);
+		registration.registerBlockComponent(provider, ChunkAnchorBlock.class);
 	}
 
 	private static final class EnergyDataProvider implements IServerDataProvider<BlockAccessor> {
@@ -72,6 +76,9 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 				tag.putInt("links", adapter.links().size());
 			} else if (blockEntity instanceof AntennaBlockEntity) {
 				tag.putDouble("antenna_swr", AntennaBlockEntity.DEFAULT_SWR);
+			} else if (blockEntity instanceof ChunkAnchorBlockEntity anchor) {
+				tag.putLong("chunk_anchor_energy", anchor.energyStorage.amount);
+				tag.putBoolean("chunk_anchor_running", anchor.isRunning());
 			}
 		}
 	}
@@ -85,6 +92,13 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 		@Override
 		public void appendTooltip(ITooltip tooltip, BlockAccessor accessor, IPluginConfig config) {
 			CompoundTag tag = accessor.getServerData();
+			if (tag.contains("chunk_anchor_energy")) {
+				tooltip.add(Component.literal(tag.getBooleanOr("chunk_anchor_running", false)
+					? "区块加载：运行中" : "区块加载：已停止"));
+				tooltip.add(Component.literal(String.format(Locale.ROOT, "Energy: %d / %d E",
+					tag.getLongOr("chunk_anchor_energy", 0L), ChunkAnchorBlockEntity.CAPACITY)));
+				return;
+			}
 			if (tag.contains("antenna_swr")) {
 				tooltip.add(Component.literal(String.format(Locale.ROOT, "VHF 鞭状天线 · SWR %.2f",
 					tag.getDoubleOr("antenna_swr", AntennaBlockEntity.DEFAULT_SWR))));

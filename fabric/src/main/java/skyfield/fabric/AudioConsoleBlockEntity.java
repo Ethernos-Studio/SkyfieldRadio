@@ -113,6 +113,9 @@ public final class AudioConsoleBlockEntity extends BlockEntity {
 		}
 		console.cursor += samples.length;
 		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
+			if (!level.hasChunkAt(radioPos)) {
+				continue;
+			}
 			if (level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio && radio.transmitting
 				&& !radio.microphoneEnabled && pos.equals(radio.audioSourcePos)) {
 				radio.acceptSamples(samples);

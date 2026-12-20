@@ -50,6 +50,9 @@ final class ReceptionService {
 			if (pos.equals(receiver.getBlockPos())) {
 				continue;
 			}
+			if (!level.hasChunkAt(pos)) {
+				continue;
+			}
 			if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity tx) || !tx.transmitting
 				|| tx.antennaPos == null || !(level.getBlockEntity(tx.antennaPos) instanceof AntennaBlockEntity)) {
 				continue;
