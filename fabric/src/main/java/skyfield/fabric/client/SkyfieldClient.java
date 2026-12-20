@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
@@ -12,6 +13,7 @@ import com.mojang.blaze3d.platform.InputConstants;
 import org.lwjgl.glfw.GLFW;
 import net.minecraft.world.InteractionResult;
 import skyfield.fabric.CableToolItem;
+import skyfield.fabric.HandheldMonitor;
 import skyfield.fabric.SkyfieldMod;
 import skyfield.fabric.SkyfieldPackets;
 
@@ -19,6 +21,15 @@ public final class SkyfieldClient implements ClientModInitializer {
 	@Override
 	public void onInitializeClient() {
 		QuickPtt.register();
+		ClientTickEvents.END_CLIENT_TICK.register(client -> {
+			if (client.player == null) {
+				return;
+			}
+			if (HandheldMonitor.isMonitoring(client.player.getMainHandItem())
+				|| HandheldMonitor.isMonitoring(client.player.getOffhandItem())) {
+				RadioAudio.start();
+			}
+		});
 		BlockEntityRendererRegistry.register(SkyfieldMod.TRANSCEIVER_ENTITY, TransceiverRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.ADVANCED_POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);

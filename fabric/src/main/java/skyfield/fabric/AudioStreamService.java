@@ -101,11 +101,21 @@ final class AudioStreamService {
 	static void tickHandhelds(MinecraftServer server) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			Session session = SESSIONS.get(player.getUUID());
-			if (session == null || session.key() != HandheldStationService.KEY) {
+			ItemStack main = player.getMainHandItem();
+			ItemStack offhand = player.getOffhandItem();
+			ItemStack stack = HandheldStationService.isHandheld(main) ? main
+				: HandheldStationService.isHandheld(offhand) ? offhand : ItemStack.EMPTY;
+			if (stack.isEmpty()) {
 				continue;
 			}
-			ItemStack stack = player.getMainHandItem();
-			if (!HandheldStationService.isHandheld(stack)) {
+			if (session == null) {
+				if (!HandheldStationService.monitoring(stack)) {
+					continue;
+				}
+				SESSIONS.put(player.getUUID(), new Session(HandheldStationService.KEY));
+				session = SESSIONS.get(player.getUUID());
+			}
+			if (session.key() != HandheldStationService.KEY) {
 				continue;
 			}
 			if (server.getTickCount() % 10 == 0) {

@@ -44,6 +44,11 @@ final class TransceiverScreen extends Screen {
 		);
 		if (this.bool("handheld")) {
 			this.addRenderableWidget(
+				Button.builder(Component.literal(this.bool("monitoring") ? "停守" : "守听"), b -> this.send("monitor_toggle"))
+					.bounds(this.left + this.w - 122, this.top + 6, 44, 16)
+					.build()
+			);
+			this.addRenderableWidget(
 				Button.builder(Component.literal("安装"), b -> this.send("open_install"))
 					.bounds(this.left + this.w - 74, this.top + 6, 44, 16)
 					.build()

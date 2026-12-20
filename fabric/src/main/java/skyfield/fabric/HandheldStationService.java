@@ -76,6 +76,10 @@ final class HandheldStationService {
 		return tag(stack).getBooleanOr("microphone_enabled", false);
 	}
 
+	static boolean monitoring(ItemStack stack) {
+		return tag(stack).getBooleanOr("monitor", false);
+	}
+
 	static boolean hasBattery(ItemStack stack) {
 		return !tag(stack).getStringOr("battery_item", "").isEmpty();
 	}
@@ -257,6 +261,9 @@ final class HandheldStationService {
 			setMicrophoneEnabled(stack, !microphoneEnabled(stack));
 		} else if ("mic_on".equals(op) || "mic_off".equals(op)) {
 			setMicrophoneEnabled(stack, "mic_on".equals(op));
+		} else if ("monitor_toggle".equals(op)) {
+			boolean next = !monitoring(stack);
+			edit(stack, tag -> tag.putBoolean("monitor", next));
 		} else if ("vfo_down".equals(op)) {
 			setFrequency(stack, frequency(stack) - SkyfieldRadios.TUNE_STEP_HZ);
 		} else if ("vfo_up".equals(op)) {
@@ -316,6 +323,7 @@ final class HandheldStationService {
 		json.addProperty("effectivePowerWatts", power);
 		json.addProperty("transmitting", transmitting(stack));
 		json.addProperty("microphoneEnabled", microphoneEnabled(stack));
+		json.addProperty("monitoring", monitoring(stack));
 		json.addProperty("batteryInstalled", battery);
 		ReceptionService.Result reception = ReceptionService.receiveHandheld(player, stack, 4800);
 		json.addProperty("hasSignal", reception != null);
