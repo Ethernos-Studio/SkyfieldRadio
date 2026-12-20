@@ -77,8 +77,9 @@ public final class PowerWireItem extends Item {
 			serverPlayer.sendOverlayMessage(Component.literal("所选电源适配器已不存在"));
 			return InteractionResult.SUCCESS;
 		}
-		if (!(serverLevel.getBlockEntity(clicked) instanceof TransceiverBlockEntity)) {
-			serverPlayer.sendOverlayMessage(Component.literal("电源线的第二端必须是 Skyfield™ 收发信机"));
+		if (!(serverLevel.getBlockEntity(clicked) instanceof TransceiverBlockEntity)
+			&& PowerAdapterBlockEntity.externalEnergy(serverLevel, clicked) == null) {
+			serverPlayer.sendOverlayMessage(Component.literal("电源线的第二端必须是 Skyfield™ 收发信机或可输入能量的设备"));
 			return InteractionResult.SUCCESS;
 		}
 		return connect(serverPlayer, wireStack, adapter, clicked, pending.meters());

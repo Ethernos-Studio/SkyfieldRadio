@@ -19,6 +19,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
+import team.reborn.energy.api.EnergyStorage;
 
 /**
  * Standard-energy boundary for Skyfield. External Team Reborn Energy cables
@@ -222,7 +223,8 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			}
 			BlockEntity targetEntity = level.getBlockEntity(link.target());
 			boolean validTarget = targetEntity instanceof TransceiverBlockEntity
-				|| (!adapter.hub && targetEntity instanceof PowerAdapterBlockEntity node && node.isHub());
+				|| (!adapter.hub && targetEntity instanceof PowerAdapterBlockEntity node && node.isHub())
+				|| (!(targetEntity instanceof PowerAdapterBlockEntity) && externalEnergy(level, link.target()) != null);
 			if (!validTarget) {
 				iterator.remove();
 				Block.popResource(level, pos, new ItemStack(SkyfieldMod.powerWire(link.meters())));
@@ -255,6 +257,13 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 				double distance = Math.sqrt(pos.distSqr(target));
 				int lossBlocks = Math.max(1, (int)Math.round(distance));
 				budget = feedHub(adapter, hubTarget, budget, lossBlocks);
+			} else if (!(targetEntity instanceof PowerAdapterBlockEntity)) {
+				EnergyStorage storage = externalEnergy(level, target);
+				if (storage != null) {
+					double distance = Math.sqrt(pos.distSqr(target));
+					int lossBlocks = Math.max(1, (int)Math.round(distance));
+					budget = feedExternal(adapter, storage, budget, lossBlocks);
+				}
 			}
 		}
 		if (budget < initialBudget) {
@@ -307,5 +316,32 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			hub.setChanged();
 		}
 		return budget - delivered;
+	}
+
+	/** Finds a push-accepting Team Reborn Energy port on any other mod's block. */
+	static EnergyStorage externalEnergy(Level level, BlockPos pos) {
+		for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
+			EnergyStorage storage = EnergyStorage.SIDED.find(level, pos, direction);
+			if (storage != null && storage.supportsInsertion()) {
+				return storage;
+			}
+		}
+		return null;
+	}
+
+	private static long feedExternal(PowerAdapterBlockEntity adapter, EnergyStorage target, long budget, int lossBlocks) {
+		long room = target.getCapacity() - target.getAmount();
+		if (room <= 0L) {
+			return budget;
+		}
+		long wanted = Math.min(budget, room);
+		double keep = Math.max(0.2, 1.0 - 0.01 * lossBlocks);
+		long delivered = (long)Math.floor(wanted * keep);
+		if (delivered > 0L) {
+			long inserted = target.insert(delivered, null);
+			adapter.energyStorage.amount -= inserted;
+			return budget - inserted;
+		}
+		return budget;
 	}
 }
