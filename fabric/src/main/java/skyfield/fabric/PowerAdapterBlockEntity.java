@@ -27,25 +27,65 @@ import team.reborn.energy.api.base.SimpleEnergyStorage;
  * as white lines while the player holds the Line Tracer.
  */
 public final class PowerAdapterBlockEntity extends BlockEntity {
-	public static final long CAPACITY = 150L;
+	public static final long STANDARD_CAPACITY = 150L;
+	public static final long ADVANCED_CAPACITY = 540L;
+	public static final long HUB_CAPACITY = 540L;
 	public static final long MAX_INSERT = 1_000L;
-	static final long TRANSFER_PER_TICK = 100L;
-	public static final int MAX_LINKS = 32;
+	public static final long STANDARD_TRANSFER = 100L;
+	public static final long ADVANCED_TRANSFER = 360L;
+	public static final long HUB_TRANSFER = 360L;
+	public static final int ADAPTER_MAX_LINKS = 2;
+	public static final int HUB_MAX_LINKS = 8;
 
 	public record PowerLink(BlockPos target, int meters) {
 	}
 
-	public final SimpleEnergyStorage energyStorage = new SimpleEnergyStorage(CAPACITY, MAX_INSERT, 0L) {
-		@Override
-		protected void onFinalCommit() {
-			PowerAdapterBlockEntity.this.setChanged();
-		}
-	};
+	public final SimpleEnergyStorage energyStorage;
+	private final boolean hub;
+	private final boolean advanced;
+	private final long transferPerTick;
+	private final int maxLinks;
 
 	private final List<PowerLink> links = new ArrayList<>();
 
 	public PowerAdapterBlockEntity(BlockPos pos, BlockState state) {
-		super(SkyfieldMod.POWER_ADAPTER_ENTITY, pos, state);
+		super(state.getBlock() == SkyfieldMod.POWER_HUB ? SkyfieldMod.POWER_HUB_ENTITY
+			: state.getBlock() == SkyfieldMod.ADVANCED_POWER_ADAPTER ? SkyfieldMod.ADVANCED_POWER_ADAPTER_ENTITY
+			: SkyfieldMod.POWER_ADAPTER_ENTITY, pos, state);
+		this.hub = state.getBlock() == SkyfieldMod.POWER_HUB;
+		this.advanced = state.getBlock() == SkyfieldMod.ADVANCED_POWER_ADAPTER;
+		long capacity = this.hub ? HUB_CAPACITY : this.advanced ? ADVANCED_CAPACITY : STANDARD_CAPACITY;
+		this.transferPerTick = this.hub ? HUB_TRANSFER : this.advanced ? ADVANCED_TRANSFER : STANDARD_TRANSFER;
+		this.maxLinks = this.hub ? HUB_MAX_LINKS : ADAPTER_MAX_LINKS;
+		this.energyStorage = new SimpleEnergyStorage(capacity, MAX_INSERT, 0L) {
+			@Override
+			protected void onFinalCommit() {
+				PowerAdapterBlockEntity.this.setChanged();
+			}
+		};
+	}
+
+	public boolean isHub() {
+		return this.hub;
+	}
+
+	public boolean isAdvanced() {
+		return this.advanced;
+	}
+
+	public long transferPerTick() {
+		return this.transferPerTick;
+	}
+
+	public int maxLinks() {
+		return this.maxLinks;
+	}
+
+	public String displayName() {
+		if (this.hub) {
+			return "Skyfield™ Power Hub";
+		}
+		return this.advanced ? "Skyfield™ Advanced Power Adapter" : "Skyfield™ Standard Power Adapter";
 	}
 
 	public List<PowerLink> links() {
@@ -53,7 +93,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 	}
 
 	boolean addLink(BlockPos target, int meters) {
-		if (target.equals(this.worldPosition) || this.links.size() >= MAX_LINKS) {
+		if (target.equals(this.worldPosition) || this.links.size() >= this.maxLinks) {
 			return false;
 		}
 		for (PowerLink existing : this.links) {
@@ -133,9 +173,9 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		this.energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
+		this.energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, this.energyStorage.capacity);
 		this.links.clear();
-		int count = Math.clamp(input.getIntOr("link_count", 0), 0, MAX_LINKS);
+		int count = Math.clamp(input.getIntOr("link_count", 0), 0, this.maxLinks);
 		for (int i = 0; i < count; i++) {
 			long packed = input.getLongOr("link_" + i, 0L);
 			if (packed != 0L) {
@@ -163,7 +203,13 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 		Iterator<PowerLink> iterator = adapter.links.iterator();
 		while (iterator.hasNext()) {
 			PowerLink link = iterator.next();
-			if (level.hasChunkAt(link.target()) && !(level.getBlockEntity(link.target()) instanceof TransceiverBlockEntity)) {
+			if (!level.hasChunkAt(link.target())) {
+				continue;
+			}
+			BlockEntity targetEntity = level.getBlockEntity(link.target());
+			boolean validTarget = targetEntity instanceof TransceiverBlockEntity
+				|| (!adapter.hub && targetEntity instanceof PowerAdapterBlockEntity node && node.isHub());
+			if (!validTarget) {
 				iterator.remove();
 				Block.popResource(level, pos, new ItemStack(SkyfieldMod.powerWire(link.meters())));
 				linksChanged = true;
@@ -173,7 +219,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			adapter.sync();
 		}
 
-		long budget = Math.min(adapter.energyStorage.amount, TRANSFER_PER_TICK);
+		long budget = Math.min(adapter.energyStorage.amount, adapter.transferPerTick);
 		long initialBudget = budget;
 		if (budget <= 0L) {
 			return;
@@ -186,10 +232,15 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			if (!level.hasChunkAt(target)) {
 				continue;
 			}
-			if (level.getBlockEntity(target) instanceof TransceiverBlockEntity transceiver) {
+			BlockEntity targetEntity = level.getBlockEntity(target);
+			if (targetEntity instanceof TransceiverBlockEntity transceiver) {
 				double distance = Math.sqrt(pos.distSqr(target));
 				int lossBlocks = Math.max(1, (int)Math.round(distance));
 				budget = feed(adapter, transceiver, budget, lossBlocks);
+			} else if (!adapter.hub && targetEntity instanceof PowerAdapterBlockEntity hubTarget && hubTarget.isHub()) {
+				double distance = Math.sqrt(pos.distSqr(target));
+				int lossBlocks = Math.max(1, (int)Math.round(distance));
+				budget = feedHub(adapter, hubTarget, budget, lossBlocks);
 			}
 		}
 		if (budget < initialBudget) {
@@ -224,6 +275,22 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			adapter.energyStorage.amount -= delivered;
 			transceiver.energyStorage.amount += delivered;
 			transceiver.sync();
+		}
+		return budget - delivered;
+	}
+
+	private static long feedHub(PowerAdapterBlockEntity adapter, PowerAdapterBlockEntity hub, long budget, int lossBlocks) {
+		long room = hub.energyStorage.capacity - hub.energyStorage.amount;
+		if (room <= 0L) {
+			return budget;
+		}
+		long wanted = Math.min(budget, room);
+		double keep = Math.max(0.2, 1.0 - 0.01 * lossBlocks);
+		long delivered = (long)Math.floor(wanted * keep);
+		if (delivered > 0L) {
+			adapter.energyStorage.amount -= delivered;
+			hub.energyStorage.amount += delivered;
+			hub.setChanged();
 		}
 		return budget - delivered;
 	}

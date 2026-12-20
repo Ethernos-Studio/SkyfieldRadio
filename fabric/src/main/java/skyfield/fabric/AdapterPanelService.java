@@ -19,8 +19,9 @@ final class AdapterPanelService {
 		json.addProperty("energy", adapter.energyStorage.amount);
 		json.addProperty("capacity", adapter.energyStorage.capacity);
 		json.addProperty("links", adapter.links().size());
-		json.addProperty("maxLinks", PowerAdapterBlockEntity.MAX_LINKS);
-		json.addProperty("transferPerTick", PowerAdapterBlockEntity.TRANSFER_PER_TICK);
+		json.addProperty("maxLinks", adapter.maxLinks());
+		json.addProperty("transferPerTick", adapter.transferPerTick());
+		json.addProperty("title", adapter.displayName());
 		ServerPlayNetworking.send(player, new SkyfieldPackets.OpenPanel(GSON.toJson(json)));
 	}
 }

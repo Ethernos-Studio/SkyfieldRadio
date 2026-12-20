@@ -15,6 +15,8 @@ public final class SkyfieldClient implements ClientModInitializer {
 		QuickPtt.register();
 		BlockEntityRendererRegistry.register(SkyfieldMod.TRANSCEIVER_ENTITY, TransceiverRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
+		BlockEntityRendererRegistry.register(SkyfieldMod.ADVANCED_POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
+		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_HUB_ENTITY, PowerLinkRenderer::new);
 		ClientPlayNetworking.registerGlobalReceiver(SkyfieldPackets.OpenPanel.TYPE, (payload, context) -> {
 			JsonObject data;
 			try {

@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "skyfield:block/advanced_power_adapter"
+    },
+    "facing=east": {
+      "model": "skyfield:block/advanced_power_adapter",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "skyfield:block/advanced_power_adapter",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "skyfield:block/advanced_power_adapter",
+      "y": 270
+    }
+  }
+}

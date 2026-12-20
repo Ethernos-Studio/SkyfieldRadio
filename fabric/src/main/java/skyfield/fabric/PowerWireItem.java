@@ -48,14 +48,23 @@ public final class PowerWireItem extends Item {
 		if (!(wireStack.getItem() instanceof PowerWireItem wire)) {
 			return InteractionResult.PASS;
 		}
-		if (serverLevel.getBlockEntity(clicked) instanceof PowerAdapterBlockEntity adapter) {
+		Pending pending = SELECTED_ADAPTER.get(serverPlayer.getUUID());
+		if (serverLevel.getBlockEntity(clicked) instanceof PowerAdapterBlockEntity targetNode && pending != null
+			&& !targetNode.isHub()) {
+			// a second adapter click means selecting that adapter instead
+		} else if (serverLevel.getBlockEntity(clicked) instanceof PowerAdapterBlockEntity targetNode && pending != null) {
+			if (serverLevel.getBlockEntity(pending.adapter()) instanceof PowerAdapterBlockEntity source && !source.isHub()) {
+				return connect(serverPlayer, wireStack, source, clicked, pending.meters());
+			}
+		}
+		if (serverLevel.getBlockEntity(clicked) instanceof PowerAdapterBlockEntity node) {
 			SELECTED_ADAPTER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters()));
-			serverPlayer.sendOverlayMessage(Component.literal("已选择电源适配器（" + wire.meters() + " 米线）；右键收发信机完成连接"));
+			String kind = node.isHub() ? "电源集线器" : node.isAdvanced() ? "高级电源适配器" : "电源适配器";
+			serverPlayer.sendOverlayMessage(Component.literal("已选择" + kind + "（" + wire.meters() + " 米线）；右键收发信机完成连接"));
 			return InteractionResult.SUCCESS;
 		}
-		Pending pending = SELECTED_ADAPTER.get(serverPlayer.getUUID());
 		if (pending == null) {
-			serverPlayer.sendOverlayMessage(Component.literal("先用电源线右键电源适配器选择供电端"));
+			serverPlayer.sendOverlayMessage(Component.literal("先用电源线右键电源适配器或集线器选择供电端"));
 			return InteractionResult.SUCCESS;
 		}
 		if (wire.meters() != pending.meters()) {
@@ -69,21 +78,27 @@ public final class PowerWireItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 		if (!(serverLevel.getBlockEntity(clicked) instanceof TransceiverBlockEntity)) {
-			serverPlayer.sendOverlayMessage(Component.literal("第二端必须是 Skyfield™ 收发信机"));
+			serverPlayer.sendOverlayMessage(Component.literal("电源线的第二端必须是 Skyfield™ 收发信机"));
 			return InteractionResult.SUCCESS;
 		}
-		double distance = Math.sqrt(selected.distSqr(clicked));
-		if (distance > pending.meters() + 1.0E-6) {
+		return connect(serverPlayer, wireStack, adapter, clicked, pending.meters());
+	}
+
+	private static InteractionResult connect(ServerPlayer serverPlayer, ItemStack wireStack, PowerAdapterBlockEntity source,
+			BlockPos target, int meters) {
+		BlockPos selected = source.getBlockPos();
+		double distance = Math.sqrt(selected.distSqr(target));
+		if (distance > meters + 1.0E-6) {
 			serverPlayer.sendOverlayMessage(Component.literal(String.format(java.util.Locale.ROOT,
-				"线太短：需要 %.1f 米，这是 %d 米线", distance, pending.meters())));
+				"线太短：需要 %.1f 米，这是 %d 米线", distance, meters)));
 			return InteractionResult.SUCCESS;
 		}
-		if (adapter.addLink(clicked, pending.meters())) {
+		if (source.addLink(target, meters)) {
 			SELECTED_ADAPTER.remove(serverPlayer.getUUID());
 			wireStack.shrink(1);
-			serverPlayer.sendOverlayMessage(Component.literal("已连接 " + pending.meters() + " 米电源线（默认隐藏，手持查线仪可见）"));
+			serverPlayer.sendOverlayMessage(Component.literal("已连接 " + meters + " 米电源线（默认隐藏，手持线缆工具可见）"));
 		} else {
-			serverPlayer.sendOverlayMessage(Component.literal("该链接已存在或适配器链接已满"));
+			serverPlayer.sendOverlayMessage(Component.literal("该链接已存在或供电端链接已满"));
 		}
 		return InteractionResult.SUCCESS;
 	}

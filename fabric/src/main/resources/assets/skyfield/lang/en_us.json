@@ -21,5 +21,7 @@
 	"item.skyfield.audio_cable_20m": "20m Audio Cable",
 	"item.skyfield.audio_cable_50m": "50m Audio Cable",
 	"key.skyfield.quick_ptt": "Quick PTT (hold)",
-	"block.skyfield.chunk_anchor": "Skyfield™ Chunk Anchor"
+	"block.skyfield.chunk_anchor": "Skyfield™ Chunk Anchor",
+	"block.skyfield.advanced_power_adapter": "Skyfield™ Advanced Power Adapter",
+	"block.skyfield.power_hub": "Skyfield™ Power Hub"
 }

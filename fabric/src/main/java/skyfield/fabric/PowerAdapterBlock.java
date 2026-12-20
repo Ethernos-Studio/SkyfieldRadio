@@ -51,7 +51,16 @@ public final class PowerAdapterBlock extends BaseEntityBlock {
 
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		return level.isClientSide() ? null : createTickerHelper(type, SkyfieldMod.POWER_ADAPTER_ENTITY, PowerAdapterBlockEntity::tick);
+		if (level.isClientSide()) {
+			return null;
+		}
+		if (state.getBlock() == SkyfieldMod.POWER_HUB) {
+			return createTickerHelper(type, SkyfieldMod.POWER_HUB_ENTITY, PowerAdapterBlockEntity::tick);
+		}
+		if (state.getBlock() == SkyfieldMod.ADVANCED_POWER_ADAPTER) {
+			return createTickerHelper(type, SkyfieldMod.ADVANCED_POWER_ADAPTER_ENTITY, PowerAdapterBlockEntity::tick);
+		}
+		return createTickerHelper(type, SkyfieldMod.POWER_ADAPTER_ENTITY, PowerAdapterBlockEntity::tick);
 	}
 
 	@Override

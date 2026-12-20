@@ -65,6 +65,44 @@ public final class SkyfieldMod implements ModInitializer {
 			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, POWER_ADAPTER_ID)).stacksTo(64).useBlockDescriptionPrefix()
 		)
 	);
+	public static final Identifier ADVANCED_POWER_ADAPTER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "advanced_power_adapter");
+	public static final PowerAdapterBlock ADVANCED_POWER_ADAPTER = Registry.register(
+		BuiltInRegistries.BLOCK,
+		ADVANCED_POWER_ADAPTER_ID,
+		new PowerAdapterBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).setId(ResourceKey.create(Registries.BLOCK, ADVANCED_POWER_ADAPTER_ID)))
+	);
+	public static final BlockEntityType<PowerAdapterBlockEntity> ADVANCED_POWER_ADAPTER_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		ADVANCED_POWER_ADAPTER_ID,
+		new BlockEntityType<>(PowerAdapterBlockEntity::new, Set.of(ADVANCED_POWER_ADAPTER))
+	);
+	public static final Item ADVANCED_POWER_ADAPTER_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		ADVANCED_POWER_ADAPTER_ID,
+		new BlockItem(
+			ADVANCED_POWER_ADAPTER,
+			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, ADVANCED_POWER_ADAPTER_ID)).stacksTo(64).useBlockDescriptionPrefix()
+		)
+	);
+	public static final Identifier POWER_HUB_ID = Identifier.fromNamespaceAndPath(MOD_ID, "power_hub");
+	public static final PowerAdapterBlock POWER_HUB = Registry.register(
+		BuiltInRegistries.BLOCK,
+		POWER_HUB_ID,
+		new PowerAdapterBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).setId(ResourceKey.create(Registries.BLOCK, POWER_HUB_ID)))
+	);
+	public static final BlockEntityType<PowerAdapterBlockEntity> POWER_HUB_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		POWER_HUB_ID,
+		new BlockEntityType<>(PowerAdapterBlockEntity::new, Set.of(POWER_HUB))
+	);
+	public static final Item POWER_HUB_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		POWER_HUB_ID,
+		new BlockItem(
+			POWER_HUB,
+			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, POWER_HUB_ID)).stacksTo(64).useBlockDescriptionPrefix()
+		)
+	);
 	public static final Item POWER_WIRE_2M = registerPowerWire(2);
 	public static final Item POWER_WIRE_5M = registerPowerWire(5);
 	public static final Item POWER_WIRE_10M = registerPowerWire(10);
@@ -168,6 +206,12 @@ public final class SkyfieldMod implements ModInitializer {
 				: null,
 			POWER_ADAPTER_ENTITY
 		);
+		EnergyStorage.SIDED.registerForBlockEntity(
+			(blockEntity, direction) -> direction != null && direction == blockEntity.getBlockState().getValue(PowerAdapterBlock.FACING)
+				? blockEntity.energyStorage
+				: null,
+			ADVANCED_POWER_ADAPTER_ENTITY
+		);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, CHUNK_ANCHOR_ENTITY);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, AUDIO_CONSOLE_ENTITY);
 		LOGGER.info("Skyfield Radio loaded: transceiver + power adapter, hidden wire links, Team Reborn Energy on adapter, panel packets registered");
@@ -183,6 +227,8 @@ public final class SkyfieldMod implements ModInitializer {
 				.displayItems((parameters, output) -> {
 					output.accept(TRANSCEIVER_ITEM);
 					output.accept(POWER_ADAPTER_ITEM);
+					output.accept(ADVANCED_POWER_ADAPTER_ITEM);
+					output.accept(POWER_HUB_ITEM);
 					output.accept(ANTENNA_ITEM);
 					output.accept(AUDIO_CONSOLE_ITEM);
 					output.accept(POWER_WIRE_2M);
