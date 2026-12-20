@@ -25,12 +25,19 @@ public final class SkyfieldClient implements ClientModInitializer {
 			String op = data.has("op") ? data.get("op").getAsString() : "";
 			boolean adapter = data.has("kind") && "adapter".equals(data.get("kind").getAsString());
 			if ("open".equals(op)) {
-				client.gui.setScreen(adapter ? new PowerAdapterScreen(data) : new TransceiverScreen(data));
+				if (adapter) {
+					RadioAudio.stop();
+					client.gui.setScreen(new PowerAdapterScreen(data));
+				} else {
+					RadioAudio.start();
+					client.gui.setScreen(new TransceiverScreen(data));
+				}
 			} else if ("update".equals(op) && adapter && client.gui.screen() instanceof PowerAdapterScreen screen) {
 				screen.update(data);
 			} else if ("update".equals(op) && client.gui.screen() instanceof TransceiverScreen screen) {
 				screen.update(data);
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(SkyfieldPackets.AudioFrame.TYPE, (payload, context) -> RadioAudio.play(payload.pcm()));
 	}
 }

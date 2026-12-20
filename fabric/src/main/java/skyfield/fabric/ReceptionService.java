@@ -33,6 +33,10 @@ final class ReceptionService {
 	}
 
 	static Result receive(Level level, TransceiverBlockEntity receiver) {
+		return receive(level, receiver, SAMPLES);
+	}
+
+	static Result receive(Level level, TransceiverBlockEntity receiver, int samples) {
 		List<Transmitter> transmitters = new ArrayList<>();
 		for (BlockPos pos : CoaxLinkIndex.radios(level)) {
 			if (pos.equals(receiver.getBlockPos())) {
@@ -60,23 +64,23 @@ final class ReceptionService {
 			return null;
 		}
 
-		double[] audio = FmBaseband.audioTone(SAMPLES, SAMPLE_RATE, 1_000.0);
-		Complex[] baseband = new Complex[SAMPLES];
+		double[] audio = FmBaseband.audioTone(samples, SAMPLE_RATE, 1_000.0);
+		Complex[] baseband = new Complex[samples];
 		Arrays.fill(baseband, Complex.ZERO);
 		for (Transmitter transmitter : transmitters) {
 			Complex[] signal = FmBaseband.modulate(audio, SAMPLE_RATE, DEVIATION_HZ, transmitter.offsetHz());
 			double amplitude = Math.pow(10.0, transmitter.receivedDbm() / 20.0);
-			for (int i = 0; i < SAMPLES; i++) {
+			for (int i = 0; i < samples; i++) {
 				baseband[i] = baseband[i].add(signal[i].scale(amplitude));
 			}
 		}
 		Awgn.add(baseband, Math.pow(10.0, NOISE_FLOOR_DBM / 10.0), 0x5EEDL + receiver.getBlockPos().asLong() + receiver.frequencyHz);
 		FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ, IF_BANDWIDTH_HZ, 8.0, 2.0, 1024).receive(baseband, NOISE_FLOOR_DBM);
 		SMeter meter = SMeter.of(result.signalPowerDbm(), true);
-		return new Result(true, result.signalPowerDbm(), result.snrDb(), meter.sUnits(), meter.display(), result.squelched());
+		return new Result(true, result.signalPowerDbm(), result.snrDb(), meter.sUnits(), meter.display(), result.squelched(), result.audio());
 	}
 
-	record Result(boolean hasSignal, double signalDbm, double snrDb, double sUnits, String sMeterText, boolean squelched) {
+	record Result(boolean hasSignal, double signalDbm, double snrDb, double sUnits, String sMeterText, boolean squelched, double[] audio) {
 	}
 
 	private record Transmitter(long offsetHz, double receivedDbm) {

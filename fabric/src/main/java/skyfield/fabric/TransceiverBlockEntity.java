@@ -107,6 +107,9 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			station.coaxMeters = 0;
 			station.sync();
 		}
+		if (level instanceof ServerLevel serverLevel) {
+			AudioStreamService.tickStation(serverLevel, pos, station);
+		}
 	}
 
 	@Override

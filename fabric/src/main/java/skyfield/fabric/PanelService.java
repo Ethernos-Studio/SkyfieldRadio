@@ -76,9 +76,16 @@ final class PanelService {
 			json.addProperty("squelched", reception.squelched());
 		}
 		ServerPlayNetworking.send(player, new SkyfieldPackets.OpenPanel(GSON.toJson(json)));
+		if ("open".equals(op)) {
+			AudioStreamService.register(player, station.getBlockPos());
+		}
 	}
 
 	static void handleAction(ServerPlayer player, SkyfieldPackets.PanelAction action) {
+		if ("ui_closed".equals(action.op())) {
+			AudioStreamService.stop(player.getUUID());
+			return;
+		}
 		ServerLevel level = player.level();
 		BlockPos pos = BlockPos.of(action.pos());
 		if (!level.hasChunkAt(pos)) {

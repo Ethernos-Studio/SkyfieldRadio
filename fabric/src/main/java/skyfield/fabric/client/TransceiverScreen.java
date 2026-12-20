@@ -76,6 +76,14 @@ final class TransceiverScreen extends Screen {
 		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, op, ""));
 	}
 
+	@Override
+	public void onClose() {
+		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
+		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, "ui_closed", ""));
+		RadioAudio.stop();
+		super.onClose();
+	}
+
 	void update(JsonObject next) {
 		String json = next.toString();
 		if (json.equals(this.lastJson)) {
