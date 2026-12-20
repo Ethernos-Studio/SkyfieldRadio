@@ -9,6 +9,9 @@ import dev.groundwave.space.WorldClock;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.levelgen.Heightmap;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
 /**
  * Minecraft -> Groundwave adapter. No physics is duplicated here: it only
@@ -48,23 +51,34 @@ final class SkyfieldGroundwaveWorld implements VirtualWorld {
 					return lastLoadedHeight;
 				}
 				int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
-				// Heightmap includes floating/tall modded structures (a wind
-				// turbine's cable at Y=160, or generator blocks at Y=100 with
-				// air underneath). Treat only supported columns as terrain;
-				// otherwise a single cable becomes a phantom 160-metre ridge.
-				if (top <= level.getMinY()
-					|| !level.getBlockState(new BlockPos(x, top - 2, z)).isAir()) {
+				if (top <= level.getMinY()) {
 					lastLoadedHeight = top;
 					return top;
 				}
-				for (int y = top - 2; y >= level.getMinY(); y--) {
-					if (!level.getBlockState(new BlockPos(x, y, z)).isAir()
-						&& !level.getBlockState(new BlockPos(x, y - 1, z)).isAir()) {
-						lastLoadedHeight = y + 1;
-						return y + 1;
+				var topState = level.getBlockState(new BlockPos(x, top - 1, z));
+				boolean natural = isNaturalSurface(topState);
+				boolean supported = !level.getBlockState(new BlockPos(x, top - 2, z)).isAir();
+				if (natural) {
+					// A cave can leave air directly below a natural surface
+					// block; that column is still terrain. Only ignore a
+					// natural-looking floating block when it is a huge outlier
+					// versus nearby natural columns.
+					if (!supported) {
+						int nearby = naturalNeighborHeight(x, z, top);
+						if (nearby != Integer.MIN_VALUE && top - nearby > 32) {
+							lastLoadedHeight = nearby;
+							return nearby;
+						}
 					}
+					lastLoadedHeight = top;
+					return top;
 				}
-				lastLoadedHeight = level.getMinY();
+				if (supported) {
+					lastLoadedHeight = top;
+					return top;
+				}
+				int nearby = naturalNeighborHeight(x, z, top);
+				lastLoadedHeight = nearby != Integer.MIN_VALUE ? nearby : lastLoadedHeight;
 				return lastLoadedHeight;
 			}
 
@@ -88,6 +102,47 @@ final class SkyfieldGroundwaveWorld implements VirtualWorld {
 				return RfDetail.Ground.SOIL;
 			}
 		};
+	}
+
+	private int naturalNeighborHeight(int x, int z, int forHeight) {
+		for (int radius = 1; radius <= 8; radius++) {
+			List<Integer> heights = new ArrayList<>();
+			for (int dx = -radius; dx <= radius; dx++) {
+				for (int dz = -radius; dz <= radius; dz++) {
+					if (Math.max(Math.abs(dx), Math.abs(dz)) != radius) continue;
+					int nx = x + dx;
+					int nz = z + dz;
+					if (!level.hasChunkAt(new BlockPos(nx, 0, nz))) continue;
+					int h = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, nx, nz);
+					if (h <= level.getMinY()) continue;
+					if (isNaturalSurface(level.getBlockState(new BlockPos(nx, h - 1, nz)))) {
+						heights.add(h);
+					}
+				}
+			}
+			if (!heights.isEmpty()) {
+				Collections.sort(heights);
+				return heights.get(heights.size() / 2);
+			}
+		}
+		return Integer.MIN_VALUE;
+	}
+
+	private static boolean isNaturalSurface(net.minecraft.world.level.block.state.BlockState state) {
+		var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+		String path = key.getPath();
+		if (state.getFluidState().is(net.minecraft.tags.FluidTags.WATER) || path.contains("water")
+			|| path.contains("lava")) return true;
+		return path.contains("grass") || path.contains("dirt") || path.contains("podzol")
+			|| path.contains("mycelium") || path.contains("moss") || path.contains("mud")
+			|| path.contains("clay") || path.contains("sand") || path.contains("gravel")
+			|| path.contains("stone") || path.contains("deepslate") || path.contains("andesite")
+			|| path.contains("diorite") || path.contains("granite") || path.contains("tuff")
+			|| path.contains("basalt") || path.contains("calcite") || path.contains("snow")
+			|| path.contains("ice") || path.contains("bedrock") || path.contains("cobble")
+			|| path.contains("log") || path.contains("wood") || path.contains("stem")
+			|| path.contains("hyphae") || path.contains("bamboo") || path.contains("cactus")
+			|| path.contains("terracotta");
 	}
 
 	@Override
