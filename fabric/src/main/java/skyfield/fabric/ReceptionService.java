@@ -26,6 +26,7 @@ import dev.groundwave.core.rf.Coax;
 import dev.groundwave.core.rf.RfMath;
 import dev.groundwave.core.rf.SMeter;
 import dev.groundwave.core.rf.RfNoise;
+import dev.groundwave.noise.ReceiverNoise;
 import dev.groundwave.core.signal.Awgn;
 import dev.groundwave.core.signal.Complex;
 import dev.groundwave.core.signal.FmBaseband;
@@ -204,8 +205,14 @@ final class ReceptionService {
 
 	private static Result receiveAt(Level level, Vec3 rxAntenna, BlockPos rxHeightPos, BlockPos receiverBlockPos,
 			long receiverFrequencyHz, int receiverCoaxMeters, int samples, UUID excludePlayer, long noiseSeed) {
-		double externalNoiseDb = RfNoise.externalNoiseDb(receiverFrequencyHz, noiseEnvironment(level, rxHeightPos));
-		double noiseFloorDbm = RfMath.noiseFloorDbm(IF_BANDWIDTH_HZ, NOISE_FIGURE_DB, externalNoiseDb);
+		int environmentIndex = switch (noiseEnvironment(level, rxHeightPos)) {
+			case RURAL -> 1;
+			case SUBURBAN -> 2;
+			case CITY -> 3;
+		};
+		double noiseFloorDbm = ReceiverNoise.floor(receiverFrequencyHz, (int)IF_BANDWIDTH_HZ,
+			environmentIndex, level.getSkyDarken() < 4 ? 1.0 : 0.0, 0.0,
+			level.isThundering() ? 1.0 : 0.0);
 		double receiverCoaxLossDb = Coax.matchedLossDb(receiverCoaxMeters, receiverFrequencyHz);
 		List<Transmitter> transmitters = new ArrayList<>();
 		for (BlockPos pos : CoaxLinkIndex.radios(level)) {
