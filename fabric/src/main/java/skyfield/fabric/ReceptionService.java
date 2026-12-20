@@ -70,7 +70,8 @@ final class ReceptionService {
 			double receivedDbm = eirpDbm - fsplDb + AntennaBlockEntity.DEFAULT_GAIN_DBI - receiverCoaxLossDb;
 			double[] audio = tx.transmitAudio(samples);
 			if (audio == null) {
-				audio = FmBaseband.audioTone(samples, SAMPLE_RATE, 1_000.0);
+				// PTT without microphone/WAV data is an unmodulated carrier, not a hidden beep.
+				audio = new double[samples];
 			}
 			transmitters.add(new Transmitter(offsetHz, receivedDbm, audio));
 		}
