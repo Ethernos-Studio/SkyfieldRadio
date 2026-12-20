@@ -222,6 +222,20 @@ public final class TransceiverBlockEntity extends BlockEntity {
 				// No power for even one PA tick: drop out of transmit instead of radiating for free.
 				station.setTransmitting(false);
 			}
+		} else if (!station.transmitting) {
+			// A powered base station continuously draws receiver/standby power.
+			// At 0.5 W the integer energy ledger is charged 1 E every second tick.
+			double rxWatts = station.definition().receivePowerWatts();
+			long now = level.getGameTime();
+			long draw = (long)Math.floor((now + 1L) * rxWatts) - (long)Math.floor(now * rxWatts);
+			if (draw > 0L) {
+				if (station.energyStorage.amount >= draw) {
+					station.energyStorage.amount -= draw;
+				} else {
+					station.energyStorage.amount = 0L;
+				}
+				station.setChanged();
+			}
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			AudioStreamService.tickStation(serverLevel, pos, station);

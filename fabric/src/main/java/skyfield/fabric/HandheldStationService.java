@@ -197,16 +197,32 @@ final class HandheldStationService {
 	static void tickStations(MinecraftServer server) {
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			ItemStack stack = player.getMainHandItem();
-			if (!isHandheld(stack) || !transmitting(stack)) {
+			if (isHandheld(stack) && transmitting(stack)) {
+				long required = (long)Math.ceil(foldedPowerWatts(stack) / 0.5);
+				if (!hasAntenna(stack) || batteryEnergy(stack) < required) {
+					setTransmitting(stack, false);
+				} else {
+					long newEnergy = batteryEnergy(stack) - required;
+					edit(stack, tag -> tag.putLong("battery_energy", newEnergy));
+				}
 				continue;
 			}
-			long required = (long)Math.ceil(foldedPowerWatts(stack) / 0.5);
-			if (!hasAntenna(stack) || batteryEnergy(stack) < required) {
-				setTransmitting(stack, false);
+			ItemStack offhand = player.getOffhandItem();
+			ItemStack active = isHandheld(stack) ? stack : isHandheld(offhand) ? offhand : ItemStack.EMPTY;
+			if (active.isEmpty() || !hasBattery(active)) {
 				continue;
 			}
-			long newEnergy = batteryEnergy(stack) - required;
-			edit(stack, tag -> tag.putLong("battery_energy", newEnergy));
+			boolean listening = monitoring(active) || AudioStreamService.isHandheldSession(player.getUUID());
+			if (!listening) {
+				continue;
+			}
+			double rxWatts = SkyfieldRadios.VHF_HANDHELD_MO.receivePowerWatts();
+			long now = server.getTickCount();
+			long draw = (long)Math.floor((now + 1L) * rxWatts) - (long)Math.floor(now * rxWatts);
+			if (draw > 0L) {
+				long newEnergy = Math.max(0L, batteryEnergy(active) - draw);
+				edit(active, tag -> tag.putLong("battery_energy", newEnergy));
+			}
 		}
 	}
 

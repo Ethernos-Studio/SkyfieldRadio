@@ -38,6 +38,11 @@ final class AudioStreamService {
 		SESSIONS.remove(playerId);
 	}
 
+	static boolean isHandheldSession(UUID playerId) {
+		Session session = SESSIONS.get(playerId);
+		return session != null && session.key() == HandheldStationService.KEY;
+	}
+
 	static void tickStation(ServerLevel level, BlockPos pos, TransceiverBlockEntity station) {
 		List<ServerPlayer> listeners = new ArrayList<>();
 		Iterator<Map.Entry<UUID, Session>> iterator = SESSIONS.entrySet().iterator();

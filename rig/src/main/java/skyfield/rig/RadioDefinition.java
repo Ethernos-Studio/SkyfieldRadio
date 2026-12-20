@@ -13,8 +13,14 @@ public record RadioDefinition(
 	List<Band> bands,
 	Set<Mode> modes,
 	double maxPowerWatts,
+	double receivePowerWatts,
 	PanelSpec panel
 ) {
+	public RadioDefinition(String id, String displayName, List<Band> bands, Set<Mode> modes,
+			double maxPowerWatts, PanelSpec panel) {
+		this(id, displayName, bands, modes, maxPowerWatts, 0.5, panel);
+	}
+
 	public RadioDefinition {
 		bands = List.copyOf(bands);
 		modes = Set.copyOf(modes);
@@ -23,6 +29,9 @@ public record RadioDefinition(
 		}
 		if (!(maxPowerWatts > 0.0)) {
 			throw new IllegalArgumentException("maxPowerWatts must be > 0");
+		}
+		if (!(receivePowerWatts > 0.0)) {
+			throw new IllegalArgumentException("receivePowerWatts must be > 0");
 		}
 	}
 
