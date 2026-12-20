@@ -9,6 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.phys.Vec3;
+import skyfield.core.rf.Coax;
 import skyfield.rig.PanelSpec;
 import skyfield.rig.RadioDefinition;
 import skyfield.rig.TxEvaluation;
@@ -60,6 +61,10 @@ final class PanelService {
 		json.addProperty("allowed", evaluation.allowed());
 		json.addProperty("reasonCode", evaluation.code().name());
 		json.addProperty("status", evaluation.message());
+		double feedlineLossDb = antennaConnected ? Coax.matchedLossDb(station.coaxMeters, station.frequencyHz) : 0.0;
+		json.addProperty("antennaConnected", antennaConnected);
+		json.addProperty("feedlineLossDb", feedlineLossDb);
+		json.addProperty("effectivePowerWatts", station.powerWatts() * Math.pow(10.0, -feedlineLossDb / 10.0));
 		ServerPlayNetworking.send(player, new SkyfieldPackets.OpenPanel(GSON.toJson(json)));
 	}
 

@@ -11,6 +11,7 @@ import skyfield.fabric.AntennaBlock;
 import skyfield.fabric.AntennaBlockEntity;
 import skyfield.fabric.TransceiverBlock;
 import skyfield.fabric.TransceiverBlockEntity;
+import skyfield.core.rf.Coax;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;
@@ -60,6 +61,11 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 				tag.putDouble("power_watts", radio.powerWatts());
 				tag.putBoolean("has_antenna", radio.antennaPos != null);
 				tag.putInt("coax_meters", radio.coaxMeters);
+				if (radio.antennaPos != null) {
+					double lossDb = Coax.matchedLossDb(radio.coaxMeters, radio.frequencyHz);
+					tag.putDouble("feedline_loss_db", lossDb);
+					tag.putDouble("antenna_watts", Coax.deliveredPowerWatts(radio.powerWatts(), radio.coaxMeters, radio.frequencyHz));
+				}
 			} else if (blockEntity instanceof PowerAdapterBlockEntity adapter) {
 				tag.putLong("energy", adapter.energyStorage.amount);
 				tag.putLong("capacity", adapter.energyStorage.capacity);
@@ -96,9 +102,14 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 				tooltip.add(Component.literal(tag.getBooleanOr("has_antenna", false)
 					? "天线：已连接 · " + tag.getIntOr("coax_meters", 0) + " 米同轴馈线"
 					: "天线：未连接"));
+				if (tag.contains("feedline_loss_db")) {
+					tooltip.add(Component.literal(String.format(Locale.ROOT, "馈线损耗 %.2f dB · 天线端 %.2f W",
+						tag.getDoubleOr("feedline_loss_db", 0.0), tag.getDoubleOr("antenna_watts", 0.0))));
+				}
 			} else if (tag.contains("links")) {
 				tooltip.add(Component.literal("Power links: " + tag.getIntOr("links", 0)));
 			}
 		}
 	}
+
 }
