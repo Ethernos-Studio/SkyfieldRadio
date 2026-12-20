@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -193,6 +194,21 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 		}
 		if (budget < initialBudget) {
 			adapter.setChanged();
+		}
+	}
+
+	/**
+	 * Second distribution pass at END_SERVER_TICK. The transceiver has already
+	 * paid for its PA tick by then, so this refill leaves the tiny 30 E buffer
+	 * full for UI/status checks on the next tick regardless of tile-tick order.
+	 */
+	public static void distributeAll(MinecraftServer server) {
+		for (ServerLevel level : server.getAllLevels()) {
+			for (BlockPos pos : PowerLinkIndex.adapters(level)) {
+				if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof PowerAdapterBlockEntity adapter) {
+					tick(level, pos, adapter.getBlockState(), adapter);
+				}
+			}
 		}
 	}
 

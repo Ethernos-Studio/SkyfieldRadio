@@ -195,6 +195,17 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			station.audioCableLabel = "";
 			station.sync();
 		}
+		if (station.transmitting && station.antennaPos != null
+			&& level.getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity) {
+			long required = (long)Math.ceil(station.powerWatts() / 0.5);
+			if (station.energyStorage.amount >= required) {
+				station.energyStorage.amount -= required;
+				station.setChanged();
+			} else {
+				// No power for even one PA tick: drop out of transmit instead of radiating for free.
+				station.setTransmitting(false);
+			}
+		}
 		if (level instanceof ServerLevel serverLevel) {
 			AudioStreamService.tickStation(serverLevel, pos, station);
 		}

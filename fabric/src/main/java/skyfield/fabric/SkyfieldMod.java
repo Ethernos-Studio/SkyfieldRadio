@@ -4,6 +4,7 @@ import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -146,6 +147,7 @@ public final class SkyfieldMod implements ModInitializer {
 	public void onInitialize() {
 		registerCreativeTab();
 		SkyfieldPackets.init();
+		ServerTickEvents.END_SERVER_TICK.register(PowerAdapterBlockEntity::distributeAll);
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (player.isShiftKeyDown() && player.getItemInHand(hand).getItem() instanceof CableToolItem tool) {
 				return tool.tryCut(player, level);

@@ -57,10 +57,6 @@ final class ReceptionService {
 				|| tx.antennaPos == null || !(level.getBlockEntity(tx.antennaPos) instanceof AntennaBlockEntity)) {
 				continue;
 			}
-			long required = (long)Math.ceil(tx.powerWatts() / PA_EFFICIENCY);
-			if (tx.energyStorage.amount < required) {
-				continue;
-			}
 			long offsetHz = tx.frequencyHz - receiver.frequencyHz;
 			if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) {
 				continue;
