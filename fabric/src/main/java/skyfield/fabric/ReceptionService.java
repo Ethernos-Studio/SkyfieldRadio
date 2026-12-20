@@ -34,6 +34,8 @@ import dev.groundwave.space.Vector3;
 import dev.groundwave.core.signal.Awgn;
 import dev.groundwave.core.signal.Complex;
 import dev.groundwave.core.signal.FmBaseband;
+import dev.groundwave.audio.AudioResampler;
+import java.lang.reflect.Method;
 
 /**
  * First real receive measurement for the VARadio-style vertical slice.
@@ -315,6 +317,10 @@ final class ReceptionService {
 				transmitters.add(new Transmitter(offsetHz, receivedDbm, audio));
 			}
 		}
+		if (level instanceof ServerLevel serverLevel) {
+			addHamRadioTransmitters(serverLevel, rxAntenna, rxHeightPos, receiverFrequencyHz,
+				receiverCoaxLossDb, samples, transmitters);
+		}
 		if (transmitters.isEmpty()) {
 			return null;
 		}
@@ -337,6 +343,58 @@ final class ReceptionService {
 		SMeter meter = SMeter.of(smoothedDbm, true);
 		return new Result(true, smoothedDbm, result.snrDb(), meter.sUnits(), meter.display(), result.squelched(), result.audio());
 	}
+
+	private static void addHamRadioTransmitters(ServerLevel level, Vec3 rxAntenna, BlockPos rxHeightPos,
+			long receiverFrequencyHz, double receiverCoaxLossDb, int samples, List<Transmitter> out) {
+		List<Object[]> rows;
+		try {
+			Class<?> c = Class.forName("radio.RadioInterop");
+			Method m = c.getMethod("externalTransmitters", ServerLevel.class);
+			@SuppressWarnings("unchecked") List<Object[]> value = (List<Object[]>)m.invoke(null, level);
+			rows = value;
+		} catch (Throwable absentOrIncompatible) {
+			return;
+		}
+		if (!rows.isEmpty() && !HAMRADIO_BRIDGE_LOGGED) {
+			HAMRADIO_BRIDGE_LOGGED = true;
+			org.slf4j.LoggerFactory.getLogger("Skyfield Radio").info(
+				"Cross-mod bridge received {} HamRadio FM transmitter(s)", rows.size());
+		}
+		for (Object[] row : rows) {
+			try {
+				long txFrequency = ((Number)row[5]).longValue();
+				long offsetHz = txFrequency - receiverFrequencyHz;
+				if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) continue;
+				Vec3 txAntenna = new Vec3(((Number)row[2]).doubleValue(), ((Number)row[3]).doubleValue(),
+					((Number)row[4]).doubleValue());
+				double dx = rxAntenna.x - txAntenna.x;
+				double dy = rxAntenna.y - txAntenna.y;
+				double dz = rxAntenna.z - txAntenna.z;
+				double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
+				double txGainDbi = HalfWaveDipole.gainDbi(dx, dy, dz);
+				double rxGainDbi = HalfWaveDipole.gainDbi(-dx, -dy, -dz);
+				double watts = ((Number)row[6]).doubleValue();
+				double pathLossDb;
+				if (txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ) {
+					Skywave.Result sky = Skywave.evaluate(txFrequency, Math.sqrt(dx * dx + dz * dz), Skywave.Profile.DAY);
+					if (!sky.supported()) continue;
+					pathLossDb = sky.lossDb();
+				} else {
+					Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos, txFrequency, watts);
+					pathLossDb = gatewayLoss != null ? gatewayLoss
+						: FresnelDiffraction.freeSpaceLossDb(distance, txFrequency)
+							+ terrainDiffractionLossDb(level, txAntenna, rxAntenna,
+								BlockPos.containing(txAntenna), rxHeightPos, txFrequency);
+				}
+				double receivedDbm = RfMath.wattsToDbm(watts) + txGainDbi - pathLossDb + rxGainDbi - receiverCoaxLossDb;
+				double[] audio = ((double[])row[7]).clone();
+				if (audio.length != samples) audio = AudioResampler.linear(audio, samples);
+				out.add(new Transmitter(offsetHz, receivedDbm, audio));
+			} catch (RuntimeException ignored) {
+			}
+		}
+	}
+	private static volatile boolean HAMRADIO_BRIDGE_LOGGED;
 
 	private static Double groundwaveVhfLoss(Level level, Vec3 txAntenna, Vec3 rxAntenna, BlockPos rxHeightPos,
 			long frequencyHz, double transmitPowerWatts) {
