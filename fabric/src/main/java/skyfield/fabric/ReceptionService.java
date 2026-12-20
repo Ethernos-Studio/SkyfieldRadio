@@ -26,7 +26,8 @@ final class ReceptionService {
 	private static final int SAMPLES = 4_800;
 	private static final double DEVIATION_HZ = 5_000.0;
 	private static final double IF_BANDWIDTH_HZ = 15_000.0;
-	private static final double NOISE_FLOOR_DBM = -70.0;
+	private static final double NOISE_FIGURE_DB = 6.0;
+	private static final double EXTERNAL_NOISE_DB = 0.0;
 	private static final double PA_EFFICIENCY = 0.5;
 
 	private ReceptionService() {
@@ -37,6 +38,13 @@ final class ReceptionService {
 	}
 
 	static Result receive(Level level, TransceiverBlockEntity receiver, int samples) {
+		// A receiver needs a connected antenna and at least some energy.
+		if (receiver.antennaPos == null || receiver.energyStorage.amount <= 0L
+			|| !(level.getBlockEntity(receiver.antennaPos) instanceof AntennaBlockEntity)) {
+			return null;
+		}
+		double noiseFloorDbm = RfMath.noiseFloorDbm(IF_BANDWIDTH_HZ, NOISE_FIGURE_DB, EXTERNAL_NOISE_DB);
+		double receiverCoaxLossDb = Coax.matchedLossDb(receiver.coaxMeters, receiver.frequencyHz);
 		List<Transmitter> transmitters = new ArrayList<>();
 		for (BlockPos pos : CoaxLinkIndex.radios(level)) {
 			if (pos.equals(receiver.getBlockPos())) {
@@ -57,12 +65,14 @@ final class ReceptionService {
 			double distance = Math.max(1.0, Math.sqrt(receiver.getBlockPos().distSqr(tx.getBlockPos())));
 			double fsplDb = 20.0 * Math.log10(distance) + 20.0 * Math.log10(tx.frequencyHz) - 147.55;
 			double eirpDbm = RfMath.wattsToDbm(tx.powerWatts())
-				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz);
+				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz)
+				+ AntennaBlockEntity.DEFAULT_GAIN_DBI;
+			double receivedDbm = eirpDbm - fsplDb + AntennaBlockEntity.DEFAULT_GAIN_DBI - receiverCoaxLossDb;
 			double[] audio = tx.transmitAudio(samples);
 			if (audio == null) {
 				audio = FmBaseband.audioTone(samples, SAMPLE_RATE, 1_000.0);
 			}
-			transmitters.add(new Transmitter(offsetHz, eirpDbm - fsplDb, audio));
+			transmitters.add(new Transmitter(offsetHz, receivedDbm, audio));
 		}
 		if (transmitters.isEmpty()) {
 			return null;
@@ -77,8 +87,8 @@ final class ReceptionService {
 				baseband[i] = baseband[i].add(signal[i].scale(amplitude));
 			}
 		}
-		Awgn.add(baseband, Math.pow(10.0, NOISE_FLOOR_DBM / 10.0), 0x5EEDL + receiver.getBlockPos().asLong() + receiver.frequencyHz);
-		FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ, IF_BANDWIDTH_HZ, 8.0, 2.0, 1024).receive(baseband, NOISE_FLOOR_DBM);
+		Awgn.add(baseband, Math.pow(10.0, noiseFloorDbm / 10.0), 0x5EEDL + receiver.getBlockPos().asLong() + receiver.frequencyHz);
+		FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ, IF_BANDWIDTH_HZ, 8.0, 2.0, 1024).receive(baseband, noiseFloorDbm);
 		SMeter meter = SMeter.of(result.signalPowerDbm(), true);
 		return new Result(true, result.signalPowerDbm(), result.snrDb(), meter.sUnits(), meter.display(), result.squelched(), result.audio());
 	}

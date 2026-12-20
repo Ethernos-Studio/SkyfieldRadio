@@ -122,6 +122,25 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Item AUDIO_CABLE_10M = registerAudioCable(10);
 	public static final Item AUDIO_CABLE_20M = registerAudioCable(20);
 	public static final Item AUDIO_CABLE_50M = registerAudioCable(50);
+	public static final Identifier CHUNK_ANCHOR_ID = Identifier.fromNamespaceAndPath(MOD_ID, "chunk_anchor");
+	public static final ChunkAnchorBlock CHUNK_ANCHOR = Registry.register(
+		BuiltInRegistries.BLOCK,
+		CHUNK_ANCHOR_ID,
+		new ChunkAnchorBlock(BlockBehaviour.Properties.of().strength(3.0F, 6.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, CHUNK_ANCHOR_ID)))
+	);
+	public static final BlockEntityType<ChunkAnchorBlockEntity> CHUNK_ANCHOR_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		CHUNK_ANCHOR_ID,
+		new BlockEntityType<>(ChunkAnchorBlockEntity::new, Set.of(CHUNK_ANCHOR))
+	);
+	public static final Item CHUNK_ANCHOR_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		CHUNK_ANCHOR_ID,
+		new BlockItem(
+			CHUNK_ANCHOR,
+			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, CHUNK_ANCHOR_ID)).stacksTo(64).useBlockDescriptionPrefix()
+		)
+	);
 
 	@Override
 	public void onInitialize() {
@@ -147,6 +166,7 @@ public final class SkyfieldMod implements ModInitializer {
 				: null,
 			POWER_ADAPTER_ENTITY
 		);
+		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, CHUNK_ANCHOR_ENTITY);
 		LOGGER.info("Skyfield Radio loaded: transceiver + power adapter, hidden wire links, Team Reborn Energy on adapter, panel packets registered");
 	}
 
@@ -178,6 +198,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(AUDIO_CABLE_10M);
 					output.accept(AUDIO_CABLE_20M);
 					output.accept(AUDIO_CABLE_50M);
+					output.accept(CHUNK_ANCHOR_ITEM);
 				})
 				.build()
 		);

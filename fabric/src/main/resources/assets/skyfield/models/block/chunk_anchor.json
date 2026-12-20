@@ -1,0 +1,50 @@
+{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "skyfield:block/transceiver_panel",
+		"panel": "skyfield:block/transceiver_panel",
+		"side": "skyfield:block/transceiver_side",
+		"brass": "skyfield:block/transceiver_brass"
+	},
+	"elements": [
+		{
+			"name": "body",
+			"from": [2, 0, 2],
+			"to": [14, 10, 14],
+			"faces": {
+				"north": {"texture": "#panel"},
+				"east": {"texture": "#side"},
+				"south": {"texture": "#panel"},
+				"west": {"texture": "#side"},
+				"up": {"texture": "#panel"},
+				"down": {"texture": "#panel"}
+			}
+		},
+		{
+			"name": "anchor-core",
+			"from": [7, 10, 7],
+			"to": [9, 12, 9],
+			"faces": {
+				"north": {"texture": "#brass"},
+				"east": {"texture": "#brass"},
+				"south": {"texture": "#brass"},
+				"west": {"texture": "#brass"},
+				"up": {"texture": "#brass"},
+				"down": {"texture": "#brass"}
+			}
+		},
+		{
+			"name": "anchor-band",
+			"from": [5, 4, 2],
+			"to": [11, 5, 2.5],
+			"faces": {
+				"north": {"texture": "#brass"},
+				"east": {"texture": "#brass"},
+				"south": {"texture": "#brass"},
+				"west": {"texture": "#brass"},
+				"up": {"texture": "#brass"},
+				"down": {"texture": "#brass"}
+			}
+		}
+	]
+}
