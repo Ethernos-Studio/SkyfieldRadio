@@ -1,4 +1,4 @@
-# Skyfield Radio
+# Ethernos Skyfield
 
 独立的新 Minecraft 业余无线电模组。目标不是复刻 hamradio 的方块列表，而是做一条**信号级仿真链**：
 

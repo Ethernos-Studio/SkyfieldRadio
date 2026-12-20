@@ -2,10 +2,10 @@
 	"schemaVersion": 1,
 	"id": "skyfield",
 	"version": "${version}",
-	"name": "Skyfield Radio",
+	"name": "Ethernos Skyfield",
 	"description": "Signal-level Minecraft amateur radio simulation: real baseband DSP, per-model panels, freeform antennas and standard energy.",
 	"authors": [
-		"Skyfield Radio contributors"
+		"Ethernos"
 	],
 	"license": "Apache-2.0",
 	"environment": "*",
