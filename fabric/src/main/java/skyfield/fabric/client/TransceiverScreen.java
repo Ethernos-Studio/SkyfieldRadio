@@ -43,11 +43,22 @@ final class TransceiverScreen extends Screen {
 				.build()
 		);
 		int y = this.top + this.h - 28;
-		this.button("VFO −", this.left + 10, y, 58, 18, "vfo_down");
-		this.button("VFO +", this.left + 72, y, 58, 18, "vfo_up");
-		this.button("模式", this.left + 134, y, 58, 18, "mode");
-		this.button("功率", this.left + 196, y, 58, 18, "power");
-		this.button("关闭", this.left + this.w - 76, y, 66, 18, "refresh");
+		int gap = 4;
+		int closeWidth = 58;
+		int controlWidth = Math.max(36, (this.w - 20 - gap * 4 - closeWidth) / 4);
+		int x = this.left + 10;
+		this.button("VFO −", x, y, controlWidth, 18, "vfo_down");
+		x += controlWidth + gap;
+		this.button("VFO +", x, y, controlWidth, 18, "vfo_up");
+		x += controlWidth + gap;
+		this.button("模式", x, y, controlWidth, 18, "mode");
+		x += controlWidth + gap;
+		this.button("功率", x, y, controlWidth, 18, "power");
+		this.addRenderableWidget(
+			Button.builder(Component.literal("关闭"), b -> this.onClose())
+				.bounds(this.left + this.w - 10 - closeWidth, y, closeWidth, 18)
+				.build()
+		);
 	}
 
 	private void button(String text, int x, int y, int bw, int bh, String op) {

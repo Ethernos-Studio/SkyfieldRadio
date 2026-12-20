@@ -14,6 +14,8 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.core.Direction;
+import skyfield.fabric.TransceiverBlock;
 import skyfield.fabric.TransceiverBlockEntity;
 import skyfield.rig.Mode;
 
@@ -47,6 +49,7 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		state.powerWatts = station.powerWatts();
 		state.mode = station.mode;
 		state.energy = station.energyStorage.amount;
+		state.facing = station.getBlockState().getValue(TransceiverBlock.FACING);
 	}
 
 	@Override
@@ -62,6 +65,15 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		float scale = Math.min(maxWidth / Math.max(1, textWidth), (LCD_TOP - LCD_BOTTOM) * 0.42F / font.lineHeight);
 
 		pose.pushPose();
+		float yRot = switch (state.facing) {
+			case EAST -> 90.0F;
+			case SOUTH -> 180.0F;
+			case WEST -> 270.0F;
+			default -> 0.0F;
+		};
+		pose.translate(0.5F, 0.0F, 0.5F);
+		pose.mulPose(Axis.YP.rotationDegrees(yRot));
+		pose.translate(-0.5F, 0.0F, -0.5F);
 		pose.translate((LCD_LEFT + LCD_RIGHT) / 2.0F, (LCD_TOP + LCD_BOTTOM) / 2.0F + font.lineHeight * scale, LCD_Z);
 		// The model front faces north (-Z). Rotate 180° so text faces north and
 		// flip Y because font coordinates grow downward while world Y grows up.
@@ -85,5 +97,6 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		double powerWatts;
 		Mode mode = Mode.FM;
 		long energy;
+		Direction facing = Direction.NORTH;
 	}
 }

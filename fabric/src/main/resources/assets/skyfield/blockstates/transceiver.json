@@ -1,7 +1,8 @@
 {
 	"variants": {
-		"": {
-			"model": "skyfield:block/transceiver"
-		}
+		"facing=north": {"model": "skyfield:block/transceiver"},
+		"facing=east": {"model": "skyfield:block/transceiver", "y": 90},
+		"facing=south": {"model": "skyfield:block/transceiver", "y": 180},
+		"facing=west": {"model": "skyfield:block/transceiver", "y": 270}
 	}
 }
