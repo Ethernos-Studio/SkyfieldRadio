@@ -37,7 +37,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 	public static final int ADAPTER_MAX_LINKS = 2;
 	public static final int HUB_MAX_LINKS = 8;
 
-	public record PowerLink(BlockPos target, int meters) {
+	public record PowerLink(BlockPos target, int meters, String label) {
 	}
 
 	public final SimpleEnergyStorage energyStorage;
@@ -101,7 +101,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 				return false;
 			}
 		}
-		this.links.add(new PowerLink(target.immutable(), meters));
+		this.links.add(new PowerLink(target.immutable(), meters, ""));
 		if (this.level != null) {
 			PowerLinkIndex.track(this.level, this.worldPosition);
 		}
@@ -118,6 +118,18 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 				ItemEntity drop = new ItemEntity(level, dropPoint.x, dropPoint.y, dropPoint.z, new ItemStack(SkyfieldMod.powerWire(link.meters())));
 				drop.setDefaultPickUpDelay();
 				level.addFreshEntity(drop);
+				this.sync();
+				return true;
+			}
+		}
+		return false;
+	}
+
+	boolean setLinkLabel(BlockPos target, String label) {
+		for (int i = 0; i < this.links.size(); i++) {
+			PowerLink link = this.links.get(i);
+			if (link.target().equals(target)) {
+				this.links.set(i, new PowerLink(link.target(), link.meters(), label));
 				this.sync();
 				return true;
 			}
@@ -167,6 +179,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			PowerLink link = this.links.get(i);
 			output.putLong("link_" + i, link.target().asLong());
 			output.putInt("link_" + i + "_len", link.meters());
+			output.putString("link_" + i + "_label", link.label());
 		}
 	}
 
@@ -180,7 +193,8 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			long packed = input.getLongOr("link_" + i, 0L);
 			if (packed != 0L) {
 				int meters = input.getIntOr("link_" + i + "_len", 2);
-				this.links.add(new PowerLink(BlockPos.of(packed), normalizeMeters(meters)));
+				String label = input.getStringOr("link_" + i + "_label", "");
+				this.links.add(new PowerLink(BlockPos.of(packed), normalizeMeters(meters), label));
 			}
 		}
 	}

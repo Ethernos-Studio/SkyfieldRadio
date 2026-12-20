@@ -23,15 +23,12 @@ public final class CableToolItem extends Item {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		if (!player.isShiftKeyDown()) {
-			return InteractionResult.PASS;
-		}
 		return this.tryCut(player, level);
 	}
 
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
-		if (context.getPlayer() != null && context.getPlayer().isShiftKeyDown()) {
+		if (context.getPlayer() != null) {
 			return this.tryCut(context.getPlayer(), context.getLevel());
 		}
 		return InteractionResult.PASS;
@@ -41,59 +38,13 @@ public final class CableToolItem extends Item {
 		if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
 			return InteractionResult.SUCCESS;
 		}
-		if (!player.isShiftKeyDown()) {
-			return InteractionResult.PASS;
-		}
-		Vec3 eye = player.getEyePosition();
-		Vec3 look = player.getViewVector(1.0F).normalize();
-		double reach = Math.max(8.0, player.blockInteractionRange() + 4.0);
-		Hit best = null;
-		for (BlockPos adapterPos : PowerLinkIndex.adapters(level)) {
-			if (!(level.getBlockEntity(adapterPos) instanceof PowerAdapterBlockEntity adapter)) {
-				continue;
-			}
-			Vec3 start = Vec3.atCenterOf(adapterPos);
-			for (PowerAdapterBlockEntity.PowerLink link : adapter.links()) {
-				Vec3 end = Vec3.atCenterOf(link.target());
-				Closest closest = closestOnRayAndSegment(eye, look, start, end);
-				if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
-					continue;
-				}
-				if (best == null || closest.rayDistance < best.rayDistance) {
-					best = new Hit(adapter, null, link.target(), closest.point, closest.rayDistance, false);
-				}
-			}
-		}
-		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
-			if (!(level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio) || radio.antennaPos == null) {
-				continue;
-			}
-			Vec3 start = Vec3.atCenterOf(radioPos);
-			Vec3 end = Vec3.atCenterOf(radio.antennaPos);
-			Closest closest = closestOnRayAndSegment(eye, look, start, end);
-			if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
-				continue;
-			}
-			if (best == null || closest.rayDistance < best.rayDistance) {
-				best = new Hit(null, radio, radio.antennaPos, closest.point, closest.rayDistance, false);
-			}
-		}
-		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
-			if (!(level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio) || radio.audioSourcePos == null) {
-				continue;
-			}
-			Vec3 start = Vec3.atCenterOf(radioPos);
-			Vec3 end = Vec3.atCenterOf(radio.audioSourcePos);
-			Closest closest = closestOnRayAndSegment(eye, look, start, end);
-			if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
-				continue;
-			}
-			if (best == null || closest.rayDistance < best.rayDistance) {
-				best = new Hit(null, radio, radio.audioSourcePos, closest.point, closest.rayDistance, true);
-			}
-		}
+		Hit best = findAimedLink(player, level);
 		if (best == null) {
 			serverPlayer.sendOverlayMessage(Component.literal("没有对准线缆"));
+			return InteractionResult.SUCCESS;
+		}
+		if (!player.isShiftKeyDown()) {
+			serverPlayer.sendOverlayMessage(Component.literal(best.label.isEmpty() ? "线缆标签：（无）" : "线缆标签：" + best.label));
 			return InteractionResult.SUCCESS;
 		}
 		if (best.adapter != null) {
@@ -110,6 +61,69 @@ public final class CableToolItem extends Item {
 			}
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	static Hit findAimedLink(Player player, Level level) {
+		Vec3 eye = player.getEyePosition();
+		Vec3 look = player.getViewVector(1.0F).normalize();
+		double reach = Math.max(8.0, player.blockInteractionRange() + 4.0);
+		Hit best = null;
+		for (BlockPos adapterPos : PowerLinkIndex.adapters(level)) {
+			if (!(level.getBlockEntity(adapterPos) instanceof PowerAdapterBlockEntity adapter)) {
+				continue;
+			}
+			Vec3 start = Vec3.atCenterOf(adapterPos);
+			for (PowerAdapterBlockEntity.PowerLink link : adapter.links()) {
+				Vec3 end = Vec3.atCenterOf(link.target());
+				Closest closest = closestOnRayAndSegment(eye, look, start, end);
+				if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
+					continue;
+				}
+				if (best == null || closest.rayDistance < best.rayDistance) {
+					best = new Hit(adapter, null, link.target(), closest.point, closest.rayDistance, false, link.label());
+				}
+			}
+		}
+		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
+			if (!(level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio) || radio.antennaPos == null) {
+				continue;
+			}
+			Vec3 start = Vec3.atCenterOf(radioPos);
+			Vec3 end = Vec3.atCenterOf(radio.antennaPos);
+			Closest closest = closestOnRayAndSegment(eye, look, start, end);
+			if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
+				continue;
+			}
+			if (best == null || closest.rayDistance < best.rayDistance) {
+				best = new Hit(null, radio, radio.antennaPos, closest.point, closest.rayDistance, false, radio.coaxLabel);
+			}
+		}
+		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
+			if (!(level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio) || radio.audioSourcePos == null) {
+				continue;
+			}
+			Vec3 start = Vec3.atCenterOf(radioPos);
+			Vec3 end = Vec3.atCenterOf(radio.audioSourcePos);
+			Closest closest = closestOnRayAndSegment(eye, look, start, end);
+			if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
+				continue;
+			}
+			if (best == null || closest.rayDistance < best.rayDistance) {
+				best = new Hit(null, radio, radio.audioSourcePos, closest.point, closest.rayDistance, true, radio.audioCableLabel);
+			}
+		}
+		return best;
+	}
+
+	static LabelTarget findLabelTarget(Player player, Level level) {
+		Hit hit = findAimedLink(player, level);
+		if (hit == null) {
+			return null;
+		}
+		if (hit.adapter != null) {
+			return new LabelTarget("power", hit.adapter.getBlockPos(), hit.target, hit.label);
+		}
+		return new LabelTarget(hit.audio ? "audio" : "coax", hit.radio.getBlockPos(), hit.target, hit.label);
 	}
 
 	private static Closest closestOnRayAndSegment(Vec3 eye, Vec3 look, Vec3 start, Vec3 end) {
@@ -145,6 +159,9 @@ public final class CableToolItem extends Item {
 	private record Closest(double rayDistance, Vec3 point, double distance) {
 	}
 
-	private record Hit(PowerAdapterBlockEntity adapter, TransceiverBlockEntity radio, BlockPos target, Vec3 point, double rayDistance, boolean audio) {
+	record LabelTarget(String type, BlockPos source, BlockPos target, String label) {
+	}
+
+	record Hit(PowerAdapterBlockEntity adapter, TransceiverBlockEntity radio, BlockPos target, Vec3 point, double rayDistance, boolean audio, String label) {
 	}
 }

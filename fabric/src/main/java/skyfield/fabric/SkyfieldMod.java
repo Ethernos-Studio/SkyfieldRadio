@@ -200,6 +200,18 @@ public final class SkyfieldMod implements ModInitializer {
 			SkyfieldPackets.MicFrame.TYPE,
 			(frame, context) -> AudioStreamService.receiveMic(context.player(), frame)
 		);
+		ServerPlayNetworking.registerGlobalReceiver(
+			SkyfieldPackets.CableEditRequest.TYPE,
+			(packet, context) -> CableLabelService.openEditor(context.player())
+		);
+		ServerPlayNetworking.registerGlobalReceiver(
+			SkyfieldPackets.SetCableLabel.TYPE,
+			(packet, context) -> CableLabelService.setLabel(context.player(), packet)
+		);
+		ServerPlayNetworking.registerGlobalReceiver(
+			SkyfieldPackets.CableShowRequest.TYPE,
+			(packet, context) -> CableLabelService.showLabel(context.player())
+		);
 		EnergyStorage.SIDED.registerForBlockEntity(
 			(blockEntity, direction) -> direction != null && direction == blockEntity.getBlockState().getValue(PowerAdapterBlock.FACING)
 				? blockEntity.energyStorage

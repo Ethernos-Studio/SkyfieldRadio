@@ -15,6 +15,9 @@ public final class SkyfieldPackets {
 		PayloadTypeRegistry.clientboundPlay().register(AudioFrame.TYPE, AudioFrame.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(PanelAction.TYPE, PanelAction.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(MicFrame.TYPE, MicFrame.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(CableEditRequest.TYPE, CableEditRequest.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetCableLabel.TYPE, SetCableLabel.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(CableShowRequest.TYPE, CableShowRequest.CODEC);
 	}
 
 	public record OpenPanel(String json) implements CustomPacketPayload {
@@ -75,6 +78,43 @@ public final class SkyfieldPackets {
 
 		@Override
 		public Type<MicFrame> type() {
+			return TYPE;
+		}
+	}
+
+	public record CableEditRequest() implements CustomPacketPayload {
+		public static final Type<CableEditRequest> TYPE = new Type(Identifier.fromNamespaceAndPath("skyfield", "cable_edit_request"));
+		static final StreamCodec<RegistryFriendlyByteBuf, CableEditRequest> CODEC = StreamCodec.unit(new CableEditRequest());
+
+		@Override
+		public Type<CableEditRequest> type() {
+			return TYPE;
+		}
+	}
+
+	public record SetCableLabel(long source, long target, String label) implements CustomPacketPayload {
+		public static final Type<SetCableLabel> TYPE = new Type(Identifier.fromNamespaceAndPath("skyfield", "set_cable_label"));
+		static final StreamCodec<RegistryFriendlyByteBuf, SetCableLabel> CODEC = StreamCodec.of(
+			(buf, payload) -> {
+				buf.writeLong(payload.source);
+				buf.writeLong(payload.target);
+				buf.writeUtf(payload.label, 48);
+			},
+			buf -> new SetCableLabel(buf.readLong(), buf.readLong(), buf.readUtf(48))
+		);
+
+		@Override
+		public Type<SetCableLabel> type() {
+			return TYPE;
+		}
+	}
+
+	public record CableShowRequest() implements CustomPacketPayload {
+		public static final Type<CableShowRequest> TYPE = new Type(Identifier.fromNamespaceAndPath("skyfield", "cable_show_request"));
+		static final StreamCodec<RegistryFriendlyByteBuf, CableShowRequest> CODEC = StreamCodec.unit(new CableShowRequest());
+
+		@Override
+		public Type<CableShowRequest> type() {
 			return TYPE;
 		}
 	}

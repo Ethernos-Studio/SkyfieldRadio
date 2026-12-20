@@ -34,6 +34,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public boolean microphoneEnabled;
 	public BlockPos antennaPos;
 	public int coaxMeters;
+	public String coaxLabel = "";
 	public BlockPos audioSourcePos;
 	public int audioCableMeters;
 	public String audioCableLabel = "";
@@ -114,6 +115,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		}
 		this.antennaPos = target.immutable();
 		this.coaxMeters = meters;
+		this.coaxLabel = "";
 		if (this.level != null) {
 			CoaxLinkIndex.track(this.level, this.worldPosition);
 		}
@@ -130,8 +132,19 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		level.addFreshEntity(drop);
 		this.antennaPos = null;
 		this.coaxMeters = 0;
+		this.coaxLabel = "";
 		this.sync();
 		return true;
+	}
+
+	void setCoaxLabel(String label) {
+		this.coaxLabel = label;
+		this.sync();
+	}
+
+	void setAudioCableLabel(String label) {
+		this.audioCableLabel = label;
+		this.sync();
 	}
 
 	public boolean hasAudioSource() {
@@ -220,6 +233,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		long packedAntenna = input.getLongOr("antenna_pos", 0L);
 		this.antennaPos = packedAntenna == 0L ? null : BlockPos.of(packedAntenna);
 		this.coaxMeters = normalizeCoaxMeters(input.getIntOr("coax_meters", 2));
+		this.coaxLabel = input.getStringOr("coax_label", "");
 		long packedAudio = input.getLongOr("audio_source_pos", 0L);
 		this.audioSourcePos = packedAudio == 0L ? null : BlockPos.of(packedAudio);
 		this.audioCableMeters = normalizeCoaxMeters(input.getIntOr("audio_cable_meters", 2));
@@ -242,6 +256,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		output.putString("mode", this.mode.name());
 		output.putLong("antenna_pos", this.antennaPos == null ? 0L : this.antennaPos.asLong());
 		output.putInt("coax_meters", this.coaxMeters);
+		output.putString("coax_label", this.coaxLabel);
 		output.putLong("audio_source_pos", this.audioSourcePos == null ? 0L : this.audioSourcePos.asLong());
 		output.putInt("audio_cable_meters", this.audioCableMeters);
 		output.putString("audio_cable_label", this.audioCableLabel);

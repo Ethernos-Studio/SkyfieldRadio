@@ -5,7 +5,13 @@ import com.google.gson.JsonParser;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.BlockEntityRendererRegistry;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.Minecraft;
+import com.mojang.blaze3d.platform.InputConstants;
+import org.lwjgl.glfw.GLFW;
+import net.minecraft.world.InteractionResult;
+import skyfield.fabric.CableToolItem;
 import skyfield.fabric.SkyfieldMod;
 import skyfield.fabric.SkyfieldPackets;
 
@@ -28,6 +34,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 			String op = data.has("op") ? data.get("op").getAsString() : "";
 			boolean adapter = data.has("kind") && "adapter".equals(data.get("kind").getAsString());
 			boolean console = data.has("kind") && "console".equals(data.get("kind").getAsString());
+			boolean cableLabel = data.has("kind") && "cable_label".equals(data.get("kind").getAsString());
 			if ("open".equals(op)) {
 				if (adapter) {
 					RadioAudio.stop();
@@ -35,6 +42,8 @@ public final class SkyfieldClient implements ClientModInitializer {
 				} else if (console) {
 					RadioAudio.stop();
 					client.gui.setScreen(new AudioConsoleScreen(data));
+				} else if (cableLabel) {
+					client.gui.setScreen(new CableLabelScreen(data));
 				} else {
 					QuickPtt.setActivePos(data.has("pos") ? data.get("pos").getAsLong() : 0L);
 					RadioAudio.start();
@@ -49,5 +58,33 @@ public final class SkyfieldClient implements ClientModInitializer {
 			}
 		});
 		ClientPlayNetworking.registerGlobalReceiver(SkyfieldPackets.AudioFrame.TYPE, (payload, context) -> RadioAudio.play(payload.pcm()));
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			if (level.isClientSide() && player.getItemInHand(hand).getItem() instanceof CableToolItem) {
+				if (altDown()) {
+					ClientPlayNetworking.send(new SkyfieldPackets.CableEditRequest());
+				} else if (!player.isShiftKeyDown()) {
+					ClientPlayNetworking.send(new SkyfieldPackets.CableShowRequest());
+				}
+				return InteractionResult.SUCCESS;
+			}
+			return InteractionResult.PASS;
+		});
+		UseItemCallback.EVENT.register((player, level, hand) -> {
+			if (level.isClientSide() && player.getItemInHand(hand).getItem() instanceof CableToolItem) {
+				if (altDown()) {
+					ClientPlayNetworking.send(new SkyfieldPackets.CableEditRequest());
+				} else {
+					ClientPlayNetworking.send(new SkyfieldPackets.CableShowRequest());
+				}
+				return InteractionResult.SUCCESS;
+			}
+			return InteractionResult.PASS;
+		});
+	}
+
+	private static boolean altDown() {
+		var window = Minecraft.getInstance().getWindow();
+		return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_ALT)
+			|| InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_ALT);
 	}
 }
