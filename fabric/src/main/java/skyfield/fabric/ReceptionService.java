@@ -69,6 +69,9 @@ final class ReceptionService {
 		double smoothEarthLossDb = SmoothEarthDiffraction.lossDb(horizontal, frequencyHz, h1, h2, kFactor);
 		int steps = Math.clamp((int)Math.ceil(horizontal / 4.0), 8, 96);
 		List<Deygout.ProfilePoint> profile = new ArrayList<>(steps + 1);
+		int lastGroundY = level.hasChunkAt(txPos)
+			? level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, txPos.getX(), txPos.getZ())
+			: level.getSeaLevel() + 1;
 		for (int i = 0; i <= steps; i++) {
 			double t = i / (double)steps;
 			if (i == 0) {
@@ -81,8 +84,19 @@ final class ReceptionService {
 			}
 			double px = tx.x + dx * t;
 			double pz = tx.z + dz * t;
-			int groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-				(int)Math.floor(px), (int)Math.floor(pz));
+			int gx = (int)Math.floor(px);
+			int gz = (int)Math.floor(pz);
+			int groundY;
+			// Level.getHeight returns seaLevel+1 for unloaded chunks. Using
+			// that as real terrain adds a phantom 120-block ridge whenever a
+			// distant chunk happens to unload. Keep the last loaded sample
+			// instead so a long path does not flicker between S5 and S9.
+			if (level.hasChunkAt(new BlockPos(gx, 0, gz))) {
+				groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz);
+				lastGroundY = groundY;
+			} else {
+				groundY = lastGroundY;
+			}
 			double d1 = horizontal * t;
 			double d2 = horizontal - d1;
 			// Standard-refraction effective Earth radius (k = 4/3).
@@ -98,8 +112,11 @@ final class ReceptionService {
 	private static double antennaHeightAboveGround(Level level, BlockPos antennaPos) {
 		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, antennaPos.getX(), antennaPos.getZ());
 		for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
-			ground = Math.min(ground, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-				antennaPos.getX() + direction.getStepX() * 2, antennaPos.getZ() + direction.getStepZ() * 2));
+			BlockPos neighbor = antennaPos.offset(direction.getStepX() * 2, 0, direction.getStepZ() * 2);
+			if (level.hasChunkAt(neighbor)) {
+				ground = Math.min(ground, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+					neighbor.getX(), neighbor.getZ()));
+			}
 		}
 		return Math.max(0.5, antennaPos.getY() + 0.5 - ground);
 	}
