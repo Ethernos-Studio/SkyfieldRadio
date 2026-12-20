@@ -27,19 +27,19 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 
 	@Override
 	public void register(IWailaCommonRegistration registration) {
-		EnergyProvider provider = new EnergyProvider();
+		EnergyDataProvider provider = new EnergyDataProvider();
 		registration.registerBlockDataProvider(provider, TransceiverBlockEntity.class);
 		registration.registerBlockDataProvider(provider, PowerAdapterBlockEntity.class);
 	}
 
 	@Override
 	public void registerClient(IWailaClientRegistration registration) {
-		EnergyProvider provider = new EnergyProvider();
+		EnergyComponentProvider provider = new EnergyComponentProvider();
 		registration.registerBlockComponent(provider, TransceiverBlock.class);
 		registration.registerBlockComponent(provider, PowerAdapterBlock.class);
 	}
 
-	private static final class EnergyProvider implements IBlockComponentProvider, IServerDataProvider<BlockAccessor> {
+	private static final class EnergyDataProvider implements IServerDataProvider<BlockAccessor> {
 		@Override
 		public Identifier getUid() {
 			return ENERGY_UID;
@@ -59,6 +59,13 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 				tag.putLong("capacity", adapter.energyStorage.capacity);
 				tag.putInt("links", adapter.links().size());
 			}
+		}
+	}
+
+	private static final class EnergyComponentProvider implements IBlockComponentProvider {
+		@Override
+		public Identifier getUid() {
+			return ENERGY_UID;
 		}
 
 		@Override
