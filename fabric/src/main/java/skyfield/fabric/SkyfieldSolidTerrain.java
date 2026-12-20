@@ -83,8 +83,10 @@ final class SkyfieldSolidTerrain {
 			intervals.add(new SolidInterval(runBottom, runHeight, runMaterial));
 		}
 		SolidIntervalColumn solid = new SolidIntervalColumn(intervals);
-		int ground = solid.highestSolidAtOrBelow(base);
-		if (ground == Integer.MIN_VALUE) ground = base;
+		// TerrainProvider.groundHeight uses the vanilla heightmap convention
+		// (the first air Y above the top solid block), so add one.
+		int highest = solid.highestSolidAtOrBelow(base);
+		int ground = highest == Integer.MIN_VALUE ? base : highest + 1;
 		ColumnData data = new ColumnData(solid, ground, base, now);
 		if (columns.size() >= MAX_COLUMNS) columns.clear();
 		columns.put(key, data);

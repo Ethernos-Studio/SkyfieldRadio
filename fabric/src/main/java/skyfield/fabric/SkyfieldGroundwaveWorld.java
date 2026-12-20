@@ -93,7 +93,7 @@ final class SkyfieldGroundwaveWorld implements VirtualWorld {
 					if (!level.hasChunkAt(pos)) continue;
 					SkyfieldSolidTerrain.ColumnData data = solidTerrain.column(x, z);
 					int y = (int)Math.floor(p.y());
-					if (y <= data.groundTop()) continue;
+					if (y < data.groundTop()) continue;
 					for (SolidInterval interval : data.solid().intervals()) {
 						if (!interval.contains(y)) continue;
 						if (x == lastX && z == lastZ && interval.bottomY() == lastBottom) break;
