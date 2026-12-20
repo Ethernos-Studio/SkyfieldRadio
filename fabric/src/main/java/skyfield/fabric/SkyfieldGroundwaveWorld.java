@@ -47,7 +47,24 @@ final class SkyfieldGroundwaveWorld implements VirtualWorld {
 				if (!level.hasChunkAt(pos)) {
 					return lastLoadedHeight;
 				}
-				lastLoadedHeight = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+				int top = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+				// Heightmap includes floating/tall modded structures (a wind
+				// turbine's cable at Y=160, or generator blocks at Y=100 with
+				// air underneath). Treat only supported columns as terrain;
+				// otherwise a single cable becomes a phantom 160-metre ridge.
+				if (top <= level.getMinY()
+					|| !level.getBlockState(new BlockPos(x, top - 2, z)).isAir()) {
+					lastLoadedHeight = top;
+					return top;
+				}
+				for (int y = top - 2; y >= level.getMinY(); y--) {
+					if (!level.getBlockState(new BlockPos(x, y, z)).isAir()
+						&& !level.getBlockState(new BlockPos(x, y - 1, z)).isAir()) {
+						lastLoadedHeight = y + 1;
+						return y + 1;
+					}
+				}
+				lastLoadedHeight = level.getMinY();
 				return lastLoadedHeight;
 			}
 
