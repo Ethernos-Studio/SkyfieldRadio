@@ -21,6 +21,8 @@ import net.minecraft.core.Direction;
 import skyfield.fabric.TransceiverBlock;
 import skyfield.fabric.TransceiverBlockEntity;
 import skyfield.fabric.AntennaBlockEntity;
+import skyfield.fabric.AudioConsoleBlockEntity;
+import skyfield.fabric.CableColors;
 import skyfield.fabric.SkyfieldMod;
 import skyfield.rig.Mode;
 
@@ -56,6 +58,9 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		state.energy = station.energyStorage.amount;
 		state.facing = station.getBlockState().getValue(TransceiverBlock.FACING);
 		state.antennaPos = station.antennaPos;
+		state.coaxMeters = station.coaxMeters;
+		state.audioSourcePos = station.audioSourcePos;
+		state.audioCableMeters = station.audioCableMeters;
 		state.stationPos = station.getBlockPos();
 		state.cameraPos = cameraPos;
 	}
@@ -66,9 +71,15 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		boolean holding = minecraft.player != null
 			&& (minecraft.player.getMainHandItem().getItem() == SkyfieldMod.CABLE_TOOL_ITEM
 			|| minecraft.player.getOffhandItem().getItem() == SkyfieldMod.CABLE_TOOL_ITEM);
-		if (holding && state.antennaPos != null && minecraft.level != null
-			&& minecraft.level.getBlockEntity(state.antennaPos) instanceof AntennaBlockEntity) {
-			this.drawCoaxLine(state, pose, nodes);
+		if (holding && minecraft.level != null) {
+			if (state.antennaPos != null && minecraft.level.getBlockEntity(state.antennaPos) instanceof AntennaBlockEntity) {
+				this.drawLinkLine(state, pose, nodes, state.antennaPos,
+					CableColors.lineColor(CableColors.Type.COAX, state.coaxMeters));
+			}
+			if (state.audioSourcePos != null && minecraft.level.getBlockEntity(state.audioSourcePos) instanceof AudioConsoleBlockEntity) {
+				this.drawLinkLine(state, pose, nodes, state.audioSourcePos,
+					CableColors.lineColor(CableColors.Type.AUDIO, state.audioCableMeters));
+			}
 		}
 		if (state.energy <= 0L) {
 			return;
@@ -100,12 +111,12 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		pose.popPose();
 	}
 
-	private void drawCoaxLine(State state, PoseStack pose, SubmitNodeCollector nodes) {
+	private void drawLinkLine(State state, PoseStack pose, SubmitNodeCollector nodes, BlockPos target, int color) {
 		Vec3 blockOrigin = Vec3.atLowerCornerOf(state.stationPos);
 		Vec3 cameraLocal = state.cameraPos.subtract(blockOrigin);
 		nodes.submitCustomGeometry(pose, RenderTypes.debugQuads(), (matrix, vertices) -> {
 			Vec3 start = new Vec3(0.5, 0.5, 0.5);
-			Vec3 end = Vec3.atCenterOf(state.antennaPos).subtract(blockOrigin);
+			Vec3 end = Vec3.atCenterOf(target).subtract(blockOrigin);
 			Vec3 delta = end.subtract(start);
 			double length = delta.length();
 			if (length < 0.05) {
@@ -117,15 +128,15 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 				side = new Vec3(0.0, 1.0, 0.0);
 			}
 			side = side.normalize().scale(Math.max(0.012, length * 0.0008));
-			vertex(vertices, matrix, start.add(side));
-			vertex(vertices, matrix, start.subtract(side));
-			vertex(vertices, matrix, end.subtract(side));
-			vertex(vertices, matrix, end.add(side));
+			vertex(vertices, matrix, start.add(side), color);
+			vertex(vertices, matrix, start.subtract(side), color);
+			vertex(vertices, matrix, end.subtract(side), color);
+			vertex(vertices, matrix, end.add(side), color);
 		});
 	}
 
-	private static void vertex(VertexConsumer vertices, PoseStack.Pose matrix, Vec3 point) {
-		vertices.addVertex(matrix, (float)point.x, (float)point.y, (float)point.z).setColor(0xFFFFFFFF);
+	private static void vertex(VertexConsumer vertices, PoseStack.Pose matrix, Vec3 point, int color) {
+		vertices.addVertex(matrix, (float)point.x, (float)point.y, (float)point.z).setColor(color);
 	}
 
 	private void submitLine(SubmitNodeCollector nodes, PoseStack pose, Font font, String text, int y, int color) {
@@ -143,6 +154,9 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		long energy;
 		Direction facing = Direction.NORTH;
 		BlockPos antennaPos;
+		int coaxMeters;
+		BlockPos audioSourcePos;
+		int audioCableMeters;
 		BlockPos stationPos = BlockPos.ZERO;
 		Vec3 cameraPos = Vec3.ZERO;
 	}
