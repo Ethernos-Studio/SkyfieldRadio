@@ -9,8 +9,15 @@ class SmoothEarthDiffractionTest {
 	private static final double F = 145_500_000.0;
 
 	@Test
-	void noSmoothEarthLossInsideTheRadioHorizon() {
-		assertEquals(0.0, SmoothEarthDiffraction.lossDb(1000.0, F, 1.0, 1.0), 0.0);
+	void highAntennasWithEnoughFresnelClearanceHaveNoSmoothEarthLoss() {
+		assertEquals(0.0, SmoothEarthDiffraction.lossDb(1000.0, F, 100.0, 100.0), 0.0);
+	}
+
+	@Test
+	void lowAntennasInsideHorizonUseSection32Interpolation() {
+		double loss = SmoothEarthDiffraction.lossDb(1000.0, F, 1.0, 1.0);
+		assertTrue(loss > 0.0, "blocked Fresnel clearance must interpolate a diffraction loss");
+		assertTrue(loss < 90.0);
 	}
 
 	@Test
