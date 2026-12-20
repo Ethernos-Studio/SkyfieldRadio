@@ -42,8 +42,9 @@ final class ReceptionService {
 	}
 
 	/**
-	 * Terrain diffraction over the k=4/3 Earth bulge plus a first-order
-	 * trans-horizon penalty. Flat terrain inside the horizon is unchanged.
+	 * Terrain diffraction over the effective-Earth bulge plus ITU-R P.526
+	 * smooth-Earth diffraction. During a thunderstorm the temporary storm duct
+	 * traps low-elevation rays, bypassing the horizon/terrain diffraction path.
 	 */
 	private static double terrainDiffractionLossDb(Level level, Vec3 tx, Vec3 rx, BlockPos txPos, BlockPos rxPos, long frequencyHz) {
 		double dx = rx.x - tx.x;
@@ -54,7 +55,13 @@ final class ReceptionService {
 		}
 		double h1 = antennaHeightAboveGround(level, txPos);
 		double h2 = antennaHeightAboveGround(level, rxPos);
-		double kFactor = Atmosphere.STANDARD.kFactorAt((h1 + h2) * 0.0005);
+		Atmosphere atmosphere = level.isThundering() ? Atmosphere.STORM_DUCT : Atmosphere.STANDARD;
+		double elevation = Math.atan2(rx.y - tx.y, horizontal);
+		if (atmosphere.surfaceDuctPresent() && atmosphere.trapsRayAtElevation(elevation)) {
+			return 0.0;
+		}
+		double kFactor = atmosphere.surfaceDuctPresent() ? 4.0 / 3.0
+			: atmosphere.kFactorAt((h1 + h2) * 0.0005);
 		double smoothEarthLossDb = SmoothEarthDiffraction.lossDb(horizontal, frequencyHz, h1, h2, kFactor);
 		int steps = Math.clamp((int)Math.ceil(horizontal / 4.0), 8, 96);
 		List<Deygout.ProfilePoint> profile = new ArrayList<>(steps + 1);

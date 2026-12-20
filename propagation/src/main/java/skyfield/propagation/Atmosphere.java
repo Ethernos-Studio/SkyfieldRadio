@@ -8,6 +8,8 @@ package skyfield.propagation;
  */
 public record Atmosphere(double surfaceRefractivity, double scaleHeightKm) {
 	public static final Atmosphere STANDARD = new Atmosphere(315.0, 8.0);
+	/** Temporary storm-driven surface-duct profile used to exercise duct propagation. */
+	public static final Atmosphere STORM_DUCT = new Atmosphere(400.0, 2.0);
 	private static final double EARTH_RADIUS_KM = 6_371.0;
 	private static final double MODIFIED_REFRACTIVITY_GRADIENT_N_KM = 157.0;
 

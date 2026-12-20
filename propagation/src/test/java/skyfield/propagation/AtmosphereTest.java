@@ -40,4 +40,11 @@ class AtmosphereTest {
 		assertFalse(duct.trapsRayAtElevation(angle * 2.0 + 0.001));
 		assertFalse(Atmosphere.STANDARD.trapsRayAtElevation(0.0));
 	}
+
+	@Test
+	void stormProfileIsASurfaceDuct() {
+		assertTrue(Atmosphere.STORM_DUCT.surfaceDuctPresent());
+		assertTrue(Atmosphere.STORM_DUCT.trapsRayAtElevation(0.0));
+		assertFalse(Atmosphere.STANDARD.surfaceDuctPresent());
+	}
 }
