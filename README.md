@@ -8,7 +8,7 @@
 - 电力从一开始就走 MC 26.2 Fabric 生态的标准能源接口；
 - 发射校验返回带测量值的原因，不再只有“操作被拒”。
 
-许可：Apache-2.0（见 `LICENSE`）。设计参考 VARadio（同样 Apache-2.0）和 hamradio 3.0.5（CC0-1.0）。
+许可：Apache-2.0（见 `LICENSE`）。设计参考 VARadio（同样 Apache-2.0）和 hamradio 3.0.7（Apache-2.0）。
 
 ## 当前状态
 

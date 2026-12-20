@@ -25,4 +25,19 @@ class AtmosphereTest {
 		assertTrue(duct.modifiedGradientNPerKm(0.0) < 0.0);
 		assertTrue(duct.kFactorAt(0.0) < 0.0, "super-refractive duct gives a non-physical negative flat-Earth k");
 	}
+
+	@Test
+	void surfaceDuctGeometryGivesFiniteDepthDeficitAndTrappingAngle() {
+		Atmosphere duct = new Atmosphere(400.0, 2.0);
+		double top = duct.surfaceDuctTopKm();
+		assertEquals(2.0 * Math.log(400.0 / 314.0), top, 1.0e-9);
+		assertTrue(top > 0.0 && top < 0.6);
+		double deficit = duct.surfaceDuctDeficitN();
+		assertTrue(deficit > 0.0);
+		double angle = duct.surfaceDuctTrappingAngleRadians();
+		assertEquals(Math.sqrt(2.0 * deficit * 1.0e-6), angle, 1.0e-12);
+		assertTrue(duct.trapsRayAtElevation(angle * 0.5));
+		assertFalse(duct.trapsRayAtElevation(angle * 2.0 + 0.001));
+		assertFalse(Atmosphere.STANDARD.trapsRayAtElevation(0.0));
+	}
 }
