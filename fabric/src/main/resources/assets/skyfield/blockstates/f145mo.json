@@ -1,0 +1,8 @@
+{
+	"variants": {
+		"facing=north": {"model": "skyfield:block/f145mo"},
+		"facing=east": {"model": "skyfield:block/f145mo", "y": 90},
+		"facing=south": {"model": "skyfield:block/f145mo", "y": 180},
+		"facing=west": {"model": "skyfield:block/f145mo", "y": 270}
+	}
+}

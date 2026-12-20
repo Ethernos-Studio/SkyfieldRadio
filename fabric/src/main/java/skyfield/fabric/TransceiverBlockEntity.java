@@ -16,6 +16,7 @@ import skyfield.rig.Mode;
 import skyfield.rig.RadioDefinition;
 import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
+import team.reborn.energy.api.base.SimpleEnergyItem;
 
 /**
  * The first energy-aware block entity. Energy comes from the standard Team
@@ -38,6 +39,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public BlockPos audioSourcePos;
 	public int audioCableMeters;
 	public String audioCableLabel = "";
+	public ItemStack battery = ItemStack.EMPTY;
 
 	public final SimpleEnergyStorage energyStorage = new SimpleEnergyStorage(CAPACITY, MAX_INSERT, MAX_EXTRACT) {
 		@Override
@@ -187,6 +189,17 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			return;
 		}
 		CoaxLinkIndex.track(level, pos);
+		if (station.getBlockState().getBlock() == SkyfieldMod.F145MO && !station.battery.isEmpty()
+			&& station.battery.getItem() instanceof SimpleEnergyItem item && station.energyStorage.amount < CAPACITY) {
+			long stored = item.getStoredEnergy(station.battery);
+			long move = Math.min(Math.min(CAPACITY - station.energyStorage.amount, item.getEnergyMaxOutput(station.battery)),
+				Math.max(0L, stored));
+			if (move > 0L) {
+				item.setStoredEnergy(station.battery, stored - move);
+				station.energyStorage.amount += move;
+				station.setChanged();
+			}
+		}
 		if (station.antennaPos != null && level.hasChunkAt(station.antennaPos)
 			&& !(level.getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity)) {
 			Vec3 drop = Vec3.atCenterOf(pos);
@@ -245,6 +258,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		}
 		this.transmitting = input.getBooleanOr("transmitting", false);
 		this.microphoneEnabled = input.getBooleanOr("microphone_enabled", false);
+		this.battery = input.read("battery", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
 	}
 
 	@Override
@@ -262,6 +276,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		output.putString("audio_cable_label", this.audioCableLabel);
 		output.putBoolean("transmitting", this.transmitting);
 		output.putBoolean("microphone_enabled", this.microphoneEnabled);
+		output.store("battery", ItemStack.OPTIONAL_CODEC, this.battery);
 	}
 
 	private static int normalizeCoaxMeters(int meters) {
@@ -272,7 +287,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public RadioDefinition definition() {
-		return SkyfieldRadios.VHF_HANDHELD;
+		return this.getBlockState().getBlock() == SkyfieldMod.F145MO
+			? SkyfieldRadios.VHF_HANDHELD_MO : SkyfieldRadios.VHF_HANDHELD;
 	}
 
 	public double powerWatts() {

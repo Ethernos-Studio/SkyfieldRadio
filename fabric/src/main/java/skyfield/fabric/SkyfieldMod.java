@@ -33,10 +33,16 @@ public final class SkyfieldMod implements ModInitializer {
 		TRANSCEIVER_ID,
 		new TransceiverBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, TRANSCEIVER_ID)))
 	);
+	public static final Identifier F145MO_ID = Identifier.fromNamespaceAndPath(MOD_ID, "f145mo");
+	public static final TransceiverBlock F145MO = Registry.register(
+		BuiltInRegistries.BLOCK,
+		F145MO_ID,
+		new TransceiverBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, F145MO_ID)))
+	);
 	public static final BlockEntityType<TransceiverBlockEntity> TRANSCEIVER_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		TRANSCEIVER_ID,
-		new BlockEntityType<>(TransceiverBlockEntity::new, Set.of(TRANSCEIVER))
+		new BlockEntityType<>(TransceiverBlockEntity::new, Set.of(TRANSCEIVER, F145MO))
 	);
 	public static final Item TRANSCEIVER_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
@@ -45,6 +51,11 @@ public final class SkyfieldMod implements ModInitializer {
 			TRANSCEIVER,
 			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, TRANSCEIVER_ID)).stacksTo(64).useBlockDescriptionPrefix()
 		)
+	);
+	public static final Item F145MO_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		F145MO_ID,
+		new BlockItem(F145MO, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, F145MO_ID)).stacksTo(64).useBlockDescriptionPrefix())
 	);
 	public static final Identifier POWER_ADAPTER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "power_adapter");
 	public static final PowerAdapterBlock POWER_ADAPTER = Registry.register(
@@ -125,10 +136,16 @@ public final class SkyfieldMod implements ModInitializer {
 		ANTENNA_ID,
 		new AntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, ANTENNA_ID)))
 	);
+	public static final Identifier RUBBER_DUCK_ANTENNA_ID = Identifier.fromNamespaceAndPath(MOD_ID, "rubber_duck_antenna");
+	public static final AntennaBlock RUBBER_DUCK_ANTENNA = Registry.register(
+		BuiltInRegistries.BLOCK,
+		RUBBER_DUCK_ANTENNA_ID,
+		new AntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, RUBBER_DUCK_ANTENNA_ID)))
+	);
 	public static final BlockEntityType<AntennaBlockEntity> ANTENNA_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		ANTENNA_ID,
-		new BlockEntityType<>(AntennaBlockEntity::new, Set.of(ANTENNA))
+		new BlockEntityType<>(AntennaBlockEntity::new, Set.of(ANTENNA, RUBBER_DUCK_ANTENNA))
 	);
 	public static final Item ANTENNA_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
@@ -137,6 +154,33 @@ public final class SkyfieldMod implements ModInitializer {
 			ANTENNA,
 			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, ANTENNA_ID)).stacksTo(64).useBlockDescriptionPrefix()
 		)
+	);
+	public static final Item RUBBER_DUCK_ANTENNA_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		RUBBER_DUCK_ANTENNA_ID,
+		new BlockItem(RUBBER_DUCK_ANTENNA, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, RUBBER_DUCK_ANTENNA_ID)).stacksTo(64).useBlockDescriptionPrefix())
+	);
+	public static final Identifier L2A_BATTERY_ID = Identifier.fromNamespaceAndPath(MOD_ID, "l2a_battery");
+	public static final Item L2A_BATTERY_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		L2A_BATTERY_ID,
+		new BatteryItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, L2A_BATTERY_ID)).stacksTo(1))
+	);
+	public static final Identifier BATTERY_CHARGER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "battery_charger");
+	public static final BatteryChargerBlock BATTERY_CHARGER = Registry.register(
+		BuiltInRegistries.BLOCK,
+		BATTERY_CHARGER_ID,
+		new BatteryChargerBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, BATTERY_CHARGER_ID)))
+	);
+	public static final BlockEntityType<BatteryChargerBlockEntity> BATTERY_CHARGER_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		BATTERY_CHARGER_ID,
+		new BlockEntityType<>(BatteryChargerBlockEntity::new, Set.of(BATTERY_CHARGER))
+	);
+	public static final Item BATTERY_CHARGER_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		BATTERY_CHARGER_ID,
+		new BlockItem(BATTERY_CHARGER, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, BATTERY_CHARGER_ID)).stacksTo(64).useBlockDescriptionPrefix())
 	);
 	public static final Identifier AUDIO_CONSOLE_ID = Identifier.fromNamespaceAndPath(MOD_ID, "audio_console");
 	public static final AudioConsoleBlock AUDIO_CONSOLE = Registry.register(
@@ -227,6 +271,7 @@ public final class SkyfieldMod implements ModInitializer {
 		);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, CHUNK_ANCHOR_ENTITY);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, AUDIO_CONSOLE_ENTITY);
+		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, BATTERY_CHARGER_ENTITY);
 		LOGGER.info("Skyfield Radio loaded: transceiver + power adapter, hidden wire links, Team Reborn Energy on adapter, panel packets registered");
 	}
 
@@ -239,6 +284,10 @@ public final class SkyfieldMod implements ModInitializer {
 				.icon(() -> new ItemStack(TRANSCEIVER_ITEM))
 				.displayItems((parameters, output) -> {
 					output.accept(TRANSCEIVER_ITEM);
+					output.accept(F145MO_ITEM);
+					output.accept(L2A_BATTERY_ITEM);
+					output.accept(BATTERY_CHARGER_ITEM);
+					output.accept(RUBBER_DUCK_ANTENNA_ITEM);
 					output.accept(POWER_ADAPTER_ITEM);
 					output.accept(ADVANCED_POWER_ADAPTER_ITEM);
 					output.accept(POWER_HUB_ITEM);

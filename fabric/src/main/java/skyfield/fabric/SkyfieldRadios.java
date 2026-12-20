@@ -24,6 +24,20 @@ final class SkyfieldRadios {
 			List.of("VFO-", "VFO+", "MODE", "PWR", "PTT")
 		)
 	);
+	static final RadioDefinition VHF_HANDHELD_MO = new RadioDefinition(
+		"skyfield:vhf_handheld_mo",
+		"Skyfield™ F-145Mo",
+		List.of(new Band("2 m", 144_000_000L, 148_000_000L)),
+		Set.of(Mode.FM, Mode.NFM),
+		10.0,
+		new PanelSpec(
+			"vhf-handheld-mo",
+			PanelSpec.Archetype.HANDHELD,
+			2,
+			16,
+			List.of("VFO-", "VFO+", "MODE", "PWR", "PTT")
+		)
+	);
 
 	private SkyfieldRadios() {
 	}
