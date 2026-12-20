@@ -13,6 +13,7 @@ import skyfield.propagation.FresnelDiffraction;
 import skyfield.propagation.Deygout;
 import skyfield.propagation.SmoothEarthDiffraction;
 import skyfield.propagation.Atmosphere;
+import skyfield.propagation.Skywave;
 import skyfield.core.rf.Coax;
 import skyfield.core.rf.RfMath;
 import skyfield.core.rf.SMeter;
@@ -128,12 +129,21 @@ final class ReceptionService {
 			double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
 			double txGainDbi = HalfWaveDipole.gainDbi(dx, dy, dz);
 			double rxGainDbi = HalfWaveDipole.gainDbi(-dx, -dy, -dz);
-			double fsplDb = FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
-				+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.antennaPos, receiver.antennaPos, tx.frequencyHz);
+			double pathLossDb;
+			if (tx.frequencyHz >= Skywave.MIN_HF_HZ && tx.frequencyHz <= Skywave.MAX_HF_HZ) {
+				Skywave.Result sky = Skywave.evaluate(tx.frequencyHz, Math.sqrt(dx * dx + dz * dz), Skywave.Ionosphere.DAY);
+				if (!sky.supported()) {
+					continue;
+				}
+				pathLossDb = sky.lossDb();
+			} else {
+				pathLossDb = FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
+					+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.antennaPos, receiver.antennaPos, tx.frequencyHz);
+			}
 			double eirpDbm = RfMath.wattsToDbm(tx.powerWatts())
 				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz)
 				+ txGainDbi;
-			double receivedDbm = eirpDbm - fsplDb + rxGainDbi - receiverCoaxLossDb;
+			double receivedDbm = eirpDbm - pathLossDb + rxGainDbi - receiverCoaxLossDb;
 			double[] audio = tx.transmitAudio(samples);
 			if (audio == null) {
 				// PTT without microphone/WAV data is an unmodulated carrier, not a hidden beep.
