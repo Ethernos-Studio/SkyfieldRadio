@@ -56,6 +56,11 @@ final class AudioStreamService {
 		if (listeners.isEmpty()) {
 			return;
 		}
+		if (level.getGameTime() % 10L == 0L) {
+			for (ServerPlayer listener : listeners) {
+				PanelService.sendState(listener, station, "update");
+			}
+		}
 		ReceptionService.Result result = ReceptionService.receive(level, station, FRAME_SAMPLES);
 		if (result == null || result.squelched()) {
 			return;
@@ -102,6 +107,9 @@ final class AudioStreamService {
 			ItemStack stack = player.getMainHandItem();
 			if (!HandheldStationService.isHandheld(stack)) {
 				continue;
+			}
+			if (server.getTickCount() % 10 == 0) {
+				HandheldStationService.sendState(player, stack, "update");
 			}
 			ReceptionService.Result result = ReceptionService.receiveHandheld(player, stack, FRAME_SAMPLES);
 			if (result == null || result.squelched()) {

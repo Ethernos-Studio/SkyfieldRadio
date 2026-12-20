@@ -2,6 +2,10 @@ package skyfield.fabric;
 
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.network.chat.Component;
+import java.util.function.Consumer;
 import team.reborn.energy.api.base.SimpleEnergyItem;
 
 /**
@@ -33,5 +37,15 @@ public final class BatteryItem extends Item implements SimpleEnergyItem {
 	@Override
 	public long getEnergyMaxOutput(ItemStack stack) {
 		return MAX_TRANSFER_E_PER_TICK;
+	}
+
+	@Override
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+			Consumer<Component> consumer, TooltipFlag flag) {
+		long stored = Math.clamp(this.getStoredEnergy(stack), 0L, CAPACITY_E);
+		double percent = 100.0 * stored / CAPACITY_E;
+		consumer.accept(Component.literal(String.format(java.util.Locale.ROOT,
+			"电量：%d / %d E (%.1f%%)", stored, CAPACITY_E, percent)));
+		consumer.accept(Component.literal("Li-ion · 7.4 V (2×3.7 V) · 11,100 mWh · A型"));
 	}
 }

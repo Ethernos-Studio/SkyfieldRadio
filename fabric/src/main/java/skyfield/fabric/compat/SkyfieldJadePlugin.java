@@ -11,6 +11,8 @@ import skyfield.fabric.AntennaBlock;
 import skyfield.fabric.AntennaBlockEntity;
 import skyfield.fabric.ChunkAnchorBlock;
 import skyfield.fabric.ChunkAnchorBlockEntity;
+import skyfield.fabric.BatteryChargerBlock;
+import skyfield.fabric.BatteryChargerBlockEntity;
 import skyfield.fabric.TransceiverBlock;
 import skyfield.fabric.TransceiverBlockEntity;
 import skyfield.core.rf.Coax;
@@ -37,6 +39,7 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 		registration.registerBlockDataProvider(provider, PowerAdapterBlockEntity.class);
 		registration.registerBlockDataProvider(provider, AntennaBlockEntity.class);
 		registration.registerBlockDataProvider(provider, ChunkAnchorBlockEntity.class);
+		registration.registerBlockDataProvider(provider, BatteryChargerBlockEntity.class);
 	}
 
 	@Override
@@ -46,6 +49,7 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 		registration.registerBlockComponent(provider, PowerAdapterBlock.class);
 		registration.registerBlockComponent(provider, AntennaBlock.class);
 		registration.registerBlockComponent(provider, ChunkAnchorBlock.class);
+		registration.registerBlockComponent(provider, BatteryChargerBlock.class);
 	}
 
 	private static final class EnergyDataProvider implements IServerDataProvider<BlockAccessor> {
@@ -79,6 +83,13 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 			} else if (blockEntity instanceof ChunkAnchorBlockEntity anchor) {
 				tag.putLong("chunk_anchor_energy", anchor.energyStorage.amount);
 				tag.putBoolean("chunk_anchor_running", anchor.isRunning());
+			} else if (blockEntity instanceof BatteryChargerBlockEntity charger) {
+				tag.putLong("charger_energy", charger.energyStorage.amount);
+				tag.putLong("charger_capacity", charger.energyStorage.capacity);
+				tag.putBoolean("charger_has_battery", charger.hasBattery());
+				if (charger.hasBattery()) {
+					tag.putString("charger_battery", charger.battery().getHoverName().getString());
+				}
 			}
 		}
 	}
@@ -97,6 +108,13 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 					? "区块加载：运行中" : "区块加载：已停止"));
 				tooltip.add(Component.literal(String.format(Locale.ROOT, "Energy: %d / %d E",
 					tag.getLongOr("chunk_anchor_energy", 0L), ChunkAnchorBlockEntity.CAPACITY)));
+				return;
+			}
+			if (tag.contains("charger_energy")) {
+				tooltip.add(Component.literal(String.format(Locale.ROOT, "能量：%d / %d E",
+					tag.getLongOr("charger_energy", 0L), tag.getLongOr("charger_capacity", BatteryChargerBlockEntity.CAPACITY))));
+				tooltip.add(Component.literal(tag.getBooleanOr("charger_has_battery", false)
+					? "电池：" + tag.getStringOr("charger_battery", "") : "电池槽：空"));
 				return;
 			}
 			if (tag.contains("antenna_swr")) {

@@ -35,6 +35,8 @@ public final class SkyfieldClient implements ClientModInitializer {
 			boolean adapter = data.has("kind") && "adapter".equals(data.get("kind").getAsString());
 			boolean console = data.has("kind") && "console".equals(data.get("kind").getAsString());
 			boolean cableLabel = data.has("kind") && "cable_label".equals(data.get("kind").getAsString());
+			boolean batteryCharger = data.has("kind") && "battery_charger".equals(data.get("kind").getAsString());
+			boolean handheldInstall = data.has("kind") && "handheld_install".equals(data.get("kind").getAsString());
 			if ("open".equals(op)) {
 				if (adapter) {
 					RadioAudio.stop();
@@ -44,6 +46,11 @@ public final class SkyfieldClient implements ClientModInitializer {
 					client.gui.setScreen(new AudioConsoleScreen(data));
 				} else if (cableLabel) {
 					client.gui.setScreen(new CableLabelScreen(data));
+				} else if (batteryCharger) {
+					RadioAudio.stop();
+					client.gui.setScreen(new BatteryChargerScreen(data));
+				} else if (handheldInstall) {
+					client.gui.setScreen(new HandheldInstallScreen(data));
 				} else {
 					QuickPtt.setActivePos(data.has("pos") ? data.get("pos").getAsLong() : 0L);
 					RadioAudio.start();
@@ -52,6 +59,8 @@ public final class SkyfieldClient implements ClientModInitializer {
 			} else if ("update".equals(op) && adapter && client.gui.screen() instanceof PowerAdapterScreen screen) {
 				screen.update(data);
 			} else if ("update".equals(op) && console && client.gui.screen() instanceof AudioConsoleScreen screen) {
+				screen.update(data);
+			} else if ("update".equals(op) && batteryCharger && client.gui.screen() instanceof BatteryChargerScreen screen) {
 				screen.update(data);
 			} else if ("update".equals(op) && client.gui.screen() instanceof TransceiverScreen screen) {
 				screen.update(data);

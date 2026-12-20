@@ -19,7 +19,6 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import team.reborn.energy.api.base.SimpleEnergyItem;
 
 public final class BatteryChargerBlock extends BaseEntityBlock {
 	private static final VoxelShape SHAPE = Block.box(5.0, 0.0, 5.0, 11.0, 3.0, 11.0);
@@ -62,29 +61,20 @@ public final class BatteryChargerBlock extends BaseEntityBlock {
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
 			InteractionHand hand, BlockHitResult hit) {
-		if (stack.getItem() instanceof SimpleEnergyItem
-			&& level.getBlockEntity(pos) instanceof BatteryChargerBlockEntity charger
-			&& charger.acceptBattery(stack)) {
-			if (!level.isClientSide() && !player.isCreative()) {
-				stack.shrink(1);
-			}
-			return InteractionResult.SUCCESS;
+		if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+			&& level.getBlockEntity(pos) instanceof BatteryChargerBlockEntity charger) {
+			ChargerPanelService.sendState(serverPlayer, charger, "open");
 		}
-		return super.useItemOn(stack, state, level, pos, player, hand, hit);
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (level.getBlockEntity(pos) instanceof BatteryChargerBlockEntity charger && charger.hasBattery()) {
-			if (!level.isClientSide()) {
-				ItemStack out = charger.takeBattery();
-				if (!player.addItem(out)) {
-					Block.popResource(level, pos, out);
-				}
-			}
-			return InteractionResult.SUCCESS;
+		if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+			&& level.getBlockEntity(pos) instanceof BatteryChargerBlockEntity charger) {
+			ChargerPanelService.sendState(serverPlayer, charger, "open");
 		}
-		return super.useWithoutItem(state, level, pos, player, hit);
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override

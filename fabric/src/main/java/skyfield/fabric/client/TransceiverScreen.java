@@ -42,6 +42,13 @@ final class TransceiverScreen extends Screen {
 				.bounds(this.left + this.w - 22, this.top + 6, 16, 16)
 				.build()
 		);
+		if (this.bool("handheld")) {
+			this.addRenderableWidget(
+				Button.builder(Component.literal("安装"), b -> this.send("open_install"))
+					.bounds(this.left + this.w - 74, this.top + 6, 44, 16)
+					.build()
+			);
+		}
 		int y = this.top + this.h - 28;
 		int gap = 3;
 		int closeWidth = 46;

@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
 import skyfield.core.rf.Coax;
 import skyfield.rig.PanelSpec;
@@ -15,6 +16,7 @@ import skyfield.rig.RadioDefinition;
 import skyfield.rig.TxEvaluation;
 import skyfield.rig.TxRequest;
 import skyfield.rig.TxRules;
+import team.reborn.energy.api.base.SimpleEnergyItem;
 
 final class PanelService {
 	private static final Gson GSON = new Gson();
@@ -114,6 +116,26 @@ final class PanelService {
 			ConsolePanelService.sendState(player, console, "update");
 			return;
 		}
+		if (level.getBlockEntity(pos) instanceof BatteryChargerBlockEntity charger) {
+			switch (action.op()) {
+				case "charger_insert" -> insertBatteryFromInventory(player, charger);
+				case "charger_take" -> {
+					if (charger.hasBattery()) {
+						ItemStack out = charger.takeBattery();
+						if (!player.addItem(out)) {
+							net.minecraft.world.level.block.Block.popResource(level, pos, out);
+						}
+					}
+				}
+				case "charger_refresh" -> {
+				}
+				default -> {
+					return;
+				}
+			}
+			ChargerPanelService.sendState(player, charger, "update");
+			return;
+		}
 		if (level.getBlockEntity(pos) instanceof PowerAdapterBlockEntity adapter) {
 			if ("refresh_adapter".equals(action.op())) {
 				AdapterPanelService.sendState(player, adapter, "update");
@@ -146,5 +168,20 @@ final class PanelService {
 			}
 		}
 		sendState(player, station, "update");
+	}
+
+	private static void insertBatteryFromInventory(ServerPlayer player, BatteryChargerBlockEntity charger) {
+		if (charger.hasBattery()) {
+			return;
+		}
+		var inventory = player.getInventory();
+		for (int i = 0; i < inventory.getContainerSize(); i++) {
+			ItemStack stack = inventory.getItem(i);
+			if (stack.getItem() instanceof SimpleEnergyItem && charger.acceptBattery(stack)) {
+				inventory.removeItem(i, 1);
+				return;
+			}
+		}
+		player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("背包里没有可充电的电池"));
 	}
 }

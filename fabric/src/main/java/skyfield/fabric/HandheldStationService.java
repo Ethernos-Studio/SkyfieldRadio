@@ -84,7 +84,8 @@ final class HandheldStationService {
 	}
 
 	static boolean hasAntenna(ItemStack stack) {
-		return tag(stack).getIntOr("antenna_item_id", -1) >= 0;
+		var data = tag(stack);
+		return data.getIntOr("antenna_item_id", -1) >= 0 || data.getBooleanOr("antenna", false);
 	}
 
 	static void setFrequency(ItemStack stack, long value) {
@@ -141,9 +142,13 @@ final class HandheldStationService {
 			return ItemStack.EMPTY;
 		}
 		int id = tag(handheld).getIntOr("antenna_item_id", -1);
-		edit(handheld, tag -> tag.remove("antenna_item_id"));
+		edit(handheld, tag -> {
+			tag.remove("antenna_item_id");
+			tag.remove("antenna");
+		});
 		if (id < 0) {
-			return ItemStack.EMPTY;
+			// Older item state stored only a boolean for the rubber-duck antenna.
+			return new ItemStack(SkyfieldMod.RUBBER_DUCK_ANTENNA_ITEM);
 		}
 		return new ItemStack(BuiltInRegistries.ITEM.byId(id));
 	}
@@ -197,6 +202,46 @@ final class HandheldStationService {
 		if (!isHandheld(stack)) {
 			return;
 		}
+		if ("open_install".equals(op)) {
+			sendInstallState(player, stack);
+			return;
+		}
+		if ("install_battery".equals(op)) {
+			if (!hasBattery(stack)) {
+				ItemStack found = removeFirst(player, s -> s.getItem() == SkyfieldMod.L2A_BATTERY_ITEM);
+				if (!found.isEmpty()) {
+					insertBattery(stack, found);
+				}
+			}
+			sendState(player, stack, "open");
+			return;
+		}
+		if ("install_antenna".equals(op)) {
+			if (!hasAntenna(stack)) {
+				ItemStack found = removeFirst(player, s -> s.getItem() instanceof HandheldAntennaItem);
+				if (!found.isEmpty()) {
+					installAntenna(stack, found);
+				}
+			}
+			sendState(player, stack, "open");
+			return;
+		}
+		if ("remove_battery".equals(op)) {
+			ItemStack removed = removeBattery(player, stack);
+			if (!removed.isEmpty()) {
+				player.addItem(removed);
+			}
+			sendState(player, stack, "open");
+			return;
+		}
+		if ("remove_antenna".equals(op)) {
+			ItemStack removed = removeAntenna(stack);
+			if (!removed.isEmpty()) {
+				player.addItem(removed);
+			}
+			sendState(player, stack, "open");
+			return;
+		}
 		if ("ui_closed".equals(op)) {
 			AudioStreamService.stop(player.getUUID());
 			return;
@@ -242,6 +287,7 @@ final class HandheldStationService {
 		JsonObject json = new JsonObject();
 		json.addProperty("op", op);
 		json.addProperty("pos", KEY);
+		json.addProperty("handheld", true);
 		json.addProperty("model", definition.displayName());
 		json.addProperty("archetype", panel.archetype().name());
 		json.addProperty("rows", panel.displayRows());
@@ -281,6 +327,32 @@ final class HandheldStationService {
 		if ("open".equals(op)) {
 			AudioStreamService.register(player, KEY);
 		}
+	}
+
+	private static void sendInstallState(ServerPlayer player, ItemStack stack) {
+		JsonObject json = new JsonObject();
+		json.addProperty("op", "open");
+		json.addProperty("kind", "handheld_install");
+		json.addProperty("pos", KEY);
+		json.addProperty("hasBattery", hasBattery(stack));
+		json.addProperty("hasAntenna", hasAntenna(stack));
+		json.addProperty("batteryEnergy", batteryEnergy(stack));
+		json.addProperty("batteryCapacity", BatteryItem.CAPACITY_E);
+		ServerPlayNetworking.send(player, new SkyfieldPackets.OpenPanel(GSON.toJson(json)));
+	}
+
+	private static ItemStack removeFirst(ServerPlayer player,
+			java.util.function.Predicate<ItemStack> filter) {
+		var inventory = player.getInventory();
+		for (int i = 0; i < inventory.getContainerSize(); i++) {
+			ItemStack candidate = inventory.getItem(i);
+			if (filter.test(candidate)) {
+				ItemStack result = candidate.copyWithCount(1);
+				inventory.removeItem(i, 1);
+				return result;
+			}
+		}
+		return ItemStack.EMPTY;
 	}
 
 	private static final class MicBuffer {
