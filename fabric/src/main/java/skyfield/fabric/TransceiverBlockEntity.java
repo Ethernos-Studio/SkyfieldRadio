@@ -31,6 +31,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public int powerIndex = 0;
 	public Mode mode = Mode.FM;
 	public boolean transmitting;
+	public boolean microphoneEnabled;
 	public BlockPos antennaPos;
 	public int coaxMeters;
 	public BlockPos audioSourcePos;
@@ -218,6 +219,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			this.mode = Mode.FM;
 		}
 		this.transmitting = input.getBooleanOr("transmitting", false);
+		this.microphoneEnabled = input.getBooleanOr("microphone_enabled", false);
 	}
 
 	@Override
@@ -233,6 +235,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		output.putInt("audio_cable_meters", this.audioCableMeters);
 		output.putString("audio_cable_label", this.audioCableLabel);
 		output.putBoolean("transmitting", this.transmitting);
+		output.putBoolean("microphone_enabled", this.microphoneEnabled);
 	}
 
 	private static int normalizeCoaxMeters(int meters) {
@@ -274,6 +277,23 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			return;
 		}
 		this.transmitting = transmitting;
+		this.sync();
+	}
+
+	public void toggleMicrophone() {
+		this.setMicrophoneEnabled(!this.microphoneEnabled);
+	}
+
+	public void setMicrophoneEnabled(boolean enabled) {
+		if (this.microphoneEnabled == enabled) {
+			return;
+		}
+		this.microphoneEnabled = enabled;
+		if (enabled) {
+			// Enabling the local microphone discards any recent audio-cable frame.
+			java.util.Arrays.fill(this.microphone, 0.0);
+			this.micLastTick = Long.MIN_VALUE / 2;
+		}
 		this.sync();
 	}
 }

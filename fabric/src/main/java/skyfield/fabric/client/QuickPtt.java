@@ -54,8 +54,10 @@ final class QuickPtt {
 		if (down) {
 			RadioMic.update(activePos, true);
 			ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(activePos, "ptt_on", ""));
+			ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(activePos, "mic_on", ""));
 		} else {
 			ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(activePos, "ptt_off", ""));
+			ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(activePos, "mic_off", ""));
 			RadioMic.update(activePos, false);
 		}
 	}

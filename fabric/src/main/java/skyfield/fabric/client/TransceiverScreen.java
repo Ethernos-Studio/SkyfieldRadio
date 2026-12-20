@@ -43,9 +43,9 @@ final class TransceiverScreen extends Screen {
 				.build()
 		);
 		int y = this.top + this.h - 28;
-		int gap = 4;
-		int closeWidth = 54;
-		int controlWidth = Math.max(30, (this.w - 20 - gap * 5 - closeWidth) / 5);
+		int gap = 3;
+		int closeWidth = 46;
+		int controlWidth = Math.max(30, (this.w - 20 - gap * 6 - closeWidth) / 6);
 		int x = this.left + 10;
 		this.button("VFO −", x, y, controlWidth, 18, "vfo_down");
 		x += controlWidth + gap;
@@ -56,12 +56,15 @@ final class TransceiverScreen extends Screen {
 		this.button("功率", x, y, controlWidth, 18, "power");
 		x += controlWidth + gap;
 		this.button(this.bool("transmitting") ? "停止" : "发射", x, y, controlWidth, 18, "ptt");
+		x += controlWidth + gap;
+		this.button(this.bool("microphoneEnabled") ? "关麦" : "开麦", x, y, controlWidth, 18, "mic_toggle");
 		this.addRenderableWidget(
 			Button.builder(Component.literal("关闭"), b -> this.onClose())
 				.bounds(this.left + this.w - 10 - closeWidth, y, closeWidth, 18)
 				.build()
 		);
-		RadioMic.update(this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L, this.bool("transmitting"));
+		RadioMic.update(this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L,
+			this.bool("transmitting") && this.bool("microphoneEnabled"));
 	}
 
 	private void button(String text, int x, int y, int bw, int bh, String op) {
@@ -80,7 +83,7 @@ final class TransceiverScreen extends Screen {
 	@Override
 	public void onClose() {
 		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
-		if (!this.bool("transmitting")) {
+		if (!(this.bool("transmitting") && this.bool("microphoneEnabled"))) {
 			RadioMic.stop();
 		}
 		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, "ui_closed", ""));

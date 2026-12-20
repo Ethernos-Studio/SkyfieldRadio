@@ -63,7 +63,7 @@ final class AudioStreamService {
 	static void receiveMic(ServerPlayer player, SkyfieldPackets.MicFrame frame) {
 		BlockPos pos = BlockPos.of(frame.pos());
 		if (player.level().getBlockEntity(pos) instanceof TransceiverBlockEntity radio && radio.transmitting
-			&& !radio.hasActiveAudioConsole(player.level())) {
+			&& radio.microphoneEnabled) {
 			radio.acceptMicrophone(frame.pcm());
 		}
 	}

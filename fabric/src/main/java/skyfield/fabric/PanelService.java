@@ -66,6 +66,7 @@ final class PanelService {
 		json.addProperty("feedlineLossDb", feedlineLossDb);
 		json.addProperty("effectivePowerWatts", station.powerWatts() * Math.pow(10.0, -feedlineLossDb / 10.0));
 		json.addProperty("transmitting", station.transmitting);
+		json.addProperty("microphoneEnabled", station.microphoneEnabled);
 		ReceptionService.Result reception = ReceptionService.receive(player.level(), station);
 		json.addProperty("hasSignal", reception != null);
 		if (reception != null) {
@@ -131,6 +132,9 @@ final class PanelService {
 			case "ptt" -> station.toggleTransmitting();
 			case "ptt_on" -> station.setTransmitting(true);
 			case "ptt_off" -> station.setTransmitting(false);
+			case "mic_on" -> station.setMicrophoneEnabled(true);
+			case "mic_off" -> station.setMicrophoneEnabled(false);
+			case "mic_toggle" -> station.toggleMicrophone();
 			case "refresh" -> {
 			}
 			default -> {
