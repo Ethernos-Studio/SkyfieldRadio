@@ -74,6 +74,10 @@ final class AudioConsoleScreen extends Screen {
 		return this.data.has(key) && this.data.get(key).getAsBoolean();
 	}
 
+	private double num(String key) {
+		return this.data.has(key) ? this.data.get(key).getAsDouble() : 0.0;
+	}
+
 	@Override
 	public boolean isPauseScreen() {
 		return false;
@@ -92,7 +96,9 @@ final class AudioConsoleScreen extends Screen {
 		g.fill(this.left + 10, this.top + 30, this.left + this.w - 10, this.top + 80, 0xFF0B141A);
 		g.text(this.font, this.bool("broadcasting") ? "状态：正在播放" : "状态：已停止", this.left + 16, this.top + 36, 0xFF63C7A2, false);
 		g.text(this.font, "节目：" + this.str("program"), this.left + 16, this.top + 49, 0xFFE8EEF2, false);
-		g.text(this.font, "接到收发信机后，在电台面板启动发射即可播出", this.left + 16, this.top + 64, 0xFF9FB3C8, false);
+		g.text(this.font, String.format(java.util.Locale.ROOT, "能量：%d / %d E · %d E/t",
+			(long)this.num("energy"), (long)this.num("capacity"), (long)this.num("energyPerTick")),
+			this.left + 16, this.top + 64, 0xFF9FB3C8, false);
 		super.extractRenderState(g, mouseX, mouseY, delta);
 	}
 }

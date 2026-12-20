@@ -10,6 +10,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 /**
  * Skyfield automatic voice console. For this slice it plays two built-in 48 kHz
@@ -19,9 +20,20 @@ import net.minecraft.world.level.storage.ValueOutput;
  */
 public final class AudioConsoleBlockEntity extends BlockEntity {
 	private static final int FRAME_SAMPLES = 2_400;
+	public static final long CAPACITY = 8_000L;
+	public static final long MAX_INSERT = 1_000L;
+	/** 100 W computer in Skyfield's convention (1 E/t = 1 W). */
+	public static final long ENERGY_PER_TICK = 100L;
 	private boolean broadcasting;
 	private String program = ProgramLibrary.TONE_1K;
 	private long cursor;
+
+	public final SimpleEnergyStorage energyStorage = new SimpleEnergyStorage(CAPACITY, MAX_INSERT, 0L) {
+		@Override
+		protected void onFinalCommit() {
+			AudioConsoleBlockEntity.this.setChanged();
+		}
+	};
 
 	public AudioConsoleBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.AUDIO_CONSOLE_ENTITY, pos, state);
@@ -67,6 +79,7 @@ public final class AudioConsoleBlockEntity extends BlockEntity {
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
+		output.putLong("energy", this.energyStorage.amount);
 		output.putBoolean("broadcasting", this.broadcasting);
 		output.putString("program", this.program);
 		output.putLong("cursor", this.cursor);
@@ -75,6 +88,7 @@ public final class AudioConsoleBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
+		this.energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
 		this.broadcasting = input.getBooleanOr("broadcasting", false);
 		String legacy = input.getIntOr("program_index", 0) == 1 ? ProgramLibrary.TONE_440 : ProgramLibrary.TONE_1K;
 		this.program = input.getStringOr("program", legacy);
@@ -93,7 +107,15 @@ public final class AudioConsoleBlockEntity extends BlockEntity {
 	}
 
 	static void tick(Level level, BlockPos pos, BlockState state, AudioConsoleBlockEntity console) {
-		if (level.isClientSide() || !console.broadcasting) {
+		if (level.isClientSide()) {
+			return;
+		}
+		if (console.energyStorage.amount < ENERGY_PER_TICK) {
+			return;
+		}
+		console.energyStorage.amount -= ENERGY_PER_TICK;
+		console.setChanged();
+		if (!console.broadcasting) {
 			return;
 		}
 		double[] samples = new double[FRAME_SAMPLES];

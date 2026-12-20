@@ -19,6 +19,9 @@ final class ConsolePanelService {
 		json.addProperty("broadcasting", console.isBroadcasting());
 		json.addProperty("program", console.programName());
 		json.addProperty("programCount", console.programCount());
+		json.addProperty("energy", console.energyStorage.amount);
+		json.addProperty("capacity", console.energyStorage.capacity);
+		json.addProperty("energyPerTick", AudioConsoleBlockEntity.ENERGY_PER_TICK);
 		ServerPlayNetworking.send(player, new SkyfieldPackets.OpenPanel(GSON.toJson(json)));
 	}
 }
