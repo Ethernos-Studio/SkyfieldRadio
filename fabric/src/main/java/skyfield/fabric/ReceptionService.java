@@ -183,8 +183,9 @@ final class ReceptionService {
 				pathLossDb = FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
 					+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.antennaPos, rxHeightPos, tx.frequencyHz);
 			}
-			double eirpDbm = RfMath.wattsToDbm(tx.powerWatts())
-				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz)
+			double txSwr = AntennaBlockEntity.swrAt(tx.frequencyHz);
+			double eirpDbm = RfMath.wattsToDbm(tx.foldedPowerWatts())
+				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz) - RfMath.mismatchLossDb(txSwr)
 				+ txGainDbi;
 			double receivedDbm = eirpDbm - pathLossDb + rxGainDbi - receiverCoaxLossDb;
 			double[] audio = tx.transmitAudio(samples);
@@ -228,7 +229,9 @@ final class ReceptionService {
 					pathLossDb = FresnelDiffraction.freeSpaceLossDb(distance, txFrequency)
 						+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, player.blockPosition(), rxHeightPos, txFrequency);
 				}
-				double eirpDbm = RfMath.wattsToDbm(HandheldStationService.powerWatts(handheld)) + txGainDbi;
+				double txSwr = AntennaBlockEntity.swrAt(txFrequency);
+				double eirpDbm = RfMath.wattsToDbm(HandheldStationService.foldedPowerWatts(handheld))
+					- RfMath.mismatchLossDb(txSwr) + txGainDbi;
 				double receivedDbm = eirpDbm - pathLossDb + rxGainDbi - receiverCoaxLossDb;
 				double[] audio = HandheldStationService.transmitAudio(player, samples);
 				if (audio == null) {

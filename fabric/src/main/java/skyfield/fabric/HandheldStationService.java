@@ -23,6 +23,7 @@ import skyfield.rig.RadioDefinition;
 import skyfield.rig.TxEvaluation;
 import skyfield.rig.TxRequest;
 import skyfield.rig.TxRules;
+import skyfield.core.rf.RfMath;
 import team.reborn.energy.api.base.SimpleEnergyItem;
 
 /** Item-backed F-145Mo station state, UI payload, microphone runtime and per-tick battery drain. */
@@ -66,6 +67,11 @@ final class HandheldStationService {
 
 	static double powerWatts(ItemStack stack) {
 		return SkyfieldRadios.POWERS[powerIndex(stack)];
+	}
+
+	static double foldedPowerWatts(ItemStack stack) {
+		double swr = hasAntenna(stack) ? AntennaBlockEntity.swrAt(frequency(stack)) : 1.0;
+		return powerWatts(stack) * RfMath.swrFoldbackFactor(swr);
 	}
 
 	static boolean transmitting(ItemStack stack) {
@@ -194,7 +200,7 @@ final class HandheldStationService {
 			if (!isHandheld(stack) || !transmitting(stack)) {
 				continue;
 			}
-			long required = (long)Math.ceil(powerWatts(stack) / 0.5);
+			long required = (long)Math.ceil(foldedPowerWatts(stack) / 0.5);
 			if (!hasAntenna(stack) || batteryEnergy(stack) < required) {
 				setTransmitting(stack, false);
 				continue;
@@ -292,6 +298,9 @@ final class HandheldStationService {
 		Mode mode = mode(stack);
 		double power = powerWatts(stack);
 		boolean antenna = hasAntenna(stack);
+		double swr = antenna ? AntennaBlockEntity.swrAt(freq) : 1.0;
+		double foldedPower = power * RfMath.swrFoldbackFactor(swr);
+		double mismatchLoss = RfMath.mismatchLossDb(swr);
 		boolean battery = hasBattery(stack);
 		long energy = batteryEnergy(stack);
 		JsonObject json = new JsonObject();
@@ -312,7 +321,6 @@ final class HandheldStationService {
 		json.addProperty("maxPower", definition.maxPowerWatts());
 		json.addProperty("energy", battery ? energy : 0L);
 		json.addProperty("capacity", BatteryItem.CAPACITY_E);
-		double swr = antenna ? AntennaBlockEntity.swrAt(freq) : 1.0;
 		TxEvaluation evaluation = TxRules.evaluate(new TxRequest(definition, freq, mode, power, antenna, swr, false,
 			(double)(battery ? energy : 0L), 0.5));
 		json.addProperty("allowed", evaluation.allowed());
@@ -320,7 +328,9 @@ final class HandheldStationService {
 		json.addProperty("status", evaluation.message());
 		json.addProperty("antennaConnected", antenna);
 		json.addProperty("feedlineLossDb", 0.0);
-		json.addProperty("effectivePowerWatts", power);
+		json.addProperty("foldedPowerWatts", foldedPower);
+		json.addProperty("swrMismatchLossDb", mismatchLoss);
+		json.addProperty("effectivePowerWatts", foldedPower * Math.pow(10.0, -mismatchLoss / 10.0));
 		json.addProperty("transmitting", transmitting(stack));
 		json.addProperty("microphoneEnabled", microphoneEnabled(stack));
 		json.addProperty("monitoring", monitoring(stack));

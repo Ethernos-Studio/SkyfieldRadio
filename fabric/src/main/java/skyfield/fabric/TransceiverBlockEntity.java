@@ -14,6 +14,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import skyfield.rig.Mode;
 import skyfield.rig.RadioDefinition;
+import skyfield.core.rf.RfMath;
 import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 import team.reborn.energy.api.base.SimpleEnergyItem;
@@ -212,7 +213,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		}
 		if (station.transmitting && station.antennaPos != null
 			&& level.getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity) {
-			long required = (long)Math.ceil(station.powerWatts() / 0.5);
+			long required = (long)Math.ceil(station.foldedPowerWatts() / 0.5);
 			if (station.energyStorage.amount >= required) {
 				station.energyStorage.amount -= required;
 				station.setChanged();
@@ -281,6 +282,14 @@ public final class TransceiverBlockEntity extends BlockEntity {
 
 	public double powerWatts() {
 		return SkyfieldRadios.POWERS[this.powerIndex];
+	}
+
+	public double antennaSwr() {
+		return this.antennaPos == null ? 1.0 : AntennaBlockEntity.swrAt(this.frequencyHz);
+	}
+
+	public double foldedPowerWatts() {
+		return this.powerWatts() * RfMath.swrFoldbackFactor(this.antennaSwr());
 	}
 
 	public void tune(long deltaHz) {
