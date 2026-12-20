@@ -34,15 +34,10 @@ public final class SkyfieldMod implements ModInitializer {
 		new TransceiverBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, TRANSCEIVER_ID)))
 	);
 	public static final Identifier F145MO_ID = Identifier.fromNamespaceAndPath(MOD_ID, "f145mo");
-	public static final TransceiverBlock F145MO = Registry.register(
-		BuiltInRegistries.BLOCK,
-		F145MO_ID,
-		new TransceiverBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, F145MO_ID)))
-	);
 	public static final BlockEntityType<TransceiverBlockEntity> TRANSCEIVER_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		TRANSCEIVER_ID,
-		new BlockEntityType<>(TransceiverBlockEntity::new, Set.of(TRANSCEIVER, F145MO))
+		new BlockEntityType<>(TransceiverBlockEntity::new, Set.of(TRANSCEIVER))
 	);
 	public static final Item TRANSCEIVER_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
@@ -55,7 +50,7 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Item F145MO_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
 		F145MO_ID,
-		new BlockItem(F145MO, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, F145MO_ID)).stacksTo(64).useBlockDescriptionPrefix())
+		new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, F145MO_ID)).stacksTo(1))
 	);
 	public static final Identifier POWER_ADAPTER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "power_adapter");
 	public static final PowerAdapterBlock POWER_ADAPTER = Registry.register(

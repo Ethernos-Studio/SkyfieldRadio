@@ -10,7 +10,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.item.ItemStack;
-import team.reborn.energy.api.base.SimpleEnergyItem;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -82,17 +81,6 @@ public final class TransceiverBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (state.getBlock() == SkyfieldMod.F145MO && stack.getItem() instanceof SimpleEnergyItem) {
-			if (!level.isClientSide() && level.getBlockEntity(pos) instanceof TransceiverBlockEntity station
-				&& station.battery.isEmpty()) {
-				station.battery = stack.copyWithCount(1);
-				if (!player.isCreative()) {
-					stack.shrink(1);
-				}
-				station.sync();
-			}
-			return InteractionResult.SUCCESS;
-		}
 		if (stack.getItem() instanceof CableToolItem tool) {
 			return tool.tryCut(player, level);
 		}
@@ -110,40 +98,10 @@ public final class TransceiverBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
-		if (state.getBlock() == SkyfieldMod.F145MO && player.isShiftKeyDown()
-			&& level.getBlockEntity(pos) instanceof TransceiverBlockEntity station && !station.battery.isEmpty()) {
-			if (!level.isClientSide()) {
-				ItemStack removed = station.battery;
-				station.battery = ItemStack.EMPTY;
-				station.sync();
-				if (!player.addItem(removed)) {
-					net.minecraft.world.level.block.Block.popResource(level, pos, removed);
-				}
-			}
-			return InteractionResult.SUCCESS;
-		}
 		if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof TransceiverBlockEntity station) {
 			PanelService.sendState(serverPlayer, station, "open");
 		}
 		return InteractionResult.SUCCESS;
 	}
 
-	@Override
-	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof TransceiverBlockEntity station
-			&& !station.battery.isEmpty()) {
-			Block.popResource(level, pos, station.battery);
-			station.battery = ItemStack.EMPTY;
-		}
-		return super.playerWillDestroy(level, pos, state, player);
-	}
-
-	@Override
-	public void wasExploded(net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
-		if (level.getBlockEntity(pos) instanceof TransceiverBlockEntity station && !station.battery.isEmpty()) {
-			Block.popResource(level, pos, station.battery);
-			station.battery = ItemStack.EMPTY;
-		}
-		super.wasExploded(level, pos, explosion);
-	}
 }

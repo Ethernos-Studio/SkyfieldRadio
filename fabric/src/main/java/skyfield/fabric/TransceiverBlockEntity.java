@@ -189,17 +189,6 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			return;
 		}
 		CoaxLinkIndex.track(level, pos);
-		if (station.getBlockState().getBlock() == SkyfieldMod.F145MO && !station.battery.isEmpty()
-			&& station.battery.getItem() instanceof SimpleEnergyItem item && station.energyStorage.amount < CAPACITY) {
-			long stored = item.getStoredEnergy(station.battery);
-			long move = Math.min(Math.min(CAPACITY - station.energyStorage.amount, item.getEnergyMaxOutput(station.battery)),
-				Math.max(0L, stored));
-			if (move > 0L) {
-				item.setStoredEnergy(station.battery, stored - move);
-				station.energyStorage.amount += move;
-				station.setChanged();
-			}
-		}
 		if (station.antennaPos != null && level.hasChunkAt(station.antennaPos)
 			&& !(level.getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity)) {
 			Vec3 drop = Vec3.atCenterOf(pos);
@@ -287,8 +276,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public RadioDefinition definition() {
-		return this.getBlockState().getBlock() == SkyfieldMod.F145MO
-			? SkyfieldRadios.VHF_HANDHELD_MO : SkyfieldRadios.VHF_HANDHELD;
+		return SkyfieldRadios.VHF_HANDHELD;
 	}
 
 	public double powerWatts() {

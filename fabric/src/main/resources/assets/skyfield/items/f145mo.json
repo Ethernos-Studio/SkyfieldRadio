@@ -1,6 +1,6 @@
 {
-	"model": {
-		"type": "minecraft:model",
-		"model": "skyfield:block/f145mo"
-	}
+  "model": {
+    "type": "minecraft:model",
+    "model": "skyfield:item/f145mo"
+  }
 }
