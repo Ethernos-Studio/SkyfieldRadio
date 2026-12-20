@@ -12,6 +12,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import java.util.UUID;
 import skyfield.core.receiver.FmReceiver;
+import skyfield.core.receiver.SMeterAgc;
+import java.util.HashMap;
+import java.util.Map;
 import skyfield.antenna.HalfWaveDipole;
 import skyfield.propagation.FresnelDiffraction;
 import skyfield.propagation.Deygout;
@@ -42,6 +45,8 @@ final class ReceptionService {
 	private static final double NOISE_FIGURE_DB = 6.0;
 	private static final double EXTERNAL_NOISE_DB = 0.0;
 	private static final double PA_EFFICIENCY = 0.5;
+	private static final Map<Long, SMeterAgc> BLOCK_METERS = new HashMap<>();
+	private static final Map<UUID, SMeterAgc> HANDHELD_METERS = new HashMap<>();
 
 	private ReceptionService() {
 	}
@@ -277,8 +282,12 @@ final class ReceptionService {
 		}
 		Awgn.add(baseband, Math.pow(10.0, noiseFloorDbm / 10.0), 0x5EEDL + noiseSeed + receiverFrequencyHz);
 		FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ, IF_BANDWIDTH_HZ, 8.0, 2.0, 1024).receive(baseband, noiseFloorDbm);
-		SMeter meter = SMeter.of(result.signalPowerDbm(), true);
-		return new Result(true, result.signalPowerDbm(), result.snrDb(), meter.sUnits(), meter.display(), result.squelched(), result.audio());
+		SMeterAgc agc = receiverBlockPos != null
+			? BLOCK_METERS.computeIfAbsent(receiverBlockPos.asLong(), ignored -> new SMeterAgc())
+			: HANDHELD_METERS.computeIfAbsent(excludePlayer, ignored -> new SMeterAgc());
+		double smoothedDbm = agc.update(result.signalPowerDbm());
+		SMeter meter = SMeter.of(smoothedDbm, true);
+		return new Result(true, smoothedDbm, result.snrDb(), meter.sUnits(), meter.display(), result.squelched(), result.audio());
 	}
 
 	record Result(boolean hasSignal, double signalDbm, double snrDb, double sUnits, String sMeterText, boolean squelched, double[] audio) {
