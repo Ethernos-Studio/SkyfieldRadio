@@ -60,7 +60,7 @@ public final class CableToolItem extends Item {
 					continue;
 				}
 				if (best == null || closest.rayDistance < best.rayDistance) {
-					best = new Hit(adapter, null, link.target(), closest.point, closest.rayDistance);
+					best = new Hit(adapter, null, link.target(), closest.point, closest.rayDistance, false);
 				}
 			}
 		}
@@ -75,11 +75,25 @@ public final class CableToolItem extends Item {
 				continue;
 			}
 			if (best == null || closest.rayDistance < best.rayDistance) {
-				best = new Hit(null, radio, radio.antennaPos, closest.point, closest.rayDistance);
+				best = new Hit(null, radio, radio.antennaPos, closest.point, closest.rayDistance, false);
+			}
+		}
+		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
+			if (!(level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio) || radio.audioSourcePos == null) {
+				continue;
+			}
+			Vec3 start = Vec3.atCenterOf(radioPos);
+			Vec3 end = Vec3.atCenterOf(radio.audioSourcePos);
+			Closest closest = closestOnRayAndSegment(eye, look, start, end);
+			if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
+				continue;
+			}
+			if (best == null || closest.rayDistance < best.rayDistance) {
+				best = new Hit(null, radio, radio.audioSourcePos, closest.point, closest.rayDistance, true);
 			}
 		}
 		if (best == null) {
-			serverPlayer.sendOverlayMessage(Component.literal("没有对准白色线缆"));
+			serverPlayer.sendOverlayMessage(Component.literal("没有对准线缆"));
 			return InteractionResult.SUCCESS;
 		}
 		if (best.adapter != null) {
@@ -87,7 +101,11 @@ public final class CableToolItem extends Item {
 				serverPlayer.sendOverlayMessage(Component.literal("已剪断电源线并回收线盘"));
 			}
 		} else if (best.radio != null) {
-			if (best.radio.removeAntenna(level, best.point)) {
+			if (best.audio) {
+				if (best.radio.removeAudioSource(level, best.point)) {
+					serverPlayer.sendOverlayMessage(Component.literal("已剪断音频线并回收线材"));
+				}
+			} else if (best.radio.removeAntenna(level, best.point)) {
 				serverPlayer.sendOverlayMessage(Component.literal("已剪断同轴馈线并回收线材"));
 			}
 		}
@@ -127,6 +145,6 @@ public final class CableToolItem extends Item {
 	private record Closest(double rayDistance, Vec3 point, double distance) {
 	}
 
-	private record Hit(PowerAdapterBlockEntity adapter, TransceiverBlockEntity radio, BlockPos target, Vec3 point, double rayDistance) {
+	private record Hit(PowerAdapterBlockEntity adapter, TransceiverBlockEntity radio, BlockPos target, Vec3 point, double rayDistance, boolean audio) {
 	}
 }

@@ -3,6 +3,7 @@ package skyfield.fabric;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -13,6 +14,7 @@ import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import org.slf4j.Logger;
@@ -125,6 +127,12 @@ public final class SkyfieldMod implements ModInitializer {
 	public void onInitialize() {
 		registerCreativeTab();
 		SkyfieldPackets.init();
+		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
+			if (player.isShiftKeyDown() && player.getItemInHand(hand).getItem() instanceof CableToolItem tool) {
+				return tool.tryCut(player, level);
+			}
+			return InteractionResult.PASS;
+		});
 		ServerPlayNetworking.registerGlobalReceiver(
 			SkyfieldPackets.PanelAction.TYPE,
 			(action, context) -> PanelService.handleAction(context.player(), action)
