@@ -15,6 +15,7 @@ dependencies {
 	// Team Reborn Energy pulls a 26.1 Fabric Transfer API transitively; pin the
 	// MC 26.2 compatible module explicitly so compilation and runtime agree.
 	implementation 'net.fabricmc.fabric-api:fabric-transfer-api-v1:8.0.14+11dbb7d79e'
+	implementation 'net.fabricmc.fabric-api:fabric-item-api-v1:14.5.1+c68f6cbe9e'
 	implementation 'net.fabricmc.fabric-api:fabric-networking-api-v1:6.3.5+2989c6a09e'
 	implementation 'net.fabricmc.fabric-api:fabric-rendering-v1:25.3.4+515ac5339e'
 	implementation 'net.fabricmc.fabric-api:fabric-creative-tab-api-v1:5.0.16+6468574f9e'

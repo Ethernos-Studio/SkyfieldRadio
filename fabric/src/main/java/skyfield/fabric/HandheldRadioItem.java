@@ -8,12 +8,23 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.fabricmc.fabric.api.item.v1.FabricItem;
 import team.reborn.energy.api.base.SimpleEnergyItem;
 
 /** F-145Mo handheld item. Right-click opens the radio; sneak-right-click ejects battery/antenna. */
-public final class HandheldRadioItem extends Item {
-	public HandheldRadioItem(Properties properties) {
+public final class HandheldRadioItem extends Item implements FabricItem {
+	public HandheldRadioItem(Item.Properties properties) {
 		super(properties);
+	}
+
+	@Override
+	public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand,
+			ItemStack oldStack, ItemStack newStack) {
+		// Battery energy, frequency and maintenance tags change continuously while
+		// a radio is held. Do not run the vanilla equip-bob animation for those
+		// component-only updates; the actual model (including antenna condition)
+		// still updates from the new stack.
+		return oldStack.getItem() != newStack.getItem();
 	}
 
 	@Override
