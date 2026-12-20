@@ -1,0 +1,171 @@
+{
+  "meta": {
+    "format_version": "4.10",
+    "model_format": "java_block",
+    "box_uv": false
+  },
+  "name": "Skyfield Audio Console",
+  "resolution": {
+    "width": 16,
+    "height": 16
+  },
+  "elements": [
+    {
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ],
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "uv_offset": [
+        0,
+        0
+      ],
+      "name": "casing",
+      "type": "cube",
+      "uuid": "ca742eee-ab77-4dd4-ba88-436b5c89a19f",
+      "box_uv": false,
+      "color": 0,
+      "visibility": true,
+      "export": true,
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 0
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 1
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": 2
+        }
+      }
+    }
+  ],
+  "outliner": [
+    {
+      "name": "Skyfield Audio Console",
+      "origin": [
+        0,
+        0,
+        0
+      ],
+      "uuid": "1d05f345-1afe-4150-8a6c-be87e8401553",
+      "color": 0,
+      "export": true,
+      "mirror_uv": false,
+      "isOpen": true,
+      "locked": false,
+      "visibility": true,
+      "autouv": 0,
+      "children": [
+        0
+      ]
+    }
+  ],
+  "textures": [
+    {
+      "id": "0",
+      "name": "audio_console_front.png",
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "mode": "bitmap",
+      "particle": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAoElEQVR4nGOU0zL+zy8sxkAuYAERj25epswAEJCOcmIgBjxdtg+Fzwjywsc3LxmIBZdLlMC0bs89VBf8Yv3FQA5gQeaEHJiHV/EahyS4zVgNwKcRBrY2moBp7/ozmAacnboKqwGKoR4M91fvwCrHCAtEYsOA7TcbCp8FlwSxgAWZ43d0Bl7Fm6wzMMSYGCgEjKQmJKq7gHIvcPAK/qfEAABrii9C2ywyNgAAAABJRU5ErkJggg==",
+      "uuid": "b0fe2982-1354-4ab6-b2a9-f4b3f0ec1099"
+    },
+    {
+      "id": "1",
+      "name": "transceiver_side.png",
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "mode": "bitmap",
+      "particle": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAqUlEQVR4AayQwQnCQBBFhzSQi+jFIixAEKzAqxV6tQXLEbxYQZI38GGHZJawSeDnh/0zbyfT9cfzsEWdTU9/OFmLplZzAB+t2h9wud59mMw9LF5hgv/va5/3y2pOVvTHHbDI2+PpC82cmhQAffME0HXLkuuMOjTbAYdMkrkychQAotdcGc0oAESvuTKaUQCIXnNlNKMA4EAFmVNTagYowzXfDuC/WsQFIwAAAP//5ljLbwAAAAZJREFUAwANb54hpCiIZAAAAABJRU5ErkJggg==",
+      "uuid": "c294c9b7-88ed-48ed-a471-7528b50e03b1"
+    },
+    {
+      "id": "2",
+      "name": "transceiver_panel.png",
+      "width": 16,
+      "height": 16,
+      "uv_width": 16,
+      "uv_height": 16,
+      "visible": true,
+      "internal": true,
+      "saved": true,
+      "mode": "bitmap",
+      "particle": false,
+      "source": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAAf8/9hAAAAQ0lEQVR4AeySMQoAIAwDQz/QRXTx/38TXHyBRvEF7ZrCQZdkCGde+85g4HlpiMAoXsF9oqgAGpHyyIPvwZoDEbghDgAAAP//+dlviQAAAAZJREFUAwCeaT4hoVcGdQAAAABJRU5ErkJggg==",
+      "uuid": "944287e8-1db7-4f44-b5d0-e9155710d7b9"
+    }
+  ]
+}
