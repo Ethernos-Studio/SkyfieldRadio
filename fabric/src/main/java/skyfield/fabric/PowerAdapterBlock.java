@@ -56,6 +56,9 @@ public final class PowerAdapterBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
+		if (stack.getItem() instanceof CableToolItem tool) {
+			return tool.tryCut(player, level);
+		}
 		if (stack.getItem() instanceof PowerWireItem) {
 			return PowerWireItem.useOnBlock(player, level, pos, stack);
 		}
@@ -65,13 +68,7 @@ public final class PowerAdapterBlock extends BaseEntityBlock {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof PowerAdapterBlockEntity adapter) {
-			if (player.isShiftKeyDown()) {
-				if (adapter.reclaimAll(level)) {
-					serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal("已回收全部电源线"));
-				}
-			} else {
-				AdapterPanelService.sendState(serverPlayer, adapter, "open");
-			}
+			AdapterPanelService.sendState(serverPlayer, adapter, "open");
 		}
 		return InteractionResult.SUCCESS;
 	}

@@ -8,6 +8,7 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
@@ -15,6 +16,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 /**
@@ -59,8 +61,27 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			}
 		}
 		this.links.add(new PowerLink(target.immutable(), meters));
+		if (this.level != null) {
+			PowerLinkIndex.track(this.level, this.worldPosition);
+		}
 		this.sync();
 		return true;
+	}
+
+	boolean removeLink(BlockPos target, Level level, Vec3 dropPoint) {
+		Iterator<PowerLink> iterator = this.links.iterator();
+		while (iterator.hasNext()) {
+			PowerLink link = iterator.next();
+			if (link.target().equals(target)) {
+				iterator.remove();
+				ItemEntity drop = new ItemEntity(level, dropPoint.x, dropPoint.y, dropPoint.z, new ItemStack(SkyfieldMod.powerWire(link.meters())));
+				drop.setDefaultPickUpDelay();
+				level.addFreshEntity(drop);
+				this.sync();
+				return true;
+			}
+		}
+		return false;
 	}
 
 	/**
@@ -134,6 +155,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 		if (level.isClientSide()) {
 			return;
 		}
+		PowerLinkIndex.track(level, pos);
 		// Broken radio: remove its link and recover the exact wire item. Only
 		// prune loaded chunks so unloaded radios keep their links.
 		boolean linksChanged = false;

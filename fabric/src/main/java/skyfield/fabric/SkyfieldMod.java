@@ -63,10 +63,10 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Item POWER_WIRE_10M = registerPowerWire(10);
 	public static final Item POWER_WIRE_20M = registerPowerWire(20);
 	public static final Item POWER_WIRE_50M = registerPowerWire(50);
-	public static final Item LINE_TRACER_ITEM = Registry.register(
+	public static final Item CABLE_TOOL_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
-		Identifier.fromNamespaceAndPath(MOD_ID, "line_tracer"),
-		new Item(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "line_tracer"))).stacksTo(1))
+		Identifier.fromNamespaceAndPath(MOD_ID, "cable_tool"),
+		new CableToolItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "cable_tool"))).stacksTo(1))
 	);
 
 	@Override

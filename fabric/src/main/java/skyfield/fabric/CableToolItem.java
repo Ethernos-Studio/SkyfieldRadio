@@ -1,0 +1,112 @@
+package skyfield.fabric;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+
+/**
+ * Cable tool. Holding it shows the invisible power links as white lines.
+ * Shift+right-click while aiming at a line cuts that specific link and drops
+ * its matching wire reel at the hit point.
+ */
+public final class CableToolItem extends Item {
+	public CableToolItem(Properties properties) {
+		super(properties);
+	}
+
+	@Override
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		if (!player.isShiftKeyDown()) {
+			return InteractionResult.PASS;
+		}
+		return this.tryCut(player, level);
+	}
+
+	@Override
+	public InteractionResult useOn(UseOnContext context) {
+		if (context.getPlayer() != null && context.getPlayer().isShiftKeyDown()) {
+			return this.tryCut(context.getPlayer(), context.getLevel());
+		}
+		return InteractionResult.PASS;
+	}
+
+	InteractionResult tryCut(Player player, Level level) {
+		if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer)) {
+			return InteractionResult.SUCCESS;
+		}
+		if (!player.isShiftKeyDown()) {
+			return InteractionResult.PASS;
+		}
+		Vec3 eye = player.getEyePosition();
+		Vec3 look = player.getViewVector(1.0F).normalize();
+		double reach = Math.max(8.0, player.blockInteractionRange() + 4.0);
+		Hit best = null;
+		for (BlockPos adapterPos : PowerLinkIndex.adapters(level)) {
+			if (!(level.getBlockEntity(adapterPos) instanceof PowerAdapterBlockEntity adapter)) {
+				continue;
+			}
+			Vec3 start = Vec3.atCenterOf(adapterPos);
+			for (PowerAdapterBlockEntity.PowerLink link : adapter.links()) {
+				Vec3 end = Vec3.atCenterOf(link.target());
+				Closest closest = closestOnRayAndSegment(eye, look, start, end);
+				if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
+					continue;
+				}
+				if (best == null || closest.rayDistance < best.rayDistance) {
+					best = new Hit(adapter, link.target(), closest.point, closest.rayDistance);
+				}
+			}
+		}
+		if (best == null) {
+			serverPlayer.sendOverlayMessage(Component.literal("没有对准白色电源线"));
+			return InteractionResult.SUCCESS;
+		}
+		if (best.adapter.removeLink(best.target, level, best.point)) {
+			serverPlayer.sendOverlayMessage(Component.literal("已剪断电源线并回收线盘"));
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	private static Closest closestOnRayAndSegment(Vec3 eye, Vec3 look, Vec3 start, Vec3 end) {
+		Vec3 segment = end.subtract(start);
+		Vec3 offset = eye.subtract(start);
+		double a = look.dot(look);
+		double b = look.dot(segment);
+		double c = segment.dot(segment);
+		double d = look.dot(offset);
+		double e = segment.dot(offset);
+		double denominator = a * c - b * b;
+		double s = 0.0;
+		double t = 0.0;
+		if (c > 1.0E-9) {
+			if (denominator > 1.0E-9) {
+				s = (b * e - c * d) / denominator;
+				t = Math.clamp((a * e - b * d) / denominator, 0.0, 1.0);
+				s = (b * t - d) / a;
+			} else {
+				t = Math.clamp(e / c, 0.0, 1.0);
+				s = 0.0;
+			}
+		}
+		if (s < 0.0) {
+			s = 0.0;
+			t = c > 1.0E-9 ? Math.clamp(e / c, 0.0, 1.0) : 0.0;
+		}
+		Vec3 point = start.add(segment.scale(t));
+		Vec3 rayPoint = eye.add(look.scale(s));
+		return new Closest(s, point, point.distanceTo(rayPoint));
+	}
+
+	private record Closest(double rayDistance, Vec3 point, double distance) {
+	}
+
+	private record Hit(PowerAdapterBlockEntity adapter, BlockPos target, Vec3 point, double rayDistance) {
+	}
+}

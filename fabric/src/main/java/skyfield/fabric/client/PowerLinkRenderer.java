@@ -45,8 +45,8 @@ final class PowerLinkRenderer implements BlockEntityRenderer<PowerAdapterBlockEn
 		if (minecraft.player == null || state.links.isEmpty()) {
 			return;
 		}
-		boolean holding = minecraft.player.getMainHandItem().getItem() == SkyfieldMod.LINE_TRACER_ITEM
-			|| minecraft.player.getOffhandItem().getItem() == SkyfieldMod.LINE_TRACER_ITEM;
+		boolean holding = minecraft.player.getMainHandItem().getItem() == SkyfieldMod.CABLE_TOOL_ITEM
+			|| minecraft.player.getOffhandItem().getItem() == SkyfieldMod.CABLE_TOOL_ITEM;
 		if (!holding) {
 			return;
 		}
