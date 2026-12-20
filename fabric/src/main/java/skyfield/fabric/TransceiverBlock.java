@@ -61,8 +61,8 @@ public final class TransceiverBlock extends BaseEntityBlock {
 
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
-		if (stack.getItem() == SkyfieldMod.POWER_WIRE_ITEM) {
-			return PowerWireItem.useOnBlock(player, level, pos);
+		if (stack.getItem() instanceof PowerWireItem) {
+			return PowerWireItem.useOnBlock(player, level, pos, stack);
 		}
 		return super.useItemOn(stack, state, level, pos, player, hand, hit);
 	}

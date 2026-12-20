@@ -1,6 +1,10 @@
 {
 	"block.skyfield.transceiver": "Skyfield Transceiver",
 	"block.skyfield.power_adapter": "Skyfield Power Adapter",
-	"item.skyfield.power_wire": "Skyfield Power Wire Reel",
+	"item.skyfield.power_wire_2m": "2m Power Wire",
+	"item.skyfield.power_wire_5m": "5m Power Wire",
+	"item.skyfield.power_wire_10m": "10m Power Wire",
+	"item.skyfield.power_wire_20m": "20m Power Wire",
+	"item.skyfield.power_wire_50m": "50m Power Wire",
 	"item.skyfield.line_tracer": "Skyfield Line Tracer"
 }

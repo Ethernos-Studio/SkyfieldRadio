@@ -58,12 +58,11 @@ public final class SkyfieldMod implements ModInitializer {
 			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, POWER_ADAPTER_ID)).stacksTo(64).useBlockDescriptionPrefix()
 		)
 	);
-	public static final Identifier POWER_WIRE_ID = Identifier.fromNamespaceAndPath(MOD_ID, "power_wire");
-	public static final Item POWER_WIRE_ITEM = Registry.register(
-		BuiltInRegistries.ITEM,
-		POWER_WIRE_ID,
-		new PowerWireItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, POWER_WIRE_ID)).stacksTo(1))
-	);
+	public static final Item POWER_WIRE_2M = registerPowerWire(2);
+	public static final Item POWER_WIRE_5M = registerPowerWire(5);
+	public static final Item POWER_WIRE_10M = registerPowerWire(10);
+	public static final Item POWER_WIRE_20M = registerPowerWire(20);
+	public static final Item POWER_WIRE_50M = registerPowerWire(50);
 	public static final Item LINE_TRACER_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
 		Identifier.fromNamespaceAndPath(MOD_ID, "line_tracer"),
@@ -84,5 +83,24 @@ public final class SkyfieldMod implements ModInitializer {
 			POWER_ADAPTER_ENTITY
 		);
 		LOGGER.info("Skyfield Radio loaded: transceiver + power adapter, hidden wire links, Team Reborn Energy on adapter, panel packets registered");
+	}
+
+	private static Item registerPowerWire(int meters) {
+		Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, "power_wire_" + meters + "m");
+		return Registry.register(
+			BuiltInRegistries.ITEM,
+			id,
+			new PowerWireItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16), meters)
+		);
+	}
+
+	public static Item powerWire(int meters) {
+		return switch (meters) {
+			case 5 -> POWER_WIRE_5M;
+			case 10 -> POWER_WIRE_10M;
+			case 20 -> POWER_WIRE_20M;
+			case 50 -> POWER_WIRE_50M;
+			default -> POWER_WIRE_2M;
+		};
 	}
 }

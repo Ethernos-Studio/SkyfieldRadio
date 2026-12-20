@@ -71,6 +71,11 @@ final class PanelService {
 		if (level.getBlockEntity(pos) instanceof PowerAdapterBlockEntity adapter) {
 			if ("refresh_adapter".equals(action.op())) {
 				AdapterPanelService.sendState(player, adapter, "update");
+			} else if ("reclaim_wires".equals(action.op())) {
+				if (adapter.reclaimAll(level)) {
+					player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("已回收全部电源线"));
+				}
+				AdapterPanelService.sendState(player, adapter, "update");
 			}
 			return;
 		}

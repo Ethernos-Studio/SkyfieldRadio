@@ -1,6 +1,10 @@
 {
 	"block.skyfield.transceiver": "Skyfield 收发信机",
 	"block.skyfield.power_adapter": "Skyfield 电源适配器",
-	"item.skyfield.power_wire": "Skyfield 电源线盘",
+	"item.skyfield.power_wire_2m": "2米电源线",
+	"item.skyfield.power_wire_5m": "5米电源线",
+	"item.skyfield.power_wire_10m": "10米电源线",
+	"item.skyfield.power_wire_20m": "20米电源线",
+	"item.skyfield.power_wire_50m": "50米电源线",
 	"item.skyfield.line_tracer": "Skyfield 查线仪"
 }

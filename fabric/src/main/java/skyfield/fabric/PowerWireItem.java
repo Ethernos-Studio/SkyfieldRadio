@@ -11,6 +11,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 
@@ -20,10 +21,16 @@ import net.minecraft.world.level.Level;
  * only drawn while the player is holding the Line Tracer item.
  */
 public final class PowerWireItem extends Item {
-	private static final Map<UUID, BlockPos> SELECTED_ADAPTER = new HashMap<>();
+	private static final Map<UUID, Pending> SELECTED_ADAPTER = new HashMap<>();
+	private final int meters;
 
-	public PowerWireItem(Properties properties) {
+	public PowerWireItem(Properties properties, int meters) {
 		super(properties);
+		this.meters = meters;
+	}
+
+	public int meters() {
+		return this.meters;
 	}
 
 	@Override
@@ -31,23 +38,31 @@ public final class PowerWireItem extends Item {
 		if (context.getPlayer() == null) {
 			return InteractionResult.PASS;
 		}
-		return useOnBlock(context.getPlayer(), context.getLevel(), context.getClickedPos());
+		return useOnBlock(context.getPlayer(), context.getLevel(), context.getClickedPos(), context.getItemInHand());
 	}
 
-	static InteractionResult useOnBlock(Player player, Level level, BlockPos clicked) {
+	static InteractionResult useOnBlock(Player player, Level level, BlockPos clicked, ItemStack wireStack) {
 		if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel serverLevel)) {
 			return InteractionResult.SUCCESS;
 		}
+		if (!(wireStack.getItem() instanceof PowerWireItem wire)) {
+			return InteractionResult.PASS;
+		}
 		if (serverLevel.getBlockEntity(clicked) instanceof PowerAdapterBlockEntity adapter) {
-			SELECTED_ADAPTER.put(serverPlayer.getUUID(), clicked.immutable());
-			serverPlayer.sendOverlayMessage(Component.literal("已选择电源适配器；右键收发信机完成连接"));
+			SELECTED_ADAPTER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters()));
+			serverPlayer.sendOverlayMessage(Component.literal("已选择电源适配器（" + wire.meters() + " 米线）；右键收发信机完成连接"));
 			return InteractionResult.SUCCESS;
 		}
-		BlockPos selected = SELECTED_ADAPTER.get(serverPlayer.getUUID());
-		if (selected == null) {
-			serverPlayer.sendOverlayMessage(Component.literal("先右键电源适配器选择供电端"));
+		Pending pending = SELECTED_ADAPTER.get(serverPlayer.getUUID());
+		if (pending == null) {
+			serverPlayer.sendOverlayMessage(Component.literal("先用电源线右键电源适配器选择供电端"));
 			return InteractionResult.SUCCESS;
 		}
+		if (wire.meters() != pending.meters()) {
+			serverPlayer.sendOverlayMessage(Component.literal("请继续使用刚才那一卷 " + pending.meters() + " 米电源线"));
+			return InteractionResult.SUCCESS;
+		}
+		BlockPos selected = pending.adapter();
 		if (!(serverLevel.getBlockEntity(selected) instanceof PowerAdapterBlockEntity adapter)) {
 			SELECTED_ADAPTER.remove(serverPlayer.getUUID());
 			serverPlayer.sendOverlayMessage(Component.literal("所选电源适配器已不存在"));
@@ -57,16 +72,22 @@ public final class PowerWireItem extends Item {
 			serverPlayer.sendOverlayMessage(Component.literal("第二端必须是 Skyfield 收发信机"));
 			return InteractionResult.SUCCESS;
 		}
-		if (selected.distSqr(clicked) > 96.0 * 96.0) {
-			serverPlayer.sendOverlayMessage(Component.literal("连接距离超过 96 格"));
+		double distance = Math.sqrt(selected.distSqr(clicked));
+		if (distance > pending.meters() + 1.0E-6) {
+			serverPlayer.sendOverlayMessage(Component.literal(String.format(java.util.Locale.ROOT,
+				"线太短：需要 %.1f 米，这是 %d 米线", distance, pending.meters())));
 			return InteractionResult.SUCCESS;
 		}
-		if (adapter.addLink(clicked)) {
+		if (adapter.addLink(clicked, pending.meters())) {
 			SELECTED_ADAPTER.remove(serverPlayer.getUUID());
-			serverPlayer.sendOverlayMessage(Component.literal("已连接电源线（默认隐藏，手持查线仪可见）"));
+			wireStack.shrink(1);
+			serverPlayer.sendOverlayMessage(Component.literal("已连接 " + pending.meters() + " 米电源线（默认隐藏，手持查线仪可见）"));
 		} else {
 			serverPlayer.sendOverlayMessage(Component.literal("该链接已存在或适配器链接已满"));
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	private record Pending(BlockPos adapter, int meters) {
 	}
 }

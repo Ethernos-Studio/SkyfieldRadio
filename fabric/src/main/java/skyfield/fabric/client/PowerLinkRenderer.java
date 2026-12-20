@@ -15,6 +15,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
 import skyfield.fabric.PowerAdapterBlockEntity;
 import skyfield.fabric.SkyfieldMod;
+import skyfield.fabric.TransceiverBlockEntity;
 
 /**
  * Invisible-by-default endpoint links. Only while the player holds the Line
@@ -52,7 +53,11 @@ final class PowerLinkRenderer implements BlockEntityRenderer<PowerAdapterBlockEn
 		Vec3 blockOrigin = Vec3.atLowerCornerOf(state.adapterPos);
 		Vec3 cameraLocal = state.cameraPos.subtract(blockOrigin);
 		nodes.submitCustomGeometry(pose, RenderTypes.debugQuads(), (matrix, vertices) -> {
-			for (BlockPos target : state.links) {
+			for (PowerAdapterBlockEntity.PowerLink link : state.links) {
+				BlockPos target = link.target();
+				if (minecraft.level == null || !(minecraft.level.getBlockEntity(target) instanceof TransceiverBlockEntity)) {
+					continue;
+				}
 				Vec3 start = new Vec3(0.5, 0.5, 0.5);
 				Vec3 end = Vec3.atCenterOf(target).subtract(blockOrigin);
 				Vec3 delta = end.subtract(start);
@@ -83,7 +88,7 @@ final class PowerLinkRenderer implements BlockEntityRenderer<PowerAdapterBlockEn
 	}
 
 	static final class State extends BlockEntityRenderState {
-		List<BlockPos> links = List.of();
+		List<PowerAdapterBlockEntity.PowerLink> links = List.of();
 		BlockPos adapterPos = BlockPos.ZERO;
 		Vec3 cameraPos = Vec3.ZERO;
 	}

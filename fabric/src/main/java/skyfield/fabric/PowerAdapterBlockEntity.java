@@ -1,13 +1,16 @@
 package skyfield.fabric;
 
 import java.util.ArrayList;
+import java.util.Iterator;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -17,15 +20,17 @@ import team.reborn.energy.api.base.SimpleEnergyStorage;
 /**
  * Standard-energy boundary for Skyfield. External Team Reborn Energy cables
  * push into its single textured port; stored energy is sent over invisible
- * endpoint links created with the power wire reel. Links only show as white
- * lines while the player holds the Line Tracer.
+ * endpoint links created with fixed-length power wire reels. Links only show
+ * as white lines while the player holds the Line Tracer.
  */
 public final class PowerAdapterBlockEntity extends BlockEntity {
-	// Aggressive buffer: only 1.5x the adapter's 100 E/t output for one tick.
 	public static final long CAPACITY = 150L;
 	public static final long MAX_INSERT = 1_000L;
 	static final long TRANSFER_PER_TICK = 100L;
 	public static final int MAX_LINKS = 32;
+
+	public record PowerLink(BlockPos target, int meters) {
+	}
 
 	public final SimpleEnergyStorage energyStorage = new SimpleEnergyStorage(CAPACITY, MAX_INSERT, 0L) {
 		@Override
@@ -34,21 +39,42 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 		}
 	};
 
-	private final List<BlockPos> links = new ArrayList<>();
+	private final List<PowerLink> links = new ArrayList<>();
 
 	public PowerAdapterBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.POWER_ADAPTER_ENTITY, pos, state);
 	}
 
-	public List<BlockPos> links() {
+	public List<PowerLink> links() {
 		return List.copyOf(this.links);
 	}
 
-	boolean addLink(BlockPos target) {
-		if (target.equals(this.worldPosition) || this.links.contains(target) || this.links.size() >= MAX_LINKS) {
+	boolean addLink(BlockPos target, int meters) {
+		if (target.equals(this.worldPosition) || this.links.size() >= MAX_LINKS) {
 			return false;
 		}
-		this.links.add(target.immutable());
+		for (PowerLink existing : this.links) {
+			if (existing.target().equals(target)) {
+				return false;
+			}
+		}
+		this.links.add(new PowerLink(target.immutable(), meters));
+		this.sync();
+		return true;
+	}
+
+	/**
+	 * Removes all links and drops their matching fixed-length wire reels at the
+	 * adapter. Used by the UI/Shift-right-click and when a linked radio breaks.
+	 */
+	boolean reclaimAll(Level level) {
+		if (this.links.isEmpty()) {
+			return false;
+		}
+		for (PowerLink link : this.links) {
+			Block.popResource(level, this.worldPosition, new ItemStack(SkyfieldMod.powerWire(link.meters())));
+		}
+		this.links.clear();
 		this.sync();
 		return true;
 	}
@@ -76,7 +102,9 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 		output.putLong("energy", this.energyStorage.amount);
 		output.putInt("link_count", this.links.size());
 		for (int i = 0; i < this.links.size(); i++) {
-			output.putLong("link_" + i, this.links.get(i).asLong());
+			PowerLink link = this.links.get(i);
+			output.putLong("link_" + i, link.target().asLong());
+			output.putInt("link_" + i + "_len", link.meters());
 		}
 	}
 
@@ -89,27 +117,53 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 		for (int i = 0; i < count; i++) {
 			long packed = input.getLongOr("link_" + i, 0L);
 			if (packed != 0L) {
-				this.links.add(BlockPos.of(packed));
+				int meters = input.getIntOr("link_" + i + "_len", 2);
+				this.links.add(new PowerLink(BlockPos.of(packed), normalizeMeters(meters)));
 			}
 		}
 	}
 
+	private static int normalizeMeters(int meters) {
+		return switch (meters) {
+			case 2, 5, 10, 20, 50 -> meters;
+			default -> 2;
+		};
+	}
+
 	static void tick(Level level, BlockPos pos, BlockState state, PowerAdapterBlockEntity adapter) {
-		long budget = Math.min(adapter.energyStorage.amount, TRANSFER_PER_TICK);
-		long initialBudget = budget;
-		if (budget <= 0L || level.isClientSide()) {
+		if (level.isClientSide()) {
 			return;
 		}
-		for (BlockPos target : adapter.links) {
+		// Broken radio: remove its link and recover the exact wire item. Only
+		// prune loaded chunks so unloaded radios keep their links.
+		boolean linksChanged = false;
+		Iterator<PowerLink> iterator = adapter.links.iterator();
+		while (iterator.hasNext()) {
+			PowerLink link = iterator.next();
+			if (level.hasChunkAt(link.target()) && !(level.getBlockEntity(link.target()) instanceof TransceiverBlockEntity)) {
+				iterator.remove();
+				Block.popResource(level, pos, new ItemStack(SkyfieldMod.powerWire(link.meters())));
+				linksChanged = true;
+			}
+		}
+		if (linksChanged) {
+			adapter.sync();
+		}
+
+		long budget = Math.min(adapter.energyStorage.amount, TRANSFER_PER_TICK);
+		long initialBudget = budget;
+		if (budget <= 0L) {
+			return;
+		}
+		for (PowerLink link : adapter.links) {
 			if (budget <= 0L) {
 				break;
 			}
+			BlockPos target = link.target();
 			if (!level.hasChunkAt(target)) {
 				continue;
 			}
 			if (level.getBlockEntity(target) instanceof TransceiverBlockEntity transceiver) {
-				// Invisible endpoint link: 1% loss per metre of straight-line length
-				// (rounded to blocks), minimum 20% kept. Path-following comes later.
 				double distance = Math.sqrt(pos.distSqr(target));
 				int lossBlocks = Math.max(1, (int)Math.round(distance));
 				budget = feed(adapter, transceiver, budget, lossBlocks);

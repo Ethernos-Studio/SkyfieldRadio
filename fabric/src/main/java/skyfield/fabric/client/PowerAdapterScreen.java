@@ -40,11 +40,21 @@ final class PowerAdapterScreen extends Screen {
 				.bounds(this.left + this.w - 68, this.top + this.h - 26, 56, 18)
 				.build()
 		);
+		this.addRenderableWidget(
+			Button.builder(Component.literal("回收全部线"), b -> this.sendReclaim())
+				.bounds(this.left + this.w - 134, this.top + this.h - 26, 62, 18)
+				.build()
+		);
 	}
 
 	private void sendRefresh() {
 		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
 		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, "refresh_adapter", ""));
+	}
+
+	private void sendReclaim() {
+		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
+		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, "reclaim_wires", ""));
 	}
 
 	void update(JsonObject next) {
