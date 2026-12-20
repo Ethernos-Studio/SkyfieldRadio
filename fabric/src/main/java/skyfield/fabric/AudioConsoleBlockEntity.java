@@ -22,8 +22,8 @@ public final class AudioConsoleBlockEntity extends BlockEntity {
 	private static final int FRAME_SAMPLES = 2_400;
 	public static final long CAPACITY = 8_000L;
 	public static final long MAX_INSERT = 1_000L;
-	/** 100 W computer in Skyfield's convention (1 E/t = 1 W). */
-	public static final long ENERGY_PER_TICK = 100L;
+	// Team Reborn Energy does not define watts: align with a TR basic machine / one solid-fuel generator.
+	public static final long ENERGY_PER_TICK = 32L;
 	private boolean broadcasting;
 	private String program = ProgramLibrary.TONE_1K;
 	private long cursor;
