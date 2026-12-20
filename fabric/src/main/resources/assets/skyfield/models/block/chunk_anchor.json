@@ -1,10 +1,10 @@
 {
 	"parent": "minecraft:block/block",
 	"textures": {
-		"particle": "skyfield:block/transceiver_panel",
-		"panel": "skyfield:block/transceiver_panel",
-		"side": "skyfield:block/transceiver_side",
-		"brass": "skyfield:block/transceiver_brass"
+		"particle": "skyfield:block/chunk_anchor_panel",
+		"panel": "skyfield:block/chunk_anchor_panel",
+		"side": "skyfield:block/chunk_anchor_side",
+		"brass": "skyfield:block/chunk_anchor_brass"
 	},
 	"elements": [
 		{
