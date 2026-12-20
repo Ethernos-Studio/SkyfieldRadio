@@ -5,9 +5,11 @@ import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
 import skyfield.core.receiver.FmReceiver;
 import skyfield.antenna.HalfWaveDipole;
+import skyfield.propagation.FresnelDiffraction;
 import skyfield.core.rf.Coax;
 import skyfield.core.rf.RfMath;
 import skyfield.core.rf.SMeter;
@@ -33,6 +35,38 @@ final class ReceptionService {
 	private static final double PA_EFFICIENCY = 0.5;
 
 	private ReceptionService() {
+	}
+
+	/**
+	 * Single-knife-edge loss from the highest terrain sample rising above the
+	 * direct ray. Flat/lower terrain is left to the free-space term for now.
+	 */
+	private static double terrainDiffractionLossDb(Level level, Vec3 tx, Vec3 rx, long frequencyHz) {
+		double dx = rx.x - tx.x;
+		double dz = rx.z - tx.z;
+		double horizontal = Math.sqrt(dx * dx + dz * dz);
+		if (horizontal < 8.0) {
+			return 0.0;
+		}
+		double wavelength = FresnelDiffraction.wavelengthMeters(frequencyHz);
+		int steps = Math.clamp((int)Math.ceil(horizontal / 4.0), 8, 96);
+		double maxV = 0.0;
+		for (int i = 1; i < steps; i++) {
+			double t = i / (double)steps;
+			double px = tx.x + dx * t;
+			double pz = tx.z + dz * t;
+			int groundY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+				(int)Math.floor(px), (int)Math.floor(pz));
+			double lineY = tx.y + (rx.y - tx.y) * t;
+			double obstruction = groundY - lineY;
+			if (obstruction <= 0.0) {
+				continue;
+			}
+			double d1 = horizontal * t;
+			double d2 = horizontal - d1;
+			maxV = Math.max(maxV, FresnelDiffraction.fresnelParameter(obstruction, d1, d2, wavelength));
+		}
+		return maxV > 0.0 ? FresnelDiffraction.knifeEdgeLossDb(maxV) : 0.0;
 	}
 
 	static Result receive(Level level, TransceiverBlockEntity receiver) {
@@ -71,7 +105,8 @@ final class ReceptionService {
 			double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
 			double txGainDbi = HalfWaveDipole.gainDbi(dx, dy, dz);
 			double rxGainDbi = HalfWaveDipole.gainDbi(-dx, -dy, -dz);
-			double fsplDb = 20.0 * Math.log10(distance) + 20.0 * Math.log10(tx.frequencyHz) - 147.55;
+			double fsplDb = FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
+				+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.frequencyHz);
 			double eirpDbm = RfMath.wattsToDbm(tx.powerWatts())
 				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz)
 				+ txGainDbi;

@@ -12,6 +12,7 @@ dependencies {
 	implementation project(':core')
 	implementation project(':rig')
 	implementation project(':antenna')
+	implementation project(':propagation')
 	// Team Reborn Energy pulls a 26.1 Fabric Transfer API transitively; pin the
 	// MC 26.2 compatible module explicitly so compilation and runtime agree.
 	implementation 'net.fabricmc.fabric-api:fabric-transfer-api-v1:8.0.14+11dbb7d79e'
@@ -38,4 +39,5 @@ tasks.named('jar') {
 	from(project(':core').sourceSets.main.output)
 	from(project(':rig').sourceSets.main.output)
 	from(project(':antenna').sourceSets.main.output)
+	from(project(':propagation').sourceSets.main.output)
 }
