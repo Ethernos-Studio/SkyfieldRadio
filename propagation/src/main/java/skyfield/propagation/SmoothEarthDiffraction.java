@@ -20,7 +20,13 @@ public final class SmoothEarthDiffraction {
 		if (!(distanceMeters > 0.0) || !(frequencyHz > 0.0)) {
 			return 0.0;
 		}
-		if (distanceMeters <= FresnelDiffraction.radioHorizonMeters(h1Meters, h2Meters, kFactor)) {
+		double horizon = FresnelDiffraction.radioHorizonMeters(h1Meters, h2Meters, kFactor);
+		// Blend the residue-series result over the horizon transition. The
+		// hard 0/full-loss gate jumped by tens of dB when a handheld moved up or
+		// down a few blocks. This is a first-order interpolation; the full
+		// ITU-R P.526 §3.2 modified-radius method can replace it later.
+		double fade = Math.clamp((distanceMeters / horizon - 0.75) / 0.35, 0.0, 1.0);
+		if (fade <= 0.0) {
 			return 0.0;
 		}
 		double dKm = distanceMeters / 1000.0;
@@ -37,7 +43,7 @@ public final class SmoothEarthDiffraction {
 			fx = -20.0 * Math.log10(x) - 5.6488 * Math.pow(x, 1.425);
 		}
 		double fieldDb = fx + heightGainDb(beta * y1) + heightGainDb(beta * y2);
-		return Math.max(0.0, -fieldDb);
+		return Math.max(0.0, -fieldDb) * fade;
 	}
 
 	static double heightGainDb(double b) {
