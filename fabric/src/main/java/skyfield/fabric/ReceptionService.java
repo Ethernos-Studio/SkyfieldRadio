@@ -232,7 +232,7 @@ final class ReceptionService {
 			double rxGainDbi = HalfWaveDipole.gainDbi(-dx, -dy, -dz);
 			double pathLossDb;
 			if (tx.frequencyHz >= Skywave.MIN_HF_HZ && tx.frequencyHz <= Skywave.MAX_HF_HZ) {
-				Skywave.Result sky = Skywave.evaluate(tx.frequencyHz, Math.sqrt(dx * dx + dz * dz), Skywave.Ionosphere.DAY);
+				Skywave.Result sky = Skywave.evaluate(tx.frequencyHz, Math.sqrt(dx * dx + dz * dz), Skywave.Profile.DAY);
 				if (!sky.supported()) {
 					continue;
 				}
@@ -278,7 +278,7 @@ final class ReceptionService {
 				double rxGainDbi = HalfWaveDipole.gainDbi(-dx, -dy, -dz);
 				double pathLossDb;
 				if (txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ) {
-					Skywave.Result sky = Skywave.evaluate(txFrequency, Math.sqrt(dx * dx + dz * dz), Skywave.Ionosphere.DAY);
+					Skywave.Result sky = Skywave.evaluate(txFrequency, Math.sqrt(dx * dx + dz * dz), Skywave.Profile.DAY);
 					if (!sky.supported()) {
 						continue;
 					}

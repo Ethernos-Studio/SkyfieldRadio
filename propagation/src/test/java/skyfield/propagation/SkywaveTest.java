@@ -37,4 +37,20 @@ class SkywaveTest {
 		assertFalse(Skywave.evaluate(145_500_000.0, 1_000_000.0, Skywave.Ionosphere.DAY).supported());
 		assertFalse(Skywave.evaluate(7_000_000.0, 30_000_000.0, Skywave.Ionosphere.DAY).supported());
 	}
+
+	@Test
+	void multiLayerProfileUsesLowerEAndF1LayersAboveF2Muf() {
+		Skywave.Result result = Skywave.evaluate(12_000_000.0, 1_000_000.0, Skywave.Profile.DAY);
+		assertTrue(result.supported());
+		assertTrue(result.mufHz() > 12_000_000.0);
+		assertTrue(result.hops() == 1);
+	}
+
+	@Test
+	void multiLayerDayAbsorptionIsHigherThanNight() {
+		Skywave.Result day = Skywave.evaluate(7_000_000.0, 1_000_000.0, Skywave.Profile.DAY);
+		Skywave.Result night = Skywave.evaluate(7_000_000.0, 1_000_000.0, Skywave.Profile.NIGHT);
+		assertTrue(day.supported() && night.supported());
+		assertTrue(day.lossDb() > night.lossDb());
+	}
 }
