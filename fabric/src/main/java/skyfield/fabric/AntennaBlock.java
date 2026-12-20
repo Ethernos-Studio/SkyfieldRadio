@@ -20,9 +20,9 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /** Minimal VHF whip antenna endpoint for a coax feedline link. */
 public final class AntennaBlock extends BaseEntityBlock {
 	private static final VoxelShape SHAPE = Shapes.or(
-		Block.box(5.0, 0.0, 5.0, 11.0, 2.0, 11.0),
-		Block.box(6.5, 2.0, 6.5, 9.5, 2.8, 9.5),
-		Block.box(7.7, 2.8, 7.7, 8.3, 7.792, 8.3)
+		Block.box(6.5, 0.0, 6.5, 9.5, 0.8, 9.5),
+		Block.box(7.5, 0.5, 7.5, 8.5, 1.3, 8.5),
+		Block.box(7.7, 1.3, 7.7, 8.3, 6.292, 8.3)
 	);
 
 	public AntennaBlock(Properties properties) {
