@@ -1,80 +1,27 @@
 {
-  "parent": "minecraft:block/block",
-  "textures": {
-    "particle": "skyfield:block/advanced_power_adapter_panel",
-    "front": "skyfield:block/advanced_power_adapter_front",
-    "side": "skyfield:block/advanced_power_adapter_side",
-    "panel": "skyfield:block/advanced_power_adapter_panel"
-  },
-  "elements": [
-    {
-      "name": "casing",
-      "from": [
-        0,
-        0,
-        0
-      ],
-      "to": [
-        16,
-        16,
-        16
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#front"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#panel"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#side"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#panel"
-        }
-      }
-    }
-  ]
+	"format_version": "26.3",
+	"credit": "Made with Blockbench",
+	"parent": "minecraft:block/block",
+	"textures": {
+		"front": "skyfield:block/advanced_power_adapter_front",
+		"side": "skyfield:block/advanced_power_adapter_side",
+		"particle": "skyfield:block/advanced_power_adapter_panel",
+		"panel": "skyfield:block/advanced_power_adapter_panel"
+	},
+	"elements": [
+		{
+			"name": "casing",
+			"from": [0, 0, 0],
+			"to": [16, 16, 16],
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#front"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#side"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#panel"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#side"},
+				"up": {"uv": [0, 0, 16, 16], "texture": "#side"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#panel"}
+			}
+		}
+	],
+	"display": {}
 }
