@@ -20,6 +20,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 import team.reborn.energy.api.EnergyStorage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 /**
  * Standard-energy boundary for Skyfield. External Team Reborn Energy cables
@@ -338,8 +339,14 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 		double keep = Math.max(0.2, 1.0 - 0.01 * lossBlocks);
 		long delivered = (long)Math.floor(wanted * keep);
 		if (delivered > 0L) {
-			long inserted = target.insert(delivered, null);
-			adapter.energyStorage.amount -= inserted;
+			long inserted;
+			try (Transaction transaction = Transaction.openOuter()) {
+				inserted = target.insert(delivered, transaction);
+				if (inserted > 0L) {
+					adapter.energyStorage.amount -= inserted;
+				}
+				transaction.commit();
+			}
 			return budget - inserted;
 		}
 		return budget;
