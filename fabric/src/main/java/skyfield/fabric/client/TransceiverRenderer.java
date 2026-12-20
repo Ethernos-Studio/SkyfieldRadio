@@ -99,7 +99,9 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 			default -> 0.0F;
 		};
 		pose.translate(0.5F, 0.0F, 0.5F);
-		pose.mulPose(Axis.YP.rotationDegrees(yRot));
+		// Blockstate y rotations use the opposite sign from JOML's right-handed
+		// Axis.YP rotation; matching the furnace/sign convention needs -yRot.
+		pose.mulPose(Axis.YP.rotationDegrees(-yRot));
 		pose.translate(-0.5F, 0.0F, -0.5F);
 		pose.translate((LCD_LEFT + LCD_RIGHT) / 2.0F, (LCD_TOP + LCD_BOTTOM) / 2.0F + font.lineHeight * scale, LCD_Z);
 		// The model front faces north (-Z). Rotate 180° so text faces north and

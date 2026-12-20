@@ -38,10 +38,10 @@ final class ReceptionService {
 	}
 
 	/**
-	 * Single-knife-edge loss from the highest terrain sample rising above the
-	 * direct ray. Flat/lower terrain is left to the free-space term for now.
+	 * Terrain diffraction over the k=4/3 Earth bulge plus a first-order
+	 * trans-horizon penalty. Flat terrain inside the horizon is unchanged.
 	 */
-	private static double terrainDiffractionLossDb(Level level, Vec3 tx, Vec3 rx, long frequencyHz) {
+	private static double terrainDiffractionLossDb(Level level, Vec3 tx, Vec3 rx, BlockPos txPos, BlockPos rxPos, long frequencyHz) {
 		double dx = rx.x - tx.x;
 		double dz = rx.z - tx.z;
 		double horizontal = Math.sqrt(dx * dx + dz * dz);
@@ -49,6 +49,9 @@ final class ReceptionService {
 			return 0.0;
 		}
 		double wavelength = FresnelDiffraction.wavelengthMeters(frequencyHz);
+		double h1 = antennaHeightAboveGround(level, txPos);
+		double h2 = antennaHeightAboveGround(level, rxPos);
+		double horizonLossDb = FresnelDiffraction.beyondHorizonLossDb(horizontal, h1, h2);
 		int steps = Math.clamp((int)Math.ceil(horizontal / 4.0), 8, 96);
 		double maxV = 0.0;
 		for (int i = 1; i < steps; i++) {
@@ -59,14 +62,26 @@ final class ReceptionService {
 				(int)Math.floor(px), (int)Math.floor(pz));
 			double lineY = tx.y + (rx.y - tx.y) * t;
 			double obstruction = groundY - lineY;
-			if (obstruction <= 0.0) {
-				continue;
-			}
 			double d1 = horizontal * t;
 			double d2 = horizontal - d1;
-			maxV = Math.max(maxV, FresnelDiffraction.fresnelParameter(obstruction, d1, d2, wavelength));
+			// Standard-refraction effective Earth radius (k = 4/3).
+			double bulge = d1 * d2 / (2.0 * FresnelDiffraction.EFFECTIVE_EARTH_RADIUS_METERS);
+			double effectiveObstruction = obstruction + bulge;
+			if (effectiveObstruction <= 0.0) {
+				continue;
+			}
+			maxV = Math.max(maxV, FresnelDiffraction.fresnelParameter(effectiveObstruction, d1, d2, wavelength));
 		}
-		return maxV > 0.0 ? FresnelDiffraction.knifeEdgeLossDb(maxV) : 0.0;
+		return (maxV > 0.0 ? FresnelDiffraction.knifeEdgeLossDb(maxV) : 0.0) + horizonLossDb;
+	}
+
+	private static double antennaHeightAboveGround(Level level, BlockPos antennaPos) {
+		int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, antennaPos.getX(), antennaPos.getZ());
+		for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.Plane.HORIZONTAL) {
+			ground = Math.min(ground, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+				antennaPos.getX() + direction.getStepX() * 2, antennaPos.getZ() + direction.getStepZ() * 2));
+		}
+		return Math.max(0.5, antennaPos.getY() + 0.5 - ground);
 	}
 
 	static Result receive(Level level, TransceiverBlockEntity receiver) {
@@ -106,7 +121,7 @@ final class ReceptionService {
 			double txGainDbi = HalfWaveDipole.gainDbi(dx, dy, dz);
 			double rxGainDbi = HalfWaveDipole.gainDbi(-dx, -dy, -dz);
 			double fsplDb = FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
-				+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.frequencyHz);
+				+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.antennaPos, receiver.antennaPos, tx.frequencyHz);
 			double eirpDbm = RfMath.wattsToDbm(tx.powerWatts())
 				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz)
 				+ txGainDbi;

@@ -33,4 +33,12 @@ class FresnelDiffractionTest {
 		assertEquals(8240.0, FresnelDiffraction.radioHorizonMeters(1.0, 1.0), 1.0e-6);
 		assertTrue(FresnelDiffraction.radioHorizonMeters(4.0, 4.0) > FresnelDiffraction.radioHorizonMeters(1.0, 1.0));
 	}
+
+	@Test
+	void beyondHorizonPenaltyStartsAtZeroAndCapsVeryFarAway() {
+		assertEquals(0.0, FresnelDiffraction.beyondHorizonLossDb(5_000.0, 1.0, 1.0), 0.0);
+		assertEquals(3.0, FresnelDiffraction.beyondHorizonLossDb(9_240.0, 1.0, 1.0), 1.0e-6);
+		assertEquals(FresnelDiffraction.BEYOND_HORIZON_CAP_DB,
+			FresnelDiffraction.beyondHorizonLossDb(1_000_000.0, 1.0, 1.0), 1.0e-6);
+	}
 }

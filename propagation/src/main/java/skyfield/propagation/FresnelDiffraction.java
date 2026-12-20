@@ -3,6 +3,9 @@ package skyfield.propagation;
 /** Free-space loss, Fresnel parameter and ITU-R P.526 single-knife-edge loss. */
 public final class FresnelDiffraction {
 	public static final double SPEED_OF_LIGHT = 299_792_458.0;
+	public static final double EFFECTIVE_EARTH_RADIUS_METERS = 6_371_000.0 * 4.0 / 3.0;
+	public static final double BEYOND_HORIZON_DB_PER_KM = 3.0;
+	public static final double BEYOND_HORIZON_CAP_DB = 140.0;
 
 	private FresnelDiffraction() {
 	}
@@ -42,5 +45,19 @@ public final class FresnelDiffraction {
 	/** Standard-refraction (k=4/3) radio horizon distance in metres. */
 	public static double radioHorizonMeters(double h1Meters, double h2Meters) {
 		return 4120.0 * (Math.sqrt(Math.max(0.0, h1Meters)) + Math.sqrt(Math.max(0.0, h2Meters)));
+	}
+
+	/**
+	 * First-order trans-horizon slice: beyond the k=4/3 radio horizon add a
+	 * steep, capped penalty. This is deliberately conservative until a full
+	 * ITU-R P.526 smooth-Earth diffraction solver replaces it.
+	 */
+	public static double beyondHorizonLossDb(double distanceMeters, double h1Meters, double h2Meters) {
+		double horizon = radioHorizonMeters(h1Meters, h2Meters);
+		if (distanceMeters <= horizon) {
+			return 0.0;
+		}
+		return Math.min(BEYOND_HORIZON_CAP_DB,
+			BEYOND_HORIZON_DB_PER_KM * (distanceMeters - horizon) / 1000.0);
 	}
 }
