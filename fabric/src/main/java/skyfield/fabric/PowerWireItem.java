@@ -69,7 +69,7 @@ public final class PowerWireItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 		if (!(serverLevel.getBlockEntity(clicked) instanceof TransceiverBlockEntity)) {
-			serverPlayer.sendOverlayMessage(Component.literal("第二端必须是 Ethernos 收发信机"));
+			serverPlayer.sendOverlayMessage(Component.literal("第二端必须是 Skyfield™ 收发信机"));
 			return InteractionResult.SUCCESS;
 		}
 		double distance = Math.sqrt(selected.distSqr(clicked));

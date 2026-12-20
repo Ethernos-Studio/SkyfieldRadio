@@ -18,7 +18,7 @@ final class PowerAdapterScreen extends Screen {
 	private int h;
 
 	PowerAdapterScreen(JsonObject data) {
-		super(Component.literal("Ethernos Power Adapter"));
+		super(Component.literal("Skyfield™ Standard Power Adapter"));
 		this.data = data;
 		this.lastJson = data.toString();
 	}
