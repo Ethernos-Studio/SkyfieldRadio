@@ -6,5 +6,11 @@
 	"item.skyfield.power_wire_10m": "10m Power Wire",
 	"item.skyfield.power_wire_20m": "20m Power Wire",
 	"item.skyfield.power_wire_50m": "50m Power Wire",
-	"item.skyfield.cable_tool": "Cable Tool"
+	"item.skyfield.cable_tool": "Cable Tool",
+	"block.skyfield.antenna": "Skyfield Whip Antenna",
+	"item.skyfield.coax_2m": "2m Coaxial Feedline",
+	"item.skyfield.coax_5m": "5m Coaxial Feedline",
+	"item.skyfield.coax_10m": "10m Coaxial Feedline",
+	"item.skyfield.coax_20m": "20m Coaxial Feedline",
+	"item.skyfield.coax_50m": "50m Coaxial Feedline"
 }

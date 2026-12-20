@@ -1,6 +1,7 @@
 package skyfield.fabric.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import java.util.Locale;
 import net.minecraft.client.Minecraft;
@@ -10,13 +11,17 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.core.Direction;
 import skyfield.fabric.TransceiverBlock;
 import skyfield.fabric.TransceiverBlockEntity;
+import skyfield.fabric.AntennaBlockEntity;
+import skyfield.fabric.SkyfieldMod;
 import skyfield.rig.Mode;
 
 /**
@@ -50,14 +55,25 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		state.mode = station.mode;
 		state.energy = station.energyStorage.amount;
 		state.facing = station.getBlockState().getValue(TransceiverBlock.FACING);
+		state.antennaPos = station.antennaPos;
+		state.stationPos = station.getBlockPos();
+		state.cameraPos = cameraPos;
 	}
 
 	@Override
 	public void submit(State state, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera) {
+		Minecraft minecraft = Minecraft.getInstance();
+		boolean holding = minecraft.player != null
+			&& (minecraft.player.getMainHandItem().getItem() == SkyfieldMod.CABLE_TOOL_ITEM
+			|| minecraft.player.getOffhandItem().getItem() == SkyfieldMod.CABLE_TOOL_ITEM);
+		if (holding && state.antennaPos != null && minecraft.level != null
+			&& minecraft.level.getBlockEntity(state.antennaPos) instanceof AntennaBlockEntity) {
+			this.drawCoaxLine(state, pose, nodes);
+		}
 		if (state.energy <= 0L) {
 			return;
 		}
-		Font font = Minecraft.getInstance().font;
+		Font font = minecraft.font;
 		String lineOne = String.format(Locale.ROOT, "%.3f", state.frequencyHz / 1_000_000.0);
 		String lineTwo = state.mode.name() + " " + Math.round(state.powerWatts) + "W";
 		float textWidth = Math.max(font.width(lineOne), font.width(lineTwo));
@@ -84,6 +100,34 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		pose.popPose();
 	}
 
+	private void drawCoaxLine(State state, PoseStack pose, SubmitNodeCollector nodes) {
+		Vec3 blockOrigin = Vec3.atLowerCornerOf(state.stationPos);
+		Vec3 cameraLocal = state.cameraPos.subtract(blockOrigin);
+		nodes.submitCustomGeometry(pose, RenderTypes.debugQuads(), (matrix, vertices) -> {
+			Vec3 start = new Vec3(0.5, 0.5, 0.5);
+			Vec3 end = Vec3.atCenterOf(state.antennaPos).subtract(blockOrigin);
+			Vec3 delta = end.subtract(start);
+			double length = delta.length();
+			if (length < 0.05) {
+				return;
+			}
+			Vec3 mid = start.add(end).scale(0.5);
+			Vec3 side = delta.cross(cameraLocal.subtract(mid));
+			if (side.lengthSqr() < 1.0E-6) {
+				side = new Vec3(0.0, 1.0, 0.0);
+			}
+			side = side.normalize().scale(Math.max(0.012, length * 0.0008));
+			vertex(vertices, matrix, start.add(side));
+			vertex(vertices, matrix, start.subtract(side));
+			vertex(vertices, matrix, end.subtract(side));
+			vertex(vertices, matrix, end.add(side));
+		});
+	}
+
+	private static void vertex(VertexConsumer vertices, PoseStack.Pose matrix, Vec3 point) {
+		vertices.addVertex(matrix, (float)point.x, (float)point.y, (float)point.z).setColor(0xFFFFFFFF);
+	}
+
 	private void submitLine(SubmitNodeCollector nodes, PoseStack pose, Font font, String text, int y, int color) {
 		FormattedCharSequence sequence = Component.literal(text).getVisualOrderText();
 		pose.pushPose();
@@ -98,5 +142,8 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		Mode mode = Mode.FM;
 		long energy;
 		Direction facing = Direction.NORTH;
+		BlockPos antennaPos;
+		BlockPos stationPos = BlockPos.ZERO;
+		Vec3 cameraPos = Vec3.ZERO;
 	}
 }

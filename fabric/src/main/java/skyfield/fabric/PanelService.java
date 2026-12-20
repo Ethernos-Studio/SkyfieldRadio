@@ -42,15 +42,19 @@ final class PanelService {
 		json.addProperty("energy", station.energyStorage.amount);
 		json.addProperty("capacity", station.energyStorage.capacity);
 
+		boolean antennaConnected = station.antennaPos != null
+			&& player.level().hasChunkAt(station.antennaPos)
+			&& player.level().getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity;
+		double swr = antennaConnected ? AntennaBlockEntity.DEFAULT_SWR : 1.0;
 		TxEvaluation evaluation = TxRules.evaluate(new TxRequest(
 			definition,
 			station.frequencyHz,
 			station.mode,
 			station.powerWatts(),
+			antennaConnected,
+			swr,
 			false,
-			1.0,
-			false,
-			1000.0,
+			(double)station.energyStorage.amount,
 			0.5
 		));
 		json.addProperty("allowed", evaluation.allowed());

@@ -6,5 +6,11 @@
 	"item.skyfield.power_wire_10m": "10米电源线",
 	"item.skyfield.power_wire_20m": "20米电源线",
 	"item.skyfield.power_wire_50m": "50米电源线",
-	"item.skyfield.cable_tool": "线缆工具"
+	"item.skyfield.cable_tool": "线缆工具",
+	"block.skyfield.antenna": "Skyfield 鞭状天线",
+	"item.skyfield.coax_2m": "2米同轴馈线",
+	"item.skyfield.coax_5m": "5米同轴馈线",
+	"item.skyfield.coax_10m": "10米同轴馈线",
+	"item.skyfield.coax_20m": "20米同轴馈线",
+	"item.skyfield.coax_50m": "50米同轴馈线"
 }

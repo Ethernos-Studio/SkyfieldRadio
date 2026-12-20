@@ -5,12 +5,16 @@ import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import skyfield.rig.Mode;
 import skyfield.rig.RadioDefinition;
+import net.minecraft.world.phys.Vec3;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 /**
@@ -26,6 +30,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public long frequencyHz = 145_500_000L;
 	public int powerIndex = 0;
 	public Mode mode = Mode.FM;
+	public BlockPos antennaPos;
+	public int coaxMeters;
 
 	public final SimpleEnergyStorage energyStorage = new SimpleEnergyStorage(CAPACITY, MAX_INSERT, MAX_EXTRACT) {
 		@Override
@@ -55,12 +61,62 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		}
 	}
 
+	public boolean hasAntenna() {
+		return this.antennaPos != null;
+	}
+
+	boolean connectAntenna(BlockPos target, int meters) {
+		if (this.antennaPos != null) {
+			return false;
+		}
+		this.antennaPos = target.immutable();
+		this.coaxMeters = meters;
+		if (this.level != null) {
+			CoaxLinkIndex.track(this.level, this.worldPosition);
+		}
+		this.sync();
+		return true;
+	}
+
+	boolean removeAntenna(Level level, Vec3 dropPoint) {
+		if (this.antennaPos == null) {
+			return false;
+		}
+		ItemEntity drop = new ItemEntity(level, dropPoint.x, dropPoint.y, dropPoint.z, new ItemStack(SkyfieldMod.coaxWire(this.coaxMeters)));
+		drop.setDefaultPickUpDelay();
+		level.addFreshEntity(drop);
+		this.antennaPos = null;
+		this.coaxMeters = 0;
+		this.sync();
+		return true;
+	}
+
+	static void tick(Level level, BlockPos pos, BlockState state, TransceiverBlockEntity station) {
+		if (level.isClientSide()) {
+			return;
+		}
+		CoaxLinkIndex.track(level, pos);
+		if (station.antennaPos != null && level.hasChunkAt(station.antennaPos)
+			&& !(level.getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity)) {
+			Vec3 drop = Vec3.atCenterOf(pos);
+			ItemEntity entity = new ItemEntity(level, drop.x, drop.y + 0.35, drop.z, new ItemStack(SkyfieldMod.coaxWire(station.coaxMeters)));
+			entity.setDefaultPickUpDelay();
+			level.addFreshEntity(entity);
+			station.antennaPos = null;
+			station.coaxMeters = 0;
+			station.sync();
+		}
+	}
+
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		this.energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
 		this.frequencyHz = Math.clamp(input.getLongOr("frequency_hz", this.frequencyHz), 144_000_000L, 148_000_000L);
 		this.powerIndex = Math.clamp(input.getIntOr("power_index", this.powerIndex), 0, SkyfieldRadios.POWERS.length - 1);
+		long packedAntenna = input.getLongOr("antenna_pos", 0L);
+		this.antennaPos = packedAntenna == 0L ? null : BlockPos.of(packedAntenna);
+		this.coaxMeters = normalizeCoaxMeters(input.getIntOr("coax_meters", 2));
 		try {
 			this.mode = Mode.valueOf(input.getStringOr("mode", this.mode.name()));
 		} catch (IllegalArgumentException ex) {
@@ -75,6 +131,15 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		output.putLong("frequency_hz", this.frequencyHz);
 		output.putInt("power_index", this.powerIndex);
 		output.putString("mode", this.mode.name());
+		output.putLong("antenna_pos", this.antennaPos == null ? 0L : this.antennaPos.asLong());
+		output.putInt("coax_meters", this.coaxMeters);
+	}
+
+	private static int normalizeCoaxMeters(int meters) {
+		return switch (meters) {
+			case 2, 5, 10, 20, 50 -> meters;
+			default -> 2;
+		};
 	}
 
 	public RadioDefinition definition() {

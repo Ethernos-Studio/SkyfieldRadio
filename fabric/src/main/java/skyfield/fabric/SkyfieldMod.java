@@ -63,10 +63,34 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Item POWER_WIRE_10M = registerPowerWire(10);
 	public static final Item POWER_WIRE_20M = registerPowerWire(20);
 	public static final Item POWER_WIRE_50M = registerPowerWire(50);
+	public static final Item COAX_2M = registerCoaxWire(2);
+	public static final Item COAX_5M = registerCoaxWire(5);
+	public static final Item COAX_10M = registerCoaxWire(10);
+	public static final Item COAX_20M = registerCoaxWire(20);
+	public static final Item COAX_50M = registerCoaxWire(50);
 	public static final Item CABLE_TOOL_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
 		Identifier.fromNamespaceAndPath(MOD_ID, "cable_tool"),
 		new CableToolItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath(MOD_ID, "cable_tool"))).stacksTo(1))
+	);
+	public static final Identifier ANTENNA_ID = Identifier.fromNamespaceAndPath(MOD_ID, "antenna");
+	public static final AntennaBlock ANTENNA = Registry.register(
+		BuiltInRegistries.BLOCK,
+		ANTENNA_ID,
+		new AntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, ANTENNA_ID)))
+	);
+	public static final BlockEntityType<AntennaBlockEntity> ANTENNA_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		ANTENNA_ID,
+		new BlockEntityType<>(AntennaBlockEntity::new, Set.of(ANTENNA))
+	);
+	public static final Item ANTENNA_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		ANTENNA_ID,
+		new BlockItem(
+			ANTENNA,
+			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, ANTENNA_ID)).stacksTo(64).useBlockDescriptionPrefix()
+		)
 	);
 
 	@Override
@@ -101,6 +125,25 @@ public final class SkyfieldMod implements ModInitializer {
 			case 20 -> POWER_WIRE_20M;
 			case 50 -> POWER_WIRE_50M;
 			default -> POWER_WIRE_2M;
+		};
+	}
+
+	private static Item registerCoaxWire(int meters) {
+		Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, "coax_" + meters + "m");
+		return Registry.register(
+			BuiltInRegistries.ITEM,
+			id,
+			new CoaxWireItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16), meters)
+		);
+	}
+
+	public static Item coaxWire(int meters) {
+		return switch (meters) {
+			case 5 -> COAX_5M;
+			case 10 -> COAX_10M;
+			case 20 -> COAX_20M;
+			case 50 -> COAX_50M;
+			default -> COAX_2M;
 		};
 	}
 }

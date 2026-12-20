@@ -61,7 +61,7 @@ public final class TransceiverBlock extends BaseEntityBlock {
 
 	@Override
 	public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		return null;
+		return level.isClientSide() ? null : createTickerHelper(type, SkyfieldMod.TRANSCEIVER_ENTITY, TransceiverBlockEntity::tick);
 	}
 
 	@Override
@@ -83,6 +83,9 @@ public final class TransceiverBlock extends BaseEntityBlock {
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit) {
 		if (stack.getItem() instanceof CableToolItem tool) {
 			return tool.tryCut(player, level);
+		}
+		if (stack.getItem() instanceof CoaxWireItem) {
+			return CoaxWireItem.useOnBlock(player, level, pos, stack);
 		}
 		if (stack.getItem() instanceof PowerWireItem) {
 			return PowerWireItem.useOnBlock(player, level, pos, stack);

@@ -1,0 +1,37 @@
+'{
+	"parent": "minecraft:block/block",
+	"textures": {
+		"particle": "skyfield:block/transceiver_panel",
+		"panel": "skyfield:block/transceiver_panel",
+		"brass": "skyfield:block/transceiver_brass"
+	},
+	"elements": [
+		{
+			"name": "antenna-base",
+			"from": [5, 0, 5],
+			"to": [11, 3, 11],
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#panel"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#panel"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#panel"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#panel"},
+				"up": {"uv": [0, 0, 16, 16], "texture": "#panel"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#panel"}
+			}
+		},
+		{
+			"name": "antenna-mast",
+			"from": [7.5, 3, 7.5],
+			"to": [8.5, 15, 8.5],
+			"faces": {
+				"north": {"uv": [0, 0, 16, 16], "texture": "#brass"},
+				"east": {"uv": [0, 0, 16, 16], "texture": "#brass"},
+				"south": {"uv": [0, 0, 16, 16], "texture": "#brass"},
+				"west": {"uv": [0, 0, 16, 16], "texture": "#brass"},
+				"up": {"uv": [0, 0, 16, 16], "texture": "#brass"},
+				"down": {"uv": [0, 0, 16, 16], "texture": "#brass"}
+			}
+		}
+	]
+}
+'
