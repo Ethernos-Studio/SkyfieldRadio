@@ -5,7 +5,9 @@ import java.util.Arrays;
 import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 import skyfield.core.receiver.FmReceiver;
+import skyfield.antenna.HalfWaveDipole;
 import skyfield.core.rf.Coax;
 import skyfield.core.rf.RfMath;
 import skyfield.core.rf.SMeter;
@@ -61,12 +63,19 @@ final class ReceptionService {
 			if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) {
 				continue;
 			}
-			double distance = Math.max(1.0, Math.sqrt(receiver.getBlockPos().distSqr(tx.getBlockPos())));
+			Vec3 txAntenna = Vec3.atCenterOf(tx.antennaPos);
+			Vec3 rxAntenna = Vec3.atCenterOf(receiver.antennaPos);
+			double dx = rxAntenna.x - txAntenna.x;
+			double dy = rxAntenna.y - txAntenna.y;
+			double dz = rxAntenna.z - txAntenna.z;
+			double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
+			double txGainDbi = HalfWaveDipole.gainDbi(dx, dy, dz);
+			double rxGainDbi = HalfWaveDipole.gainDbi(-dx, -dy, -dz);
 			double fsplDb = 20.0 * Math.log10(distance) + 20.0 * Math.log10(tx.frequencyHz) - 147.55;
 			double eirpDbm = RfMath.wattsToDbm(tx.powerWatts())
 				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz)
-				+ AntennaBlockEntity.DEFAULT_GAIN_DBI;
-			double receivedDbm = eirpDbm - fsplDb + AntennaBlockEntity.DEFAULT_GAIN_DBI - receiverCoaxLossDb;
+				+ txGainDbi;
+			double receivedDbm = eirpDbm - fsplDb + rxGainDbi - receiverCoaxLossDb;
 			double[] audio = tx.transmitAudio(samples);
 			if (audio == null) {
 				// PTT without microphone/WAV data is an unmodulated carrier, not a hidden beep.
