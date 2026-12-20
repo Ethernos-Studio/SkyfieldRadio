@@ -11,6 +11,7 @@ import skyfield.core.receiver.FmReceiver;
 import skyfield.antenna.HalfWaveDipole;
 import skyfield.propagation.FresnelDiffraction;
 import skyfield.propagation.Deygout;
+import skyfield.propagation.SmoothEarthDiffraction;
 import skyfield.core.rf.Coax;
 import skyfield.core.rf.RfMath;
 import skyfield.core.rf.SMeter;
@@ -49,10 +50,9 @@ final class ReceptionService {
 		if (horizontal < 8.0) {
 			return 0.0;
 		}
-		double wavelength = FresnelDiffraction.wavelengthMeters(frequencyHz);
 		double h1 = antennaHeightAboveGround(level, txPos);
 		double h2 = antennaHeightAboveGround(level, rxPos);
-		double horizonLossDb = FresnelDiffraction.beyondHorizonLossDb(horizontal, h1, h2);
+		double smoothEarthLossDb = SmoothEarthDiffraction.lossDb(horizontal, frequencyHz, h1, h2);
 		int steps = Math.clamp((int)Math.ceil(horizontal / 4.0), 8, 96);
 		List<Deygout.ProfilePoint> profile = new ArrayList<>(steps + 1);
 		for (int i = 0; i <= steps; i++) {
@@ -75,7 +75,10 @@ final class ReceptionService {
 			double bulge = d1 * d2 / (2.0 * FresnelDiffraction.EFFECTIVE_EARTH_RADIUS_METERS);
 			profile.add(new Deygout.ProfilePoint(d1, groundY + bulge));
 		}
-		return Deygout.lossDb(profile, frequencyHz) + horizonLossDb;
+		// Terrain edges and smooth-Earth diffraction are alternative loss
+		// mechanisms for the same path; take the dominant one instead of
+		// double-counting both.
+		return Math.max(Deygout.lossDb(profile, frequencyHz), smoothEarthLossDb);
 	}
 
 	private static double antennaHeightAboveGround(Level level, BlockPos antennaPos) {
