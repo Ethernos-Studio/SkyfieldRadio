@@ -10,8 +10,6 @@ pluginManagement {
 }
 
 rootProject.name = 'skyfield-radio'
-include 'core'
 include 'fabric'
 include 'rig'
-include 'antenna'
-include 'propagation'
+includeBuild '../groundwave'

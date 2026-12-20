@@ -15,7 +15,7 @@ import skyfield.fabric.BatteryChargerBlock;
 import skyfield.fabric.BatteryChargerBlockEntity;
 import skyfield.fabric.TransceiverBlock;
 import skyfield.fabric.TransceiverBlockEntity;
-import skyfield.core.rf.Coax;
+import dev.groundwave.core.rf.Coax;
 import snownee.jade.api.BlockAccessor;
 import snownee.jade.api.IBlockComponentProvider;
 import snownee.jade.api.IServerDataProvider;

@@ -10,6 +10,10 @@
 
 许可：Apache-2.0（见 `LICENSE`）。设计参考 VARadio（同样 Apache-2.0）和 hamradio 3.0.7（Apache-2.0）。
 
+## Groundwave 共用仿真库
+
+纯 Java 的信号、射频、天线与传播物理已抽取到同级独立工程 `../groundwave`（`dev.groundwave:groundwave:0.1.0-SNAPSHOT`）。Skyfield 通过 Gradle 复合构建引用它，Minecraft 方块、能源、UI 与电台定义仍留在本仓库。两仓库需保持同级目录结构。`core/`、`antenna/`、`propagation/` 不再在本仓库内维护。
+
 ## 当前状态
 
 第一阶段骨架：

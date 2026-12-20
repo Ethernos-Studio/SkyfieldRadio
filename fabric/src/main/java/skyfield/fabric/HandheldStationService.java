@@ -23,7 +23,7 @@ import skyfield.rig.RadioDefinition;
 import skyfield.rig.TxEvaluation;
 import skyfield.rig.TxRequest;
 import skyfield.rig.TxRules;
-import skyfield.core.rf.RfMath;
+import dev.groundwave.core.rf.RfMath;
 import team.reborn.energy.api.base.SimpleEnergyItem;
 
 /** Item-backed F-145Mo station state, UI payload, microphone runtime and per-tick battery drain. */

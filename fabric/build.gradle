@@ -9,10 +9,9 @@ base {
 dependencies {
 	minecraft 'com.mojang:minecraft:26.2'
 	implementation 'net.fabricmc:fabric-loader:0.20.1'
-	implementation project(':core')
 	implementation project(':rig')
-	implementation project(':antenna')
-	implementation project(':propagation')
+	implementation 'dev.groundwave:groundwave:0.1.0-SNAPSHOT'
+	include 'dev.groundwave:groundwave:0.1.0-SNAPSHOT'
 	// Team Reborn Energy pulls a 26.1 Fabric Transfer API transitively; pin the
 	// MC 26.2 compatible module explicitly so compilation and runtime agree.
 	implementation 'net.fabricmc.fabric-api:fabric-transfer-api-v1:8.0.14+11dbb7d79e'
@@ -36,8 +35,5 @@ processResources {
 }
 
 tasks.named('jar') {
-	from(project(':core').sourceSets.main.output)
 	from(project(':rig').sourceSets.main.output)
-	from(project(':antenna').sourceSets.main.output)
-	from(project(':propagation').sourceSets.main.output)
 }
