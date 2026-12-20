@@ -10,8 +10,8 @@ dependencies {
 	minecraft 'com.mojang:minecraft:26.2'
 	implementation 'net.fabricmc:fabric-loader:0.20.1'
 	implementation project(':rig')
-	implementation 'dev.groundwave:groundwave:0.1.0-SNAPSHOT'
-	include 'dev.groundwave:groundwave:0.1.0-SNAPSHOT'
+	implementation 'dev.groundwave:groundwave:0.1.0'
+	include 'dev.groundwave:groundwave:0.1.0'
 	// Team Reborn Energy pulls a 26.1 Fabric Transfer API transitively; pin the
 	// MC 26.2 compatible module explicitly so compilation and runtime agree.
 	implementation 'net.fabricmc.fabric-api:fabric-transfer-api-v1:8.0.14+11dbb7d79e'
