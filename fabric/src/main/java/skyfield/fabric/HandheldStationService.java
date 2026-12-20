@@ -32,6 +32,8 @@ final class HandheldStationService {
 	private static final Gson GSON = new Gson();
 	private static final int MIC_BUFFER_SAMPLES = 4_800;
 	private static final Map<UUID, MicBuffer> MICROPHONES = new HashMap<>();
+	private static final Map<UUID, Double> PENDING_RX_E = new HashMap<>();
+	private static final long RX_FLUSH_E = 20L;
 
 	private HandheldStationService() {
 	}
@@ -209,21 +211,38 @@ final class HandheldStationService {
 			}
 			ItemStack offhand = player.getOffhandItem();
 			ItemStack active = isHandheld(stack) ? stack : isHandheld(offhand) ? offhand : ItemStack.EMPTY;
-			if (active.isEmpty() || !hasBattery(active)) {
-				continue;
-			}
 			boolean listening = monitoring(active) || AudioStreamService.isHandheldSession(player.getUUID());
-			if (!listening) {
+			if (active.isEmpty() || !hasBattery(active) || !listening) {
+				settlePendingRx(player, active);
 				continue;
 			}
 			double rxWatts = SkyfieldRadios.VHF_HANDHELD_MO.receivePowerWatts();
-			long now = server.getTickCount();
-			long draw = (long)Math.floor((now + 1L) * rxWatts) - (long)Math.floor(now * rxWatts);
-			if (draw > 0L) {
+			double pending = PENDING_RX_E.getOrDefault(player.getUUID(), 0.0) + rxWatts;
+			if (pending >= RX_FLUSH_E) {
+				long draw = (long)Math.floor(pending);
+				pending -= draw;
 				long newEnergy = Math.max(0L, batteryEnergy(active) - draw);
 				edit(active, tag -> tag.putLong("battery_energy", newEnergy));
 			}
+			if (pending <= 1.0E-9) {
+				PENDING_RX_E.remove(player.getUUID());
+			} else {
+				PENDING_RX_E.put(player.getUUID(), pending);
+			}
 		}
+	}
+
+	private static void settlePendingRx(ServerPlayer player, ItemStack active) {
+		Double pending = PENDING_RX_E.remove(player.getUUID());
+		if (pending == null || !isHandheld(active) || !hasBattery(active)) {
+			return;
+		}
+		long draw = (long)Math.floor(pending);
+		if (draw <= 0L) {
+			return;
+		}
+		long newEnergy = Math.max(0L, batteryEnergy(active) - draw);
+		edit(active, tag -> tag.putLong("battery_energy", newEnergy));
 	}
 
 	static void handleAction(ServerPlayer player, String op) {
