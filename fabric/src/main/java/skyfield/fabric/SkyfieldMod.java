@@ -102,7 +102,7 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final AudioConsoleBlock AUDIO_CONSOLE = Registry.register(
 		BuiltInRegistries.BLOCK,
 		AUDIO_CONSOLE_ID,
-		new AudioConsoleBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).setId(ResourceKey.create(Registries.BLOCK, AUDIO_CONSOLE_ID)))
+		new AudioConsoleBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, AUDIO_CONSOLE_ID)))
 	);
 	public static final BlockEntityType<AudioConsoleBlockEntity> AUDIO_CONSOLE_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
