@@ -1,0 +1,84 @@
+package skyfield.fabric;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.Level;
+import skyfield.core.receiver.FmReceiver;
+import skyfield.core.rf.Coax;
+import skyfield.core.rf.RfMath;
+import skyfield.core.rf.SMeter;
+import skyfield.core.signal.Awgn;
+import skyfield.core.signal.Complex;
+import skyfield.core.signal.FmBaseband;
+
+/**
+ * First real receive measurement for the VARadio-style vertical slice.
+ * Every transmitting transceiver in the same loaded dimension is turned into
+ * an FM test tone at its own carrier offset, mixed in complex baseband, then
+ * passed through the real FmReceiver (IF filter, discriminator, SNR, squelch).
+ * The microphone/audio sink comes later; this slice proves frequency-selective
+ * reception and gives the UI a real S-meter reading.
+ */
+final class ReceptionService {
+	private static final double SAMPLE_RATE = 48_000.0;
+	private static final int SAMPLES = 4_800;
+	private static final double DEVIATION_HZ = 5_000.0;
+	private static final double IF_BANDWIDTH_HZ = 15_000.0;
+	private static final double NOISE_FLOOR_DBM = -70.0;
+	private static final double PA_EFFICIENCY = 0.5;
+
+	private ReceptionService() {
+	}
+
+	static Result receive(Level level, TransceiverBlockEntity receiver) {
+		List<Transmitter> transmitters = new ArrayList<>();
+		for (BlockPos pos : CoaxLinkIndex.radios(level)) {
+			if (pos.equals(receiver.getBlockPos())) {
+				continue;
+			}
+			if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity tx) || !tx.transmitting
+				|| tx.antennaPos == null || !(level.getBlockEntity(tx.antennaPos) instanceof AntennaBlockEntity)) {
+				continue;
+			}
+			long required = (long)Math.ceil(tx.powerWatts() / PA_EFFICIENCY);
+			if (tx.energyStorage.amount < required) {
+				continue;
+			}
+			long offsetHz = tx.frequencyHz - receiver.frequencyHz;
+			if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) {
+				continue;
+			}
+			double distance = Math.max(1.0, Math.sqrt(receiver.getBlockPos().distSqr(tx.getBlockPos())));
+			double fsplDb = 20.0 * Math.log10(distance) + 20.0 * Math.log10(tx.frequencyHz) - 147.55;
+			double eirpDbm = RfMath.wattsToDbm(tx.powerWatts())
+				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz);
+			transmitters.add(new Transmitter(offsetHz, eirpDbm - fsplDb));
+		}
+		if (transmitters.isEmpty()) {
+			return null;
+		}
+
+		double[] audio = FmBaseband.audioTone(SAMPLES, SAMPLE_RATE, 1_000.0);
+		Complex[] baseband = new Complex[SAMPLES];
+		Arrays.fill(baseband, Complex.ZERO);
+		for (Transmitter transmitter : transmitters) {
+			Complex[] signal = FmBaseband.modulate(audio, SAMPLE_RATE, DEVIATION_HZ, transmitter.offsetHz());
+			double amplitude = Math.pow(10.0, transmitter.receivedDbm() / 20.0);
+			for (int i = 0; i < SAMPLES; i++) {
+				baseband[i] = baseband[i].add(signal[i].scale(amplitude));
+			}
+		}
+		Awgn.add(baseband, Math.pow(10.0, NOISE_FLOOR_DBM / 10.0), 0x5EEDL + receiver.getBlockPos().asLong() + receiver.frequencyHz);
+		FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ, IF_BANDWIDTH_HZ, 8.0, 2.0, 1024).receive(baseband, NOISE_FLOOR_DBM);
+		SMeter meter = SMeter.of(result.signalPowerDbm(), true);
+		return new Result(true, result.signalPowerDbm(), result.snrDb(), meter.sUnits(), meter.display(), result.squelched());
+	}
+
+	record Result(boolean hasSignal, double signalDbm, double snrDb, double sUnits, String sMeterText, boolean squelched) {
+	}
+
+	private record Transmitter(long offsetHz, double receivedDbm) {
+	}
+}

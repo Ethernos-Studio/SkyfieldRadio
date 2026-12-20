@@ -65,6 +65,16 @@ final class PanelService {
 		json.addProperty("antennaConnected", antennaConnected);
 		json.addProperty("feedlineLossDb", feedlineLossDb);
 		json.addProperty("effectivePowerWatts", station.powerWatts() * Math.pow(10.0, -feedlineLossDb / 10.0));
+		json.addProperty("transmitting", station.transmitting);
+		ReceptionService.Result reception = ReceptionService.receive(player.level(), station);
+		json.addProperty("hasSignal", reception != null);
+		if (reception != null) {
+			json.addProperty("signalDbm", reception.signalDbm());
+			json.addProperty("snrDb", reception.snrDb());
+			json.addProperty("sUnits", reception.sUnits());
+			json.addProperty("sMeterText", reception.sMeterText());
+			json.addProperty("squelched", reception.squelched());
+		}
 		ServerPlayNetworking.send(player, new SkyfieldPackets.OpenPanel(GSON.toJson(json)));
 	}
 
@@ -96,6 +106,7 @@ final class PanelService {
 			case "vfo_up" -> station.tune(SkyfieldRadios.TUNE_STEP_HZ);
 			case "mode" -> station.cycleMode();
 			case "power" -> station.cyclePower();
+			case "ptt" -> station.toggleTransmitting();
 			case "refresh" -> {
 			}
 			default -> {

@@ -44,8 +44,8 @@ final class TransceiverScreen extends Screen {
 		);
 		int y = this.top + this.h - 28;
 		int gap = 4;
-		int closeWidth = 58;
-		int controlWidth = Math.max(36, (this.w - 20 - gap * 4 - closeWidth) / 4);
+		int closeWidth = 54;
+		int controlWidth = Math.max(30, (this.w - 20 - gap * 5 - closeWidth) / 5);
 		int x = this.left + 10;
 		this.button("VFO −", x, y, controlWidth, 18, "vfo_down");
 		x += controlWidth + gap;
@@ -54,6 +54,8 @@ final class TransceiverScreen extends Screen {
 		this.button("模式", x, y, controlWidth, 18, "mode");
 		x += controlWidth + gap;
 		this.button("功率", x, y, controlWidth, 18, "power");
+		x += controlWidth + gap;
+		this.button(this.bool("transmitting") ? "停止" : "发射", x, y, controlWidth, 18, "ptt");
 		this.addRenderableWidget(
 			Button.builder(Component.literal("关闭"), b -> this.onClose())
 				.bounds(this.left + this.w - 10 - closeWidth, y, closeWidth, 18)
@@ -92,6 +94,10 @@ final class TransceiverScreen extends Screen {
 		return this.data.has(key) ? this.data.get(key).getAsDouble() : 0.0;
 	}
 
+	private boolean bool(String key) {
+		return this.data.has(key) && this.data.get(key).getAsBoolean();
+	}
+
 	@Override
 	public boolean isPauseScreen() {
 		return false;
@@ -128,6 +134,15 @@ final class TransceiverScreen extends Screen {
 			this.text(g, String.format(java.util.Locale.ROOT, "馈线损耗 %.2f dB · 天线端 %.2f W",
 				this.num("feedlineLossDb"), this.num("effectivePowerWatts")), 12, 86, 0xFF9FB3C8);
 		}
+		String signal;
+		if (this.data.has("hasSignal") && this.data.get("hasSignal").getAsBoolean()) {
+			signal = String.format(java.util.Locale.ROOT, "信号 %.1f dBm · %s · SNR %.1f dB · %s",
+				this.num("signalDbm"), this.str("sMeterText"), this.num("snrDb"),
+				this.bool("squelched") ? "静噪关闭" : "静噪开启");
+		} else {
+			signal = "接收：无信号";
+		}
+		this.text(g, signal, 12, 99, 0xFF9FB3C8);
 		super.extractRenderState(g, mouseX, mouseY, delta);
 	}
 

@@ -30,6 +30,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public long frequencyHz = 145_500_000L;
 	public int powerIndex = 0;
 	public Mode mode = Mode.FM;
+	public boolean transmitting;
 	public BlockPos antennaPos;
 	public int coaxMeters;
 
@@ -122,6 +123,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		} catch (IllegalArgumentException ex) {
 			this.mode = Mode.FM;
 		}
+		this.transmitting = input.getBooleanOr("transmitting", false);
 	}
 
 	@Override
@@ -133,6 +135,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		output.putString("mode", this.mode.name());
 		output.putLong("antenna_pos", this.antennaPos == null ? 0L : this.antennaPos.asLong());
 		output.putInt("coax_meters", this.coaxMeters);
+		output.putBoolean("transmitting", this.transmitting);
 	}
 
 	private static int normalizeCoaxMeters(int meters) {
@@ -162,6 +165,11 @@ public final class TransceiverBlockEntity extends BlockEntity {
 
 	public void cycleMode() {
 		this.mode = this.mode == Mode.FM ? Mode.NFM : Mode.FM;
+		this.sync();
+	}
+
+	public void toggleTransmitting() {
+		this.transmitting = !this.transmitting;
 		this.sync();
 	}
 }
