@@ -232,6 +232,13 @@ public final class TransceiverBlockEntity extends BlockEntity {
 				station.setChanged();
 			}
 		}
+		if (level.getGameTime() % 20L == 0L && (station.transmitting || station.microphoneEnabled)) {
+			SkyfieldMod.LOGGER.info("Skyfield tx [{}] tick={} transmitting={} mic={} queued={} accepted={} underrun={} overflow={} energy={}",
+				pos, level.getGameTime(), station.transmitting, station.microphoneEnabled,
+				station.micFramer.queuedSamples(), station.micFramer.acceptedSamples(),
+				station.micFramer.underrunSamples(), station.micFramer.overflowSamples(),
+				station.energyStorage.amount);
+		}
 		if (level instanceof ServerLevel serverLevel) {
 			AudioStreamService.tickStation(serverLevel, pos, station);
 		}

@@ -67,6 +67,13 @@ final class AudioStreamService {
 			}
 		}
 		ReceptionService.Result result = ReceptionService.receive(level, station, FRAME_SAMPLES);
+		if (result != null && level.getGameTime() % 20L == 0L) {
+			double sum = 0.0;
+			for (double sample : result.audio()) sum += sample * sample;
+			SkyfieldMod.LOGGER.info("Skyfield rx [{}] tick={} listeners={} squelched={} signalDbm={} snr={} audioRms={}",
+				pos, level.getGameTime(), listeners.size(), result.squelched(), result.signalDbm(),
+				result.snrDb(), Math.sqrt(sum / Math.max(1, result.audio().length)));
+		}
 		if (result == null || result.squelched()) {
 			return;
 		}

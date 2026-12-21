@@ -24,21 +24,26 @@ final class RadioMic {
 	private static volatile boolean running;
 	private static volatile TargetDataLine microphone;
 	private static Thread reader;
+	private static long framesCaptured;
+	private static long framesSent;
 
 	private RadioMic() {
 	}
 
 	static synchronized void update(long pos, boolean active) {
 		if (active) {
-			if (ACTIVE.add(pos) && !running) {
-				startLocked();
+			if (ACTIVE.add(pos)) {
+				SkyfieldMod.LOGGER.info("RadioMic: add target pos={} active={} running={}", pos, ACTIVE, running);
+				if (!running) startLocked();
 			}
 		} else if (ACTIVE.remove(pos) && ACTIVE.isEmpty()) {
+			SkyfieldMod.LOGGER.info("RadioMic: remove target pos={} active={} -> stop", pos, ACTIVE);
 			stopLocked();
 		}
 	}
 
 	static synchronized void stop() {
+		SkyfieldMod.LOGGER.info("RadioMic: stop active={} framesCaptured={} framesSent={}", ACTIVE, framesCaptured, framesSent);
 		ACTIVE.clear();
 		stopLocked();
 	}
@@ -86,14 +91,20 @@ final class RadioMic {
 					read += count;
 				}
 				if (read == buffer.length && running) {
+					framesCaptured++;
 					byte[] frame = Arrays.copyOf(buffer, buffer.length);
 					List<Long> targets;
 					synchronized (RadioMic.class) {
 						targets = List.copyOf(ACTIVE);
 					}
 					for (long target : targets) {
+						framesSent++;
 						Minecraft.getInstance().execute(() ->
 							ClientPlayNetworking.send(new SkyfieldPackets.MicFrame(target, frame)));
+					}
+					if (framesCaptured % 40 == 0) {
+						SkyfieldMod.LOGGER.info("RadioMic: captured={} sent={} targets={} running={}",
+							framesCaptured, framesSent, targets, running);
 					}
 				}
 			}

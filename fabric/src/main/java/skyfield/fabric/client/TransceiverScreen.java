@@ -6,6 +6,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import skyfield.fabric.SkyfieldMod;
 import skyfield.fabric.SkyfieldPackets;
 
 /**
@@ -95,10 +96,21 @@ final class TransceiverScreen extends Screen {
 	@Override
 	public void onClose() {
 		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
-		RadioMic.update(pos, this.bool("transmitting") && this.bool("microphoneEnabled"));
+		// Closing the UI must stop capture even if PTT and the microphone switch
+		// were still on. The server keeps the switch state, but no client frames
+		// should continue to be sent while the screen is closed.
+		RadioMic.update(pos, false);
+		SkyfieldMod.LOGGER.info("TransceiverScreen closed pos={} -> local RadioMic stopped", pos);
 		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, "ui_closed", ""));
 		RadioAudio.stop();
 		super.onClose();
+	}
+
+	@Override
+	public void removed() {
+		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
+		RadioMic.update(pos, false);
+		super.removed();
 	}
 
 	void update(JsonObject next) {
