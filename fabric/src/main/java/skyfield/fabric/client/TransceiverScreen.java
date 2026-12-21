@@ -100,6 +100,7 @@ final class TransceiverScreen extends Screen {
 		// were still on. The server keeps the switch state, but no client frames
 		// should continue to be sent while the screen is closed.
 		RadioMic.update(pos, false);
+		QuickPtt.clearActivePos(pos);
 		SkyfieldMod.LOGGER.info("TransceiverScreen closed pos={} -> local RadioMic stopped", pos);
 		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, "ui_closed", ""));
 		RadioAudio.stop();
@@ -110,6 +111,7 @@ final class TransceiverScreen extends Screen {
 	public void removed() {
 		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
 		RadioMic.update(pos, false);
+		QuickPtt.clearActivePos(pos);
 		super.removed();
 	}
 
