@@ -50,10 +50,10 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		}
 	};
 	private static final int MIC_BUFFER_SAMPLES = 4_800;
-	private final double[] microphone = new double[MIC_BUFFER_SAMPLES];
+	private final dev.groundwave.audio.MicFramer micFramer =
+		new dev.groundwave.audio.MicFramer(MIC_BUFFER_SAMPLES / 2, 4);
 	private final dev.groundwave.audio.Agc microphoneAgc =
 		new dev.groundwave.audio.Agc(8.0, 220.0, 10.0, 48_000);
-	private long micLastTick = Long.MIN_VALUE / 2;
 
 	public TransceiverBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.TRANSCEIVER_ENTITY, pos, state);
@@ -92,26 +92,19 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			int hi = pcm[i * 2 + 1];
 			samples[i] = microphoneAgc.apply((short)(lo | (hi << 8)) / 32768.0);
 		}
-		this.acceptSamples(samples);
+		if (this.level != null) this.micFramer.accept(samples, this.level.getGameTime());
 	}
 
 	void acceptSamples(double[] samples) {
-		int count = Math.min(samples.length, MIC_BUFFER_SAMPLES);
-		if (count <= 0) {
-			return;
-		}
-		int shift = count;
-		System.arraycopy(this.microphone, shift, this.microphone, 0, MIC_BUFFER_SAMPLES - shift);
-		System.arraycopy(samples, 0, this.microphone, MIC_BUFFER_SAMPLES - count, count);
-		this.micLastTick = this.level == null ? 0L : this.level.getGameTime();
+		if (this.level != null) this.micFramer.accept(samples, this.level.getGameTime());
 	}
 
 	double[] transmitAudio(int samples) {
-		if (samples > MIC_BUFFER_SAMPLES || this.level == null || this.level.getGameTime() - this.micLastTick > 10L) {
-			return null;
-		}
+		if (samples > MIC_BUFFER_SAMPLES || this.level == null) return null;
+		double[] frame = this.micFramer.next(this.level.getGameTime(), 10);
+		if (frame == null) return null;
 		double[] result = new double[samples];
-		System.arraycopy(this.microphone, MIC_BUFFER_SAMPLES - samples, result, 0, samples);
+		System.arraycopy(frame, 0, result, 0, Math.min(samples, frame.length));
 		return result;
 	}
 
@@ -351,8 +344,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		this.microphoneEnabled = enabled;
 		if (enabled) {
 			// Enabling the local microphone discards any recent audio-cable frame.
-			java.util.Arrays.fill(this.microphone, 0.0);
-			this.micLastTick = Long.MIN_VALUE / 2;
+			this.micFramer.clear();
 		}
 		this.sync();
 	}

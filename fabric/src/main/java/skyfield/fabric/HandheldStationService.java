@@ -172,24 +172,22 @@ final class HandheldStationService {
 		if (count <= 0) {
 			return;
 		}
-		int shift = count;
-		System.arraycopy(buffer.samples, shift, buffer.samples, 0, MIC_BUFFER_SAMPLES - shift);
+		double[] samples = new double[count];
 		for (int i = 0; i < count; i++) {
 			int lo = pcm[i * 2] & 0xFF;
 			int hi = pcm[i * 2 + 1];
-			buffer.samples[MIC_BUFFER_SAMPLES - count + i] = buffer.agc.apply((short)(lo | (hi << 8)) / 32768.0);
+			samples[i] = buffer.agc.apply((short)(lo | (hi << 8)) / 32768.0);
 		}
-		buffer.lastTick = player.level().getGameTime();
+		buffer.framer.accept(samples, player.level().getGameTime());
 	}
 
 	static double[] transmitAudio(ServerPlayer player, int samples) {
 		MicBuffer buffer = MICROPHONES.get(player.getUUID());
-		if (buffer == null || samples > MIC_BUFFER_SAMPLES
-			|| player.level().getGameTime() - buffer.lastTick > 10L) {
-			return null;
-		}
+		if (buffer == null || samples > MIC_BUFFER_SAMPLES) return null;
+		double[] frame = buffer.framer.next(player.level().getGameTime(), 10);
+		if (frame == null) return null;
 		double[] result = new double[samples];
-		System.arraycopy(buffer.samples, MIC_BUFFER_SAMPLES - samples, result, 0, samples);
+		System.arraycopy(frame, 0, result, 0, Math.min(samples, frame.length));
 		return result;
 	}
 
@@ -348,7 +346,7 @@ final class HandheldStationService {
 		json.addProperty("microphoneEnabled", microphoneEnabled(stack));
 		json.addProperty("monitoring", monitoring(stack));
 		json.addProperty("batteryInstalled", battery);
-		ReceptionService.Result reception = ReceptionService.receiveHandheld(player, stack, 4800);
+		ReceptionService.Result reception = ReceptionService.receiveHandheld(player, stack, 2400);
 		json.addProperty("hasSignal", reception != null);
 		if (reception != null) {
 			json.addProperty("signalDbm", reception.signalDbm());
@@ -390,8 +388,7 @@ final class HandheldStationService {
 	}
 
 	private static final class MicBuffer {
-		final double[] samples = new double[MIC_BUFFER_SAMPLES];
+		final dev.groundwave.audio.MicFramer framer = new dev.groundwave.audio.MicFramer(2_400, 4);
 		final dev.groundwave.audio.Agc agc = new dev.groundwave.audio.Agc(8.0, 220.0, 10.0, 48_000);
-		long lastTick = Long.MIN_VALUE;
 	}
 }
