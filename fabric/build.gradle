@@ -11,7 +11,6 @@ dependencies {
 	implementation 'net.fabricmc:fabric-loader:0.20.1'
 	implementation project(':rig')
 	implementation 'dev.groundwave:groundwave:0.2.0-SNAPSHOT'
-	include 'dev.groundwave:groundwave:0.2.0-SNAPSHOT'
 	// Team Reborn Energy pulls a 26.1 Fabric Transfer API transitively; pin the
 	// MC 26.2 compatible module explicitly so compilation and runtime agree.
 	implementation 'net.fabricmc.fabric-api:fabric-transfer-api-v1:8.0.14+11dbb7d79e'
