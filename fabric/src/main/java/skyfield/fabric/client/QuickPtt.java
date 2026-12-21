@@ -15,6 +15,7 @@ final class QuickPtt {
 	private static KeyMapping key;
 	private static long activePos;
 	private static boolean held;
+	private static boolean conflictsResolved;
 
 	private QuickPtt() {
 	}
@@ -39,6 +40,18 @@ final class QuickPtt {
 		if (client.player == null) {
 			held = false;
 			return;
+		}
+		if (!conflictsResolved) {
+			conflictsResolved = true;
+			for (KeyMapping other : client.options.keyMappings) {
+				if (other != key && other.same(key)) {
+					key.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_V));
+					client.options.save();
+					client.player.sendOverlayMessage(Component.literal(
+						"Skyfield 快速 PTT 与其它模组默认按键冲突，已自动改用 V（可在控制设置中修改）"));
+					break;
+				}
+			}
 		}
 		boolean down = key.isDown();
 		if (down == held) {

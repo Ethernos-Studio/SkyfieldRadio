@@ -50,6 +50,14 @@ final class PanelService {
 			&& player.level().hasChunkAt(station.antennaPos)
 			&& player.level().getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity;
 		double swr = antennaConnected ? AntennaBlockEntity.swrAt(station.frequencyHz) : 1.0;
+		// energyStorage.amount is the tiny per-tick E buffer, not a continuous
+		// input-power rating. While a PTT is already active the PA has just paid
+		// (20 E/t at 10 W / 0.5 efficiency) and may show 10 E until the end-of-
+		// tick adapter refill; treating that as "供电不足" is a false alarm.
+		double requiredInputForStatus = station.powerWatts() / 0.5;
+		double availableInputForStatus = station.transmitting
+			? Math.max(station.energyStorage.amount, requiredInputForStatus)
+			: station.energyStorage.amount;
 		TxEvaluation evaluation = TxRules.evaluate(new TxRequest(
 			definition,
 			station.frequencyHz,
@@ -58,7 +66,7 @@ final class PanelService {
 			antennaConnected,
 			swr,
 			false,
-			(double)station.energyStorage.amount,
+			availableInputForStatus,
 			0.5
 		));
 		json.addProperty("allowed", evaluation.allowed());

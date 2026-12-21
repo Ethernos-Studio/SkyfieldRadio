@@ -177,7 +177,7 @@ final class HandheldStationService {
 		for (int i = 0; i < count; i++) {
 			int lo = pcm[i * 2] & 0xFF;
 			int hi = pcm[i * 2 + 1];
-			buffer.samples[MIC_BUFFER_SAMPLES - count + i] = (short)(lo | (hi << 8)) / 32768.0;
+			buffer.samples[MIC_BUFFER_SAMPLES - count + i] = buffer.agc.apply((short)(lo | (hi << 8)) / 32768.0);
 		}
 		buffer.lastTick = player.level().getGameTime();
 	}
@@ -391,6 +391,7 @@ final class HandheldStationService {
 
 	private static final class MicBuffer {
 		final double[] samples = new double[MIC_BUFFER_SAMPLES];
+		final dev.groundwave.audio.Agc agc = new dev.groundwave.audio.Agc(8.0, 220.0, 10.0, 48_000);
 		long lastTick = Long.MIN_VALUE;
 	}
 }

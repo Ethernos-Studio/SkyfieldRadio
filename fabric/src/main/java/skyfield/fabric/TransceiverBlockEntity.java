@@ -51,6 +51,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	};
 	private static final int MIC_BUFFER_SAMPLES = 4_800;
 	private final double[] microphone = new double[MIC_BUFFER_SAMPLES];
+	private final dev.groundwave.audio.Agc microphoneAgc =
+		new dev.groundwave.audio.Agc(8.0, 220.0, 10.0, 48_000);
 	private long micLastTick = Long.MIN_VALUE / 2;
 
 	public TransceiverBlockEntity(BlockPos pos, BlockState state) {
@@ -88,7 +90,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		for (int i = 0; i < count; i++) {
 			int lo = pcm[i * 2] & 0xFF;
 			int hi = pcm[i * 2 + 1];
-			samples[i] = (short)(lo | (hi << 8)) / 32768.0;
+			samples[i] = microphoneAgc.apply((short)(lo | (hi << 8)) / 32768.0);
 		}
 		this.acceptSamples(samples);
 	}
