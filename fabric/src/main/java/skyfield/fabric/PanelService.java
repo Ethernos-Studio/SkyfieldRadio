@@ -103,13 +103,9 @@ final class PanelService {
 	static void handleAction(ServerPlayer player, SkyfieldPackets.PanelAction action) {
 		if ("ui_closed".equals(action.op())) {
 			AudioStreamService.stop(player.getUUID());
-			if (action.pos() == HandheldStationService.KEY) {
-				HandheldStationService.handleAction(player, "ptt_off");
-				HandheldStationService.handleAction(player, "mic_off");
-			} else if (player.level().getBlockEntity(BlockPos.of(action.pos())) instanceof TransceiverBlockEntity station) {
-				station.setTransmitting(false);
-				station.setMicrophoneEnabled(false);
-			}
+			// Closing the screen must stop the client capture/audio stream, but
+			// a latched transceiver PTT is an operator state and must survive
+			// ESC. Only the explicit stop/PTT controls change transmitting.
 			return;
 		}
 		if (action.pos() == HandheldStationService.KEY) {
