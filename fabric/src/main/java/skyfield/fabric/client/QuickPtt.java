@@ -43,13 +43,20 @@ final class QuickPtt {
 		}
 		if (!conflictsResolved) {
 			conflictsResolved = true;
-			for (KeyMapping other : client.options.keyMappings) {
-				if (other != key && other.same(key)) {
-					key.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_V));
+			if (hasConflict(client)) {
+				// B is authoritative in HamRadio; V is also used by a vanilla
+				// debug shortcut. Prefer an actually unbound key.
+				int[] candidates = {GLFW.GLFW_KEY_J, GLFW.GLFW_KEY_K, GLFW.GLFW_KEY_U,
+					GLFW.GLFW_KEY_Y, GLFW.GLFW_KEY_Z, GLFW.GLFW_KEY_F8, GLFW.GLFW_KEY_F9};
+				for (int candidate : candidates) {
+					key.setKey(InputConstants.Type.KEYSYM.getOrCreate(candidate));
+					if (!hasConflict(client)) break;
+				}
+				if (!hasConflict(client)) {
 					client.options.save();
 					client.player.sendOverlayMessage(Component.literal(
-						"Skyfield 快速 PTT 与其它模组默认按键冲突，已自动改用 V（可在控制设置中修改）"));
-					break;
+						"Skyfield 快速 PTT 按键冲突，已自动改用 " +
+							key.getTranslatedKeyMessage().getString() + "（可在控制设置中修改）"));
 				}
 			}
 		}
@@ -73,5 +80,12 @@ final class QuickPtt {
 			ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(activePos, "mic_off", ""));
 			RadioMic.update(activePos, false);
 		}
+	}
+
+	private static boolean hasConflict(Minecraft client) {
+		for (KeyMapping other : client.options.keyMappings) {
+			if (other != key && other.same(key)) return true;
+		}
+		return false;
 	}
 }
