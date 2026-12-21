@@ -358,7 +358,11 @@ final class ReceptionService {
 			}
 		}
 		Awgn.add(baseband, Math.pow(10.0, noiseFloorDbm / 10.0), 0x5EEDL + noiseSeed + receiverFrequencyHz);
-		FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ, IF_BANDWIDTH_HZ, 8.0, 2.0, 1024).receive(baseband, noiseFloorDbm);
+		// Audio/IF path must pass the full 5 kHz deviation plus SSTV/data sidebands.
+		// The legacy 15 kHz setting was a 7.5 kHz three-pole ComplexLowPass and
+		// removed several dB of 5-7 kHz sidebands, breaking SSTV decoding.
+		FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ,
+			FM_AUDIO_IF_HZ, 8.0, 2.0, 1024).receive(baseband, noiseFloorDbm);
 		SMeterAgc agc = receiverBlockPos != null
 			? BLOCK_METERS.computeIfAbsent(receiverBlockPos.asLong(), ignored -> new SMeterAgc())
 			: HANDHELD_METERS.computeIfAbsent(excludePlayer, ignored -> new SMeterAgc());
@@ -441,4 +445,6 @@ final class ReceptionService {
 
 	private record Transmitter(long offsetHz, double receivedDbm, double[] audio, long key) {
 	}
+
+	private static final double FM_AUDIO_IF_HZ = 46_000.0;
 }
