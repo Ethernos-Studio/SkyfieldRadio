@@ -34,6 +34,7 @@ import dev.groundwave.space.Vector3;
 import dev.groundwave.core.signal.Awgn;
 import dev.groundwave.core.signal.Complex;
 import dev.groundwave.core.signal.FmBaseband;
+import dev.groundwave.core.signal.FmModulator;
 import dev.groundwave.audio.AudioResampler;
 import java.lang.reflect.Method;
 
@@ -55,6 +56,14 @@ final class ReceptionService {
 	private static final double PA_EFFICIENCY = 0.5;
 	private static final Map<Long, SMeterAgc> BLOCK_METERS = new HashMap<>();
 	private static final Map<UUID, SMeterAgc> HANDHELD_METERS = new HashMap<>();
+	private static final Map<Long, FmState> FM_STATES = new HashMap<>();
+
+	private static final class FmState {
+		final FmModulator modulator = new FmModulator();
+		long tick = Long.MIN_VALUE;
+		long offsetHz = Long.MIN_VALUE;
+		Complex[] frame;
+	}
 
 	private ReceptionService() {
 	}
@@ -267,7 +276,7 @@ final class ReceptionService {
 				// PTT without microphone/WAV data is an unmodulated carrier, not a hidden beep.
 				audio = new double[samples];
 			}
-			transmitters.add(new Transmitter(offsetHz, receivedDbm, audio));
+			transmitters.add(new Transmitter(offsetHz, receivedDbm, audio, tx.getBlockPos().asLong()));
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			for (ServerPlayer player : serverLevel.getServer().getPlayerList().getPlayers()) {
@@ -314,7 +323,8 @@ final class ReceptionService {
 				if (audio == null) {
 					audio = new double[samples];
 				}
-				transmitters.add(new Transmitter(offsetHz, receivedDbm, audio));
+				transmitters.add(new Transmitter(offsetHz, receivedDbm, audio,
+					player.getUUID().getMostSignificantBits() ^ player.getUUID().getLeastSignificantBits()));
 			}
 		}
 		if (level instanceof ServerLevel serverLevel) {
@@ -327,8 +337,21 @@ final class ReceptionService {
 
 		Complex[] baseband = new Complex[samples];
 		Arrays.fill(baseband, Complex.ZERO);
+		long gameTick = level.getGameTime();
+		if (FM_STATES.size() > 8192) FM_STATES.clear();
 		for (Transmitter transmitter : transmitters) {
-			Complex[] signal = FmBaseband.modulate(transmitter.audio(), SAMPLE_RATE, DEVIATION_HZ, transmitter.offsetHz());
+			long phaseKey = noiseSeed ^ Long.rotateLeft(transmitter.key(), 23);
+			FmState state = FM_STATES.computeIfAbsent(phaseKey, ignored -> new FmState());
+			Complex[] signal;
+			if (state.tick == gameTick && state.frame != null && state.offsetHz == transmitter.offsetHz()
+				&& state.frame.length == transmitter.audio().length) {
+				signal = state.frame;
+			} else {
+				signal = state.modulator.modulate(transmitter.audio(), SAMPLE_RATE, DEVIATION_HZ, transmitter.offsetHz());
+				state.tick = gameTick;
+				state.offsetHz = transmitter.offsetHz();
+				state.frame = signal;
+			}
 			double amplitude = Math.pow(10.0, transmitter.receivedDbm() / 20.0);
 			for (int i = 0; i < samples; i++) {
 				baseband[i] = baseband[i].add(signal[i].scale(amplitude));
@@ -389,7 +412,8 @@ final class ReceptionService {
 				double receivedDbm = RfMath.wattsToDbm(watts) + txGainDbi - pathLossDb + rxGainDbi - receiverCoaxLossDb;
 				double[] audio = ((double[])row[7]).clone();
 				if (audio.length != samples) audio = AudioResampler.linear(audio, samples);
-				out.add(new Transmitter(offsetHz, receivedDbm, audio));
+				out.add(new Transmitter(offsetHz, receivedDbm, audio,
+					((UUID)row[0]).getMostSignificantBits() ^ ((UUID)row[0]).getLeastSignificantBits()));
 			} catch (RuntimeException ignored) {
 			}
 		}
@@ -415,6 +439,6 @@ final class ReceptionService {
 	record Result(boolean hasSignal, double signalDbm, double snrDb, double sUnits, String sMeterText, boolean squelched, double[] audio) {
 	}
 
-	private record Transmitter(long offsetHz, double receivedDbm, double[] audio) {
+	private record Transmitter(long offsetHz, double receivedDbm, double[] audio, long key) {
 	}
 }
