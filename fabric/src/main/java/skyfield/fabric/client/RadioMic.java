@@ -18,8 +18,11 @@ import skyfield.fabric.SkyfieldPackets;
  * does not stop a remote transmitter's microphone stream.
  */
 final class RadioMic {
-	private static final float SAMPLE_RATE = 48_000.0F;
-	private static final int FRAME_BYTES = 4_800;
+	// Use the same 16 kHz capture format as HamRadio. The previous 48 kHz
+	// format was rejected by the actual sound device ("format not supported"),
+	// which silently left the transmitter running on an empty/stale frame.
+	private static final float SAMPLE_RATE = 16_000.0F;
+	private static final int FRAME_BYTES = 1_600;
 	private static final Set<Long> ACTIVE = new LinkedHashSet<>();
 	private static volatile boolean running;
 	private static volatile TargetDataLine microphone;
@@ -32,10 +35,13 @@ final class RadioMic {
 
 	static synchronized void update(long pos, boolean active) {
 		if (active) {
-			if (ACTIVE.add(pos)) {
+			boolean added = ACTIVE.add(pos);
+			if (added) {
 				SkyfieldMod.LOGGER.info("RadioMic: add target pos={} active={} running={}", pos, ACTIVE, running);
-				if (!running) startLocked();
 			}
+			// A failed capture thread clears running in its finally block, so
+			// retry even when this target was already in ACTIVE.
+			if (!running) startLocked();
 		} else if (ACTIVE.remove(pos) && ACTIVE.isEmpty()) {
 			SkyfieldMod.LOGGER.info("RadioMic: remove target pos={} active={} -> stop", pos, ACTIVE);
 			stopLocked();

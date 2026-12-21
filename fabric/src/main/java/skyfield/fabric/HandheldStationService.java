@@ -176,8 +176,12 @@ final class HandheldStationService {
 		for (int i = 0; i < count; i++) {
 			int lo = pcm[i * 2] & 0xFF;
 			int hi = pcm[i * 2 + 1];
-			samples[i] = buffer.agc.apply((short)(lo | (hi << 8)) / 32768.0);
+			samples[i] = (short)(lo | (hi << 8)) / 32768.0;
 		}
+		if (samples.length != 2_400) {
+			samples = dev.groundwave.audio.AudioResampler.linear(samples, 2_400);
+		}
+		for (int i = 0; i < samples.length; i++) samples[i] = buffer.agc.apply(samples[i]);
 		buffer.framer.accept(samples, player.level().getGameTime());
 	}
 

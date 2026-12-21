@@ -90,8 +90,14 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		for (int i = 0; i < count; i++) {
 			int lo = pcm[i * 2] & 0xFF;
 			int hi = pcm[i * 2 + 1];
-			samples[i] = microphoneAgc.apply((short)(lo | (hi << 8)) / 32768.0);
+			samples[i] = (short)(lo | (hi << 8)) / 32768.0;
 		}
+		// Client microphone is 16 kHz (800 samples / 50 ms), while the server
+		// receiver/mixer path works in 48 kHz frames (2400 samples / 50 ms).
+		if (samples.length != MIC_BUFFER_SAMPLES / 2) {
+			samples = dev.groundwave.audio.AudioResampler.linear(samples, MIC_BUFFER_SAMPLES / 2);
+		}
+		for (int i = 0; i < samples.length; i++) samples[i] = microphoneAgc.apply(samples[i]);
 		if (this.level != null) this.micFramer.accept(samples, this.level.getGameTime());
 	}
 
