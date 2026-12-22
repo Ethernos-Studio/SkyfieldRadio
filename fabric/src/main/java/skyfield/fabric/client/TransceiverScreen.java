@@ -76,6 +76,11 @@ final class TransceiverScreen extends Screen {
 				.bounds(this.left + this.w - 10 - closeWidth, y, closeWidth, 18)
 				.build()
 		);
+		if (this.bool("duplex")) {
+			int rxY = y - 22;
+			this.button("RX −", this.left + 10, rxY, 48, 18, "rx_down");
+			this.button("RX +", this.left + 62, rxY, 48, 18, "rx_up");
+		}
 		RadioMic.update(this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L,
 			this.bool("transmitting") && this.bool("microphoneEnabled"));
 	}
@@ -159,7 +164,10 @@ final class TransceiverScreen extends Screen {
 		int lcdHeight = Math.max(38, (int)this.num("rows") * 13 + 12);
 		g.fill(this.left + 10, lcdTop, this.left + this.w - 10, lcdTop + lcdHeight, handheld ? 0xFF9DBD83 : 0xFF0E1820);
 		int lcdColor = handheld ? 0xFF17220F : 0xFF6FD1A8;
-		this.text(g, this.str("frequencyText") + "  " + this.str("mode"), 16, 32, lcdColor);
+		String frequencyLine = this.bool("duplex")
+			? "TX " + this.str("frequencyText") + "  " + this.str("rxFrequencyText") + "  " + this.str("mode")
+			: this.str("frequencyText") + "  " + this.str("mode");
+		this.text(g, frequencyLine, 16, 32, lcdColor);
 		this.text(
 			g,
 			String.format(java.util.Locale.ROOT, "%.0f W   %d / %d E", this.num("power"), (long)this.num("energy"), (long)this.num("capacity")),

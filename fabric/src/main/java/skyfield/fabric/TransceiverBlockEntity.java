@@ -37,6 +37,11 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public boolean microphoneEnabled;
 	public BlockPos antennaPos;
 	public int coaxMeters;
+	/**
+	 * F3-151E receive VFO. Legacy single-frequency transceivers always use
+	 * frequencyHz for both directions.
+	 */
+	public long rxFrequencyHz = 145_500_000L;
 	public String coaxLabel = "";
 	public BlockPos audioSourcePos;
 	public int audioCableMeters;
@@ -103,6 +108,10 @@ public final class TransceiverBlockEntity extends BlockEntity {
 
 	void acceptSamples(double[] samples) {
 		if (this.level != null) this.micFramer.accept(samples, this.level.getGameTime());
+	}
+
+	void clearAudioBuffer() {
+		this.micFramer.clear();
 	}
 
 	double[] transmitAudio(int samples) {
@@ -203,7 +212,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			station.sync();
 		}
 		if (station.audioSourcePos != null && level.hasChunkAt(station.audioSourcePos)
-			&& !(level.getBlockEntity(station.audioSourcePos) instanceof AudioConsoleBlockEntity)) {
+			&& !(level.getBlockEntity(station.audioSourcePos) instanceof AudioConsoleBlockEntity)
+			&& !(level.getBlockEntity(station.audioSourcePos) instanceof RepeaterControllerBlockEntity)) {
 			Vec3 drop = Vec3.atCenterOf(pos);
 			ItemEntity entity = new ItemEntity(level, drop.x, drop.y + 0.35, drop.z, new ItemStack(SkyfieldMod.audioCable(station.audioCableMeters)));
 			entity.setDefaultPickUpDelay();
@@ -254,8 +264,10 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		this.energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
-		this.frequencyHz = Math.clamp(input.getLongOr("frequency_hz", this.frequencyHz), 144_000_000L, 148_000_000L);
-		this.powerIndex = Math.clamp(input.getIntOr("power_index", this.powerIndex), 0, SkyfieldRadios.POWERS.length - 1);
+		this.frequencyHz = Math.clamp(input.getLongOr("frequency_hz", this.frequencyHz), 144_000_000L, 440_000_000L);
+		this.rxFrequencyHz = Math.clamp(input.getLongOr("rx_frequency_hz", this.frequencyHz), 144_000_000L, 440_000_000L);
+		this.powerIndex = Math.clamp(input.getIntOr("power_index", this.powerIndex), 0,
+			SkyfieldRadios.powers(this.definition()).length - 1);
 		long packedAntenna = input.getLongOr("antenna_pos", 0L);
 		this.antennaPos = packedAntenna == 0L ? null : BlockPos.of(packedAntenna);
 		this.coaxMeters = normalizeCoaxMeters(input.getIntOr("coax_meters", 2));
@@ -279,6 +291,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		super.saveAdditional(output);
 		output.putLong("energy", this.energyStorage.amount);
 		output.putLong("frequency_hz", this.frequencyHz);
+		output.putLong("rx_frequency_hz", this.rxFrequencyHz);
 		output.putInt("power_index", this.powerIndex);
 		output.putString("mode", this.mode.name());
 		output.putLong("antenna_pos", this.antennaPos == null ? 0L : this.antennaPos.asLong());
@@ -300,11 +313,28 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public RadioDefinition definition() {
+		if (this.getBlockState().getBlock() == SkyfieldMod.F3_151) return SkyfieldRadios.F3_151;
+		if (this.getBlockState().getBlock() == SkyfieldMod.F3_151_E) return SkyfieldRadios.F3_151_E;
 		return SkyfieldRadios.VHF_HANDHELD;
 	}
 
+	public boolean isDuplex() {
+		return this.getBlockState().getBlock() == SkyfieldMod.F3_151_E;
+	}
+
+	/** Frequency used by the receiver; split only for the E model. */
+	public long receiveFrequencyHz() {
+		return this.isDuplex() ? this.rxFrequencyHz : this.frequencyHz;
+	}
+
+	/** A split-frequency E station can receive while its transmitter is keyed. */
+	public boolean receivesWhileTransmitting() {
+		return this.isDuplex() && this.rxFrequencyHz != this.frequencyHz;
+	}
+
 	public double powerWatts() {
-		return SkyfieldRadios.POWERS[this.powerIndex];
+		double[] powers = SkyfieldRadios.powers(this.definition());
+		return powers[Math.min(this.powerIndex, powers.length - 1)];
 	}
 
 	public double antennaSwr() {
@@ -320,12 +350,41 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public void tune(long deltaHz) {
-		this.frequencyHz = Math.clamp(this.frequencyHz + deltaHz, 144_000_000L, 148_000_000L);
+		this.frequencyHz = tuneWithin(this.definition(), this.frequencyHz, deltaHz);
 		this.sync();
 	}
 
+	public void tuneRx(long deltaHz) {
+		if (!this.isDuplex()) return;
+		this.rxFrequencyHz = tuneWithin(this.definition(), this.rxFrequencyHz, deltaHz);
+		this.sync();
+	}
+
+	private static long tuneWithin(RadioDefinition definition, long currentHz, long deltaHz) {
+		var bands = definition.bands();
+		int index = -1;
+		for (int i = 0; i < bands.size(); i++) {
+			if (bands.get(i).contains(currentHz)) {
+				index = i;
+				break;
+			}
+		}
+		if (index < 0) index = deltaHz >= 0L ? 0 : bands.size() - 1;
+		var band = bands.get(index);
+		long next = currentHz + deltaHz;
+		if (next > band.highHz()) {
+			if (index + 1 < bands.size()) return bands.get(index + 1).lowHz();
+			return band.highHz();
+		}
+		if (next < band.lowHz()) {
+			if (index > 0) return bands.get(index - 1).highHz();
+			return band.lowHz();
+		}
+		return next;
+	}
+
 	public void cyclePower() {
-		this.powerIndex = (this.powerIndex + 1) % SkyfieldRadios.POWERS.length;
+		this.powerIndex = (this.powerIndex + 1) % SkyfieldRadios.powers(this.definition()).length;
 		this.sync();
 	}
 

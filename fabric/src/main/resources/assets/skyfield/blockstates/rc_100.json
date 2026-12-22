@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "skyfield:block/audio_console"
+    }
+  }
+}

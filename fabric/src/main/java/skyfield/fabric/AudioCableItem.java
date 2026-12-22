@@ -44,11 +44,12 @@ public final class AudioCableItem extends Item {
 				serverPlayer.sendOverlayMessage(Component.literal("该收发信机已经连接了音频线"));
 			} else {
 				SELECTED.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters));
-				serverPlayer.sendOverlayMessage(Component.literal("已选择收发信机（" + wire.meters + " 米音频线）；右键 AVC-100 自动语音控制台完成连接"));
+				serverPlayer.sendOverlayMessage(Component.literal("已选择收发信机（" + wire.meters + " 米音频线）；右键 AVC-100 或 RC-100 完成连接"));
 			}
 			return InteractionResult.SUCCESS;
 		}
-		if (!(serverLevel.getBlockEntity(clicked) instanceof AudioConsoleBlockEntity)) {
+		if (!(serverLevel.getBlockEntity(clicked) instanceof AudioConsoleBlockEntity)
+			&& !(serverLevel.getBlockEntity(clicked) instanceof RepeaterControllerBlockEntity)) {
 			return InteractionResult.SUCCESS;
 		}
 		Pending pending = SELECTED.get(serverPlayer.getUUID());
@@ -74,6 +75,10 @@ public final class AudioCableItem extends Item {
 		if (radio.connectAudioSource(clicked, pending.meters)) {
 			SELECTED.remove(serverPlayer.getUUID());
 			stack.shrink(1);
+			if (serverLevel.getBlockEntity(clicked) instanceof RepeaterControllerBlockEntity) {
+				radio.setMicrophoneEnabled(false);
+				radio.clearAudioBuffer();
+			}
 			serverPlayer.sendOverlayMessage(Component.literal("已连接 " + pending.meters + " 米音频线"));
 		}
 		return InteractionResult.SUCCESS;

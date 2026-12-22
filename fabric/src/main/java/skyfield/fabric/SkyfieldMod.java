@@ -47,10 +47,24 @@ public final class SkyfieldMod implements ModInitializer {
 		new TransceiverBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion().setId(ResourceKey.create(Registries.BLOCK, TRANSCEIVER_ID)))
 	);
 	public static final Identifier F145MO_ID = Identifier.fromNamespaceAndPath(MOD_ID, "f145mo");
+	public static final Identifier F3_151_ID = Identifier.fromNamespaceAndPath(MOD_ID, "f3_151");
+	public static final TransceiverBlock F3_151 = Registry.register(
+		BuiltInRegistries.BLOCK,
+		F3_151_ID,
+		new TransceiverBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, F3_151_ID)))
+	);
+	public static final Identifier F3_151_E_ID = Identifier.fromNamespaceAndPath(MOD_ID, "f3_151e");
+	public static final TransceiverBlock F3_151_E = Registry.register(
+		BuiltInRegistries.BLOCK,
+		F3_151_E_ID,
+		new TransceiverBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, F3_151_E_ID)))
+	);
 	public static final BlockEntityType<TransceiverBlockEntity> TRANSCEIVER_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		TRANSCEIVER_ID,
-		new BlockEntityType<>(TransceiverBlockEntity::new, Set.of(TRANSCEIVER))
+		new BlockEntityType<>(TransceiverBlockEntity::new, Set.of(TRANSCEIVER, F3_151, F3_151_E))
 	);
 	public static final Item TRANSCEIVER_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
@@ -64,6 +78,16 @@ public final class SkyfieldMod implements ModInitializer {
 		BuiltInRegistries.ITEM,
 		F145MO_ID,
 		new HandheldRadioItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, F145MO_ID)).stacksTo(1))
+	);
+	public static final Item F3_151_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		F3_151_ID,
+		new BlockItem(F3_151, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, F3_151_ID)).stacksTo(64).useBlockDescriptionPrefix())
+	);
+	public static final Item F3_151_E_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		F3_151_E_ID,
+		new BlockItem(F3_151_E, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, F3_151_E_ID)).stacksTo(64).useBlockDescriptionPrefix())
 	);
 	public static final Identifier POWER_ADAPTER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "power_adapter");
 	public static final PowerAdapterBlock POWER_ADAPTER = Registry.register(
@@ -228,6 +252,24 @@ public final class SkyfieldMod implements ModInitializer {
 			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, CHUNK_ANCHOR_ID)).stacksTo(64).useBlockDescriptionPrefix()
 		)
 	);
+	public static final Identifier REPEATER_CONTROLLER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "rc_100");
+	public static final RepeaterControllerBlock REPEATER_CONTROLLER = Registry.register(
+		BuiltInRegistries.BLOCK,
+		REPEATER_CONTROLLER_ID,
+		new RepeaterControllerBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, REPEATER_CONTROLLER_ID)))
+	);
+	public static final BlockEntityType<RepeaterControllerBlockEntity> REPEATER_CONTROLLER_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		REPEATER_CONTROLLER_ID,
+		new BlockEntityType<>(RepeaterControllerBlockEntity::new, Set.of(REPEATER_CONTROLLER))
+	);
+	public static final Item REPEATER_CONTROLLER_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		REPEATER_CONTROLLER_ID,
+		new BlockItem(REPEATER_CONTROLLER, new Item.Properties()
+			.setId(ResourceKey.create(Registries.ITEM, REPEATER_CONTROLLER_ID)).stacksTo(64).useBlockDescriptionPrefix())
+	);
 
 	@Override
 	public void onInitialize() {
@@ -278,6 +320,7 @@ public final class SkyfieldMod implements ModInitializer {
 		);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, CHUNK_ANCHOR_ENTITY);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, AUDIO_CONSOLE_ENTITY);
+		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, REPEATER_CONTROLLER_ENTITY);
 		LOGGER.info("Skyfield Radio loaded: transceiver + power adapter, hidden wire links, Team Reborn Energy on adapter, panel packets registered");
 	}
 
@@ -290,6 +333,8 @@ public final class SkyfieldMod implements ModInitializer {
 				.icon(() -> new ItemStack(TRANSCEIVER_ITEM))
 				.displayItems((parameters, output) -> {
 					output.accept(TRANSCEIVER_ITEM);
+					output.accept(F3_151_ITEM);
+					output.accept(F3_151_E_ITEM);
 					output.accept(F145MO_ITEM);
 					output.accept(L2A_BATTERY_ITEM);
 					output.accept(BATTERY_CHARGER_ITEM);
@@ -316,6 +361,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(AUDIO_CABLE_20M);
 					output.accept(AUDIO_CABLE_50M);
 					output.accept(CHUNK_ANCHOR_ITEM);
+					output.accept(REPEATER_CONTROLLER_ITEM);
 				})
 				.build()
 		);

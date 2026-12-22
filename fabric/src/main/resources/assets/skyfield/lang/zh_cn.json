@@ -1,5 +1,8 @@
 {
 	"block.skyfield.transceiver": "Skyfield™ F1-111 收发信机",
+	"block.skyfield.f3_151": "Skyfield™ F3-151 收发信机",
+	"block.skyfield.f3_151e": "Skyfield™ F3-151E 双工收发信机",
+	"block.skyfield.rc_100": "Skyfield™ RC-100 中继控制台",
 	"block.skyfield.power_adapter": "Skyfield™ PB-1 电源适配器",
 	"item.skyfield.power_wire_2m": "2米电源线",
 	"item.skyfield.power_wire_5m": "5米电源线",

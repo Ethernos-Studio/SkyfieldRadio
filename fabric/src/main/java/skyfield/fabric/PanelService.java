@@ -40,6 +40,10 @@ final class PanelService {
 		json.add("controls", controls);
 		json.addProperty("frequencyHz", station.frequencyHz);
 		json.addProperty("frequencyText", String.format(Locale.ROOT, "%.4f MHz", station.frequencyHz / 1_000_000.0));
+		json.addProperty("duplex", station.isDuplex());
+		json.addProperty("rxFrequencyHz", station.receiveFrequencyHz());
+		json.addProperty("rxFrequencyText", String.format(Locale.ROOT, "RX %.4f MHz",
+			station.receiveFrequencyHz() / 1_000_000.0));
 		json.addProperty("mode", station.mode.name());
 		json.addProperty("power", station.powerWatts());
 		json.addProperty("maxPower", definition.maxPowerWatts());
@@ -172,6 +176,8 @@ final class PanelService {
 		switch (action.op()) {
 			case "vfo_down" -> station.tune(-SkyfieldRadios.TUNE_STEP_HZ);
 			case "vfo_up" -> station.tune(SkyfieldRadios.TUNE_STEP_HZ);
+			case "rx_down" -> station.tuneRx(-SkyfieldRadios.TUNE_STEP_HZ);
+			case "rx_up" -> station.tuneRx(SkyfieldRadios.TUNE_STEP_HZ);
 			case "mode" -> station.cycleMode();
 			case "power" -> station.cyclePower();
 			case "ptt" -> station.toggleTransmitting();

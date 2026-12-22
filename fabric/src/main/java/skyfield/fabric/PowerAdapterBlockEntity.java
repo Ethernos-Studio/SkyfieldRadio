@@ -225,6 +225,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			BlockEntity targetEntity = level.getBlockEntity(link.target());
 			boolean validTarget = targetEntity instanceof TransceiverBlockEntity
 				|| targetEntity instanceof BatteryChargerBlockEntity
+				|| targetEntity instanceof RepeaterControllerBlockEntity
 				|| (!adapter.hub && targetEntity instanceof PowerAdapterBlockEntity node && node.isHub())
 				|| (!(targetEntity instanceof PowerAdapterBlockEntity) && externalEnergy(level, link.target()) != null);
 			if (!validTarget) {
@@ -263,6 +264,10 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 				double distance = Math.sqrt(pos.distSqr(target));
 				int lossBlocks = Math.max(1, (int)Math.round(distance));
 				budget = feedCharger(adapter, charger, budget, lossBlocks);
+			} else if (targetEntity instanceof RepeaterControllerBlockEntity controller) {
+				double distance = Math.sqrt(pos.distSqr(target));
+				int lossBlocks = Math.max(1, (int)Math.round(distance));
+				budget = feedController(adapter, controller, budget, lossBlocks);
 			} else if (!(targetEntity instanceof PowerAdapterBlockEntity)) {
 				EnergyStorage storage = externalEnergy(level, target);
 				if (storage != null) {
@@ -372,5 +377,20 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			return budget - inserted;
 		}
 		return budget;
+	}
+
+	private static long feedController(PowerAdapterBlockEntity adapter, RepeaterControllerBlockEntity controller,
+			long budget, int lossBlocks) {
+		long room = controller.energyStorage.capacity - controller.energyStorage.amount;
+		if (room <= 0L) return budget;
+		long wanted = Math.min(budget, room);
+		double keep = Math.max(0.2, 1.0 - 0.01 * lossBlocks);
+		long delivered = (long)Math.floor(wanted * keep);
+		if (delivered > 0L) {
+			adapter.energyStorage.amount -= delivered;
+			controller.energyStorage.amount += delivered;
+			controller.setChanged();
+		}
+		return budget - delivered;
 	}
 }

@@ -79,6 +79,7 @@ public final class PowerWireItem extends Item {
 		}
 		if (!(serverLevel.getBlockEntity(clicked) instanceof TransceiverBlockEntity)
 			&& !(serverLevel.getBlockEntity(clicked) instanceof BatteryChargerBlockEntity)
+			&& !(serverLevel.getBlockEntity(clicked) instanceof RepeaterControllerBlockEntity)
 			&& PowerAdapterBlockEntity.externalEnergy(serverLevel, clicked) == null) {
 			serverPlayer.sendOverlayMessage(Component.literal("电源线的第二端必须是 Skyfield™ 收发信机或可输入能量的设备"));
 			return InteractionResult.SUCCESS;

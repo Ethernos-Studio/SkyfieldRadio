@@ -201,14 +201,14 @@ final class ReceptionService {
 	}
 
 	static Result receive(Level level, TransceiverBlockEntity receiver, int samples) {
-		if (receiver.transmitting) return null;
+		if (receiver.transmitting && !receiver.receivesWhileTransmitting()) return null;
 		// A receiver needs a connected antenna and at least some energy.
 		if (receiver.antennaPos == null || receiver.energyStorage.amount <= 0L
 			|| !(level.getBlockEntity(receiver.antennaPos) instanceof AntennaBlockEntity)) {
 			return null;
 		}
 		return receiveAt(level, Vec3.atCenterOf(receiver.antennaPos), receiver.getBlockPos(), receiver.getBlockPos(),
-			receiver.frequencyHz, receiver.coaxMeters, samples, null, receiver.getBlockPos().asLong());
+			receiver.receiveFrequencyHz(), receiver.coaxMeters, samples, null, receiver.getBlockPos().asLong());
 	}
 
 	static Result receiveHandheld(ServerPlayer player, ItemStack stack, int samples) {
