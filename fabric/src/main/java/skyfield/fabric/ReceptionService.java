@@ -232,6 +232,10 @@ final class ReceptionService {
 			environmentIndex, level.getSkyDarken() < 4 ? 1.0 : 0.0, 0.0,
 			level.isThundering() ? 1.0 : 0.0);
 		double receiverCoaxLossDb = Coax.matchedLossDb(receiverCoaxMeters, receiverFrequencyHz);
+		if (receiverBlockPos != null && level.getBlockEntity(receiverBlockPos) instanceof TransceiverBlockEntity receiverStation
+			&& receiverStation.hasSharedDuplexer()) {
+			receiverCoaxLossDb += dev.groundwave.core.rf.DuplexerModel.RX_INSERTION_LOSS_DB;
+		}
 		List<Transmitter> transmitters = new ArrayList<>();
 		for (BlockPos pos : CoaxLinkIndex.radios(level)) {
 			if (pos.equals(receiverBlockPos)) {
@@ -272,6 +276,7 @@ final class ReceptionService {
 			double txSwr = antennaSwr(level, tx.antennaPos, tx.frequencyHz);
 			double eirpDbm = RfMath.wattsToDbm(tx.foldedPowerWatts())
 				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz) - RfMath.mismatchLossDb(txSwr)
+				- tx.duplexerLossDb()
 				+ txGainDbi;
 			double receivedDbm = eirpDbm - pathLossDb + rxGainDbi - receiverCoaxLossDb;
 			double[] audio = tx.transmitAudio(samples);

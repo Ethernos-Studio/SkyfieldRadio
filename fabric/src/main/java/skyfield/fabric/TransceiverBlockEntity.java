@@ -341,6 +341,10 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		return false;
 	}
 
+	public double duplexerLossDb() {
+		return this.hasSharedDuplexer() ? dev.groundwave.core.rf.DuplexerModel.TX_INSERTION_LOSS_DB : 0.0;
+	}
+
 	public double powerWatts() {
 		double[] powers = SkyfieldRadios.powers(this.definition());
 		return powers[Math.min(this.powerIndex, powers.length - 1)];
