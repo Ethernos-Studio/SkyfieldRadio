@@ -329,7 +329,16 @@ public final class TransceiverBlockEntity extends BlockEntity {
 
 	/** A split-frequency E station can receive while its transmitter is keyed. */
 	public boolean receivesWhileTransmitting() {
-		return this.isDuplex() && this.rxFrequencyHz != this.frequencyHz;
+		return this.isDuplex() && this.rxFrequencyHz != this.frequencyHz && this.hasSharedDuplexer();
+	}
+
+	/** DL-1 placed against the station isolates the shared RX/TX antenna path. */
+	public boolean hasSharedDuplexer() {
+		if (this.level == null) return false;
+		for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
+			if (this.level.getBlockState(this.worldPosition.relative(direction)).is(SkyfieldMod.DUPLEXER)) return true;
+		}
+		return false;
 	}
 
 	public double powerWatts() {

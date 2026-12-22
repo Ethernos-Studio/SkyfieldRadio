@@ -310,6 +310,19 @@ public final class SkyfieldMod implements ModInitializer {
 		new BlockItem(BATTERY_STORAGE, new Item.Properties()
 			.setId(ResourceKey.create(Registries.ITEM, BATTERY_STORAGE_ID)).stacksTo(64).useBlockDescriptionPrefix())
 	);
+	public static final Identifier DUPLEXER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "dl_1");
+	public static final net.minecraft.world.level.block.Block DUPLEXER = Registry.register(
+		BuiltInRegistries.BLOCK,
+		DUPLEXER_ID,
+		new net.minecraft.world.level.block.Block(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, DUPLEXER_ID)))
+	);
+	public static final Item DUPLEXER_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		DUPLEXER_ID,
+		new BlockItem(DUPLEXER, new Item.Properties()
+			.setId(ResourceKey.create(Registries.ITEM, DUPLEXER_ID)).stacksTo(64).useBlockDescriptionPrefix())
+	);
 
 	@Override
 	public void onInitialize() {
@@ -406,6 +419,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(CHUNK_ANCHOR_ITEM);
 					output.accept(REPEATER_CONTROLLER_ITEM);
 					output.accept(BATTERY_STORAGE_ITEM);
+					output.accept(DUPLEXER_ITEM);
 				})
 				.build()
 		);

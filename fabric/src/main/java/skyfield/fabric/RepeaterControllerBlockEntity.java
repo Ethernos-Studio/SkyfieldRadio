@@ -39,6 +39,8 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 	};
 	private BlockPos lastStationPos;
 	private boolean keyedLastTick;
+	private boolean identWasActive;
+	private long identStartTick = Long.MIN_VALUE;
 	private long statusTick = Long.MIN_VALUE;
 
 	public RepeaterControllerBlockEntity(BlockPos pos, BlockState state) {
@@ -81,6 +83,12 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		double[] rxAudio = reception == null ? rc.silence : reception.audio();
 		rc.dtmf.push(rxAudio);
 		RepeaterController.Output output = rc.controller.tick(rxActive);
+		if (output.identActive()) {
+			if (!rc.identWasActive) rc.identStartTick = serverLevel.getGameTime();
+			rc.identWasActive = true;
+		} else {
+			rc.identWasActive = false;
+		}
 		if (output.transmitterKeyed()) {
 			if (output.userAudioForwarded()) station.acceptSamples(rxAudio);
 			else if (output.identActive()) station.acceptSamples(rc.identAudio(serverLevel.getGameTime()));
@@ -117,9 +125,39 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		keyedLastTick = keyed;
 	}
 
+	private static final boolean[] IDENT_KEYING = buildIdentKeying();
+
+	private static boolean[] buildIdentKeying() {
+		String callsign = "SKYFIELD";
+		java.util.ArrayList<Boolean> units = new java.util.ArrayList<>();
+		for (int i = 0; i < callsign.length(); i++) {
+			String pattern = switch (callsign.charAt(i)) {
+				case 'S' -> "...";
+				case 'K' -> "-.-";
+				case 'Y' -> "-.--";
+				case 'F' -> "..-.";
+				case 'I' -> "..";
+				case 'E' -> ".";
+				case 'L' -> ".-..";
+				case 'D' -> "-..";
+				default -> "";
+			};
+			for (int c = 0; c < pattern.length(); c++) {
+				int length = pattern.charAt(c) == '-' ? 3 : 1;
+				for (int u = 0; u < length; u++) units.add(true);
+				if (c + 1 < pattern.length()) units.add(false);
+			}
+			units.add(false); units.add(false); units.add(false);
+		}
+		boolean[] out = new boolean[units.size()];
+		for (int i = 0; i < out.length; i++) out[i] = units.get(i);
+		return out;
+	}
+
 	private double[] identAudio(long gameTick) {
 		double[] samples = new double[FRAME_SAMPLES];
-		boolean on = (gameTick % 10L) < 4L;
+		long unit = gameTick - identStartTick;
+		boolean on = unit >= 0L && unit < IDENT_KEYING.length && IDENT_KEYING[(int)unit];
 		if (!on) return samples;
 		for (int i = 0; i < samples.length; i++) {
 			samples[i] = 0.35 * Math.sin(2.0 * Math.PI * IDENT_FREQUENCY

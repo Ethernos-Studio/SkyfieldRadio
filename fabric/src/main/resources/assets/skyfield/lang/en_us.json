@@ -14,6 +14,7 @@
 	"block.skyfield.agp_144": "Skyfield™ A-GP-144 Ground-Plane Antenna",
 	"block.skyfield.agp_185": "Skyfield™ A-GP-185 Ground-Plane Antenna",
 	"block.skyfield.b_lifepo48l": "Skyfield™ B-LiFePO48L Storage Battery",
+	"block.skyfield.dl_1": "Skyfield™ DL-1 Duplexer",
 	"itemGroup.skyfield": "Skyfield™ Radio Equipment",
 	"item.skyfield.coax_2m": "2m Coaxial Feedline",
 	"item.skyfield.coax_5m": "5m Coaxial Feedline",
