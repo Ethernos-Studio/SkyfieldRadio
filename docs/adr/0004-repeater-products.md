@@ -1,0 +1,245 @@
+# ADR-0004：中继台产品族（P3-151E / RC-100 / DL-1 / GP 天线 / B-LiFePO48L）
+
+日期：2026-12-22  
+状态：草案，先定接口与连线，待实现
+
+## 1. 范围
+
+本轮目标是让 Skyfield 能组成一台基本可用的模拟 FM 中继台，并增加两种
+地面平面天线和一个方块储能设备。P3-151 **不实现**，只实现支持异频双工的
+**P3-151E**；两者不是同一机型。
+
+新增产品：
+
+- `P3-151E`：异频收发基地台，2 m 频段 FM/NFM，可独立设置 RX/TX 频率。
+- `RC-100`：中继控制台，支持定时台标、超时切断、DTMF、尾音消除。
+- `DL-1`：双工器，无源三端口（TX / RX / ANT）。
+- `B-LiFePO48L`：方块式 LiFePO4 储能，可临时存电。
+- `A-GP-144`：λ/4 地面平面天线，4 根地网辐条。
+- `A-GP-185`：5/8λ 地面平面天线，5 根地网辐条（按给定的近似模型实现）。
+
+## 2. 关键决定
+
+### 2.1 P3-151E 是双工电台，不是一个频率加一个按钮
+
+新增独立的双工能力，不破坏现有 F1-111 / F1-111M：
+
+- 电台状态至少包含：
+
+  ```text
+  rxFrequencyHz
+  txFrequencyHz
+  mode            FM / NFM（沿用现有模式）
+  txPower         5 / 10 / 25 W 档位（初始档位，待平衡后定稿）
+  rxAntennaPos
+  txAntennaPos
+  rxAudioPort / txAudioPort
+  ```
+
+- 接收链路始终使用 `rxFrequencyHz`，发射链路使用 `txFrequencyHz`。
+- 现有单频电台的 `frequencyHz` 保持兼容；P3-151E 不复用“一个频率同时发收”。
+- P3-151E 作为独立方块/物品机型注册，保留旧 `skyfield:transceiver` ID。
+  旧机器、旧存档、NBT 和模型 ID 不改名。
+- 默认 2 m 中继偏移可按 600 kHz 预设，但 RX/TX 两端必须都落在电台允许的
+  2 m 频段内，并且不能等于同频；允许用户手动输入异频组合。
+
+### 2.2 RC-100 通过两条单向音频线和 P3-151E 相连
+
+现有 Skyfield 音频线是有方向的单声道链路，所以不强行把收发混进一根线。
+初始方案使用两条现有音频线：
+
+```text
+P3-151E RX AUDIO OUT ──audio_cable──> RC-100 RX IN
+RC-100 TX OUT        ──audio_cable──> P3-151E TX AUDIO IN
+```
+
+两条线都使用现有音频线长度/距离校验和 48 kHz 服务端音频帧。
+后续如果需要，可以再加一根“双向/立体声”专用线，但不是本轮前提。
+
+连接 RC-100 后，P3-151E 的本地麦克风不参与转发，避免本地操作和控制器
+同时灌入发射音频；发射 PTT 由 RC-100 统一控制。RC-100 被拆除或断电后，
+恢复 P3-151E 原来的本地操作。
+
+### 2.3 DL-1 用于“两台天线或一根共享天线”二选一
+
+两种合法接线：
+
+**基础双天线（推荐调试先用）**
+
+```text
+P3-151E RX ANT ──coax──> A-GP-144 (λ/4 GP)
+P3-151E TX ANT ──coax──> A-GP-185 (5/8λ GP)
+```
+
+**单天线共享（需要 DL-1）**
+
+```text
+P3-151E TX ANT ──coax──> DL-1 TX
+P3-151E RX ANT ──coax──> DL-1 RX
+                             DL-1 ANT ──coax──> A-GP-185
+```
+
+DL-1 初始模型参数：
+
+- 三个同轴端口：`TX`、`RX`、`ANT`
+- 发射到接收方向提供高隔离度（初始按约 60–80 dB、频差相关衰减建模）
+- TX/RX 通路各自有插入损耗（初值约 1–1.5 dB，待标定）
+- 不做完整腔体滤波器的三维电磁仿真；隔离度不足会导致自激/减敏
+- 双天线直连时不用 DL-1，也不应把 DL-1 的 ANT 端当普通馈线端点使用
+
+建议单天线优先用 A-GP-185；如果工作频率落到其窄带宽外或需要更宽覆盖，
+改用 A-GP-144。两副天线的设计频率/长度属于各自天线数据，**不能把
+A-B-0487 / A-I-0487 的 0.487 m 电气长度套给 A-GP 系列**。
+
+### 2.4 天线按型号数据化，不再使用一个全局几何常量
+
+新增 `AntennaSpec` / 每型号几何数据：
+
+```text
+id
+displayName
+type                  DIPOLE / GROUND_PLANE
+designFrequencyHz
+electricalElementLengthMeters
+radialCount
+groundPlaneModel      approximate quarter-wave / five-eighth-wave
+feedGeometry / gain / bandwidth
+swr50(frequencyHz)
+```
+
+初始值：
+
+- `A-GP-144`：λ/4 GP，4 根辐条，电长度由工作频率计算；初始覆盖 2 m 频段。
+- `A-GP-185`：5/8λ GP，5 根辐条，按 5/8λ 近似编码/几何模型；同样覆盖 2 m。
+- GP 天线的增益、仰角、带宽和 SWR 必须按型号查表/计算，不能复用 whip 的
+  `AntennaBlockEntity.GEOMETRY` 常量。
+- 型号后缀只负责命名；实际电气长度、设计频率和馈电模型是显式数据。
+
+初始可先用简化模型（λ/4、5/8λ 细线近似 + 地网数量修正），并在文档/测试中
+标注“近似值”，不冒充 MoM/全波仿真。
+
+### 2.5 B-LiFePO48L 是储能节点
+
+作为独立方块：
+
+- 储能容量初值按 **12.8 V / 48 Ah LiFePO4**：
+  `12.8 × 48 × 3600 = 2,211,840 J`。
+  按 Skyfield 当前 `1 E = 0.05 J` 换算约为 **44,236,800 E**。
+- 可充电、可放电，作为 Skyfield 自家电源线网络端点；允许的最大充/放
+  功率初值按现有适配器上限约 1,000 E/t，实际可用 `min(上限, 网络/设备请求)`。
+- 不是发电机，不会凭空产生能量；拆下后掉落自身（或按普通方块掉落规则）。
+- 初始只需一个能量显示/状态 UI（能量、充放电方向、插线状态），不实现
+  复杂的 SOC 曲线、温度和内阻保护；后续可作为中继台短时掉电续航。
+
+## 3. RC-100 中继控制状态机
+
+RC-100 是服务端权威的音频/控制节点，不依赖客户端常驻。其输入为：
+
+- P3-151E RX 解调后的 PCM、squelch/载波状态、RX 信号质量
+- 电源状态
+- 控制面板或命令的配置
+
+输出：
+
+- 给 P3-151E 的 TX 音频 PCM
+- P3-151E 的 TX PTT / 静音控制
+- 状态、日志、面板显示
+
+### 3.1 重复转发
+
+```text
+IDLE
+  └─ RX 有效且 repeaterEnabled → RX_HOLD
+RX_HOLD
+  ├─ 持续有效 → 转发到 TX（经 tail guard 缓冲）
+  └─ RX 消失 → TAIL（保持 tailMs，默认 400 ms）
+TAIL
+  └─ 到期 → TX 结束，回 IDLE；期间不转发接收噪声尾巴
+```
+
+- 初始音频缓冲/尾音保护：约 80–120 ms 前瞻，检测到 RX 结束时丢弃
+  尾部噪声，再按 `tailMs` 保持 PTT，避免“尾音”被重复出去。
+- 不添加默认 courtesy beep；可以留作未来配置。
+- 连续发射计时在 RX_HOLD 中累加，TAIL 不计入用户超时。
+
+### 3.2 超时切断
+
+- `timeoutSeconds` 默认 180 s，可配置（最小建议 30 s）。
+- 持续 RX 超过阈值：
+  - 停止转发并立刻释放 TX
+  - 锁定 repeater，直到 RX 信号消失一段时间（初始 2 s）或 DTMF 复位
+  - 面板状态显示 `TIMEOUT`
+- 超时不能靠用户继续按 PTT 绕过；需要新的 RX 静默/复位周期。
+
+### 3.3 定时台标
+
+- `identEnabled`、`identCallsign`、`identIntervalMinutes`（默认 10 分钟）
+- 周期按“空闲/最近一次台标时间”计算；用户语音进行中不打断，等空闲窗口发。
+- 初始台标生成使用已有 CW 音频路径（`CwTone`/`CwBaseband`），不依赖外部
+  WAV；以后可加预录语音/WAV 台标。
+- 发台标时由 RC-100 控制 P3-151E TX PTT，消耗 P3-151E 电量，并写日志。
+
+### 3.4 DTMF
+
+- 接收 RX 音频中标准 697–1633 Hz DTMF 矩阵；连续音最短约 40 ms，
+  数字间静音最短约 40 ms；解码器放在 Groundwave 纯 Java 层，便于离线测试。
+- 初始默认命令（可配置）：
+
+  ```text
+  *       切换 repeater 允许/禁止转发
+  #       立即发送一次台标
+  ```
+
+- DTMF 只影响中继控制，不把控制音转发到 TX（可通过 tail guard 消掉）。
+- 以后可扩展为多位数管理码；本轮不引入复杂权限系统。
+
+### 3.5 定时器/供电/日志
+
+- RC-100 由 Skyfield 电源线供电，初值功耗建议 10–20 E/t（占位值）。
+- P3-151E 与 RC-100 断电都使转发停止；B-LiFePO48L 可在电力网中短时供电。
+- 每秒左右输出节流日志：RC 状态、RX/TX 频率、RX 是否打开、当前保持/
+  超时/台标阶段、已转发秒数、DTMF 最近命令。
+
+## 4. 与现有 Skyfield 代码的关系
+
+实现时优先复用：
+
+- `RadioDefinition`、`PanelSpec`：P3-151E 的机型和双工能力元数据
+- `TransceiverBlockEntity` 的供电、天线、音频、P3 广播/日志基础设施
+- `ReceptionService`：P3-151E 的 RX 频率接收路径
+- `AudioStreamService`/`MicFramer`：服务端 48 kHz 音频帧
+- `AntennaBlockEntity` 的天线连接/馈线/SWR 机械
+- `PowerAdapterBlockEntity`：Skyfield 自家电源线网络
+- Groundwave `DipoleGeometry`/`CwTone` 等纯 Java 计算
+
+需要新增/拆出的最小接口：
+
+- 双工电台状态与 TX/RX 频率校验
+- 天线的每型号 `AntennaSpec`（不能继续全局常量几何）
+- 服务端 `RepeaterController` 纯 Java 状态机（Groundwave 或 Skyfield rig）
+- `RepeaterControllerBlockEntity`（RC-100）及两条音频线的端点绑定
+- `DuplexerBlockEntity`（DL-1）三端口链路与隔离/损耗模型
+- `StorageBlockEntity`（B-LiFePO48L）与电源线端点
+
+现有 F1-111/F1-111M、旧天线和旧电源/馈线 ID 全部保留；本次新增 ID 建议：
+`skyfield:p3_151e`、`skyfield:rc_100`、`skyfield:dl_1`、
+`skyfield:b_lifepo48l`、`skyfield:agp_144`、`skyfield:agp_185`。
+
+## 5. 实施顺序
+
+1. 先写纯 Java 的 `DtmfDecoder`、`RepeaterController` 状态机和双工器/GP
+   天线数据模型，写离线测试与日志。
+2. 给 P3-151E 增加双工电台状态、面板和 TX/RX 两条接收/发射路径；
+   验证同频互听静音、两路音频和功率/SWR。
+3. 加 RC-100 块、两条音频线绑定、PTT/转发/尾音/超时/台标/DTMF；
+   用无客户端得纯 Java 场景测试和服务器日志验证。
+4. 加 DL-1、A-GP-144、A-GP-185、B-LiFePO48L；最后用两台客户端做
+   双天线和单天线共享两种接线实测。
+
+## 6. 本轮明确不做
+
+- 不实现 P3-151 非 E 型号。
+- 不做完整三维天线电磁求解器或腔体滤波器 CAD 仿真。
+- 不把 0.487 m 作为所有天线通用数据；只有 A-B-0487 与 A-I-0487 使用
+  该 48.7 cm 电气长度。
+- 不在没有实测前把 DL-1 隔离度、GP 增益或 RC-100 默认值当作已标定结果。
