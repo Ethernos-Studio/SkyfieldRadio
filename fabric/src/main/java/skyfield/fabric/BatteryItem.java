@@ -9,16 +9,14 @@ import java.util.function.Consumer;
 import team.reborn.energy.api.base.SimpleEnergyItem;
 
 /**
- * Skyfield L2A: Li-ion, 2 x 3.7 V (7.4 V nominal), A-size, 11,100 mWh.
- *
- * Skyfield keeps 1 E/t = 1 W and one tick is 0.05 s, so 1 E = 0.05 J.
- * 11,100 mWh = 39,960 J = 799,200 E.
+ * Skyfield B-L2A: Li-ion, 2 x 3.7 V (7.4 V nominal), A-size.
+ * Capacity is stored in the Team Reborn Energy unit (E), not J/Wh:
+ * 40,000 E = 10 coal = 53.33 planks (coal 4,000 E, plank 750 E).
  */
 public final class BatteryItem extends Item implements SimpleEnergyItem {
-	public static final long CAPACITY_E = 799_200L;
+	public static final long CAPACITY_E = 40_000L;
 	public static final long MAX_TRANSFER_E_PER_TICK = 1_000L;
 	public static final double NOMINAL_VOLTS = 7.4;
-	public static final int STORED_MWH = 11_100;
 	private static final double INTERNAL_RESISTANCE_OHMS = 0.16;
 	private static final double[] SOC_POINTS = {0.0, 0.05, 0.10, 0.20, 0.30, 0.50, 0.70, 0.90, 1.0};
 	private static final double[] VOLT_POINTS = {6.00, 6.40, 6.80, 7.00, 7.20, 7.40, 7.70, 8.00, 8.40};
@@ -49,9 +47,10 @@ public final class BatteryItem extends Item implements SimpleEnergyItem {
 		double percent = 100.0 * stored / CAPACITY_E;
 		consumer.accept(Component.literal(String.format(java.util.Locale.ROOT,
 			"电量：%d / %d E (%.1f%%)", stored, CAPACITY_E, percent)));
+		consumer.accept(Component.literal("TRE 参考：" + TeamRebornEnergy.equivalent(CAPACITY_E)));
 		consumer.accept(Component.literal(String.format(java.util.Locale.ROOT,
 			"电压：%.2f V（2S Li-ion，内阻 %.2f Ω）", voltageForEnergy(stored), INTERNAL_RESISTANCE_OHMS)));
-		consumer.accept(Component.literal("Li-ion · 7.4 V (2×3.7 V) · 11,100 mWh · A型"));
+		consumer.accept(Component.literal("Li-ion · 7.4 V (2×3.7 V) · A型"));
 	}
 
 	public static double stateOfCharge(long storedE) {

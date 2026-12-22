@@ -162,7 +162,7 @@ final class TransceiverScreen extends Screen {
 		this.text(g, this.str("frequencyText") + "  " + this.str("mode"), 16, 32, lcdColor);
 		this.text(
 			g,
-			String.format(java.util.Locale.ROOT, "%.0f W   %d / %d", this.num("power"), (long)this.num("energy"), (long)this.num("capacity")),
+			String.format(java.util.Locale.ROOT, "%.0f W   %d / %d E", this.num("power"), (long)this.num("energy"), (long)this.num("capacity")),
 			16,
 			46,
 			lcdColor
