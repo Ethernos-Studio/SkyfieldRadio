@@ -23,7 +23,7 @@ final class TransceiverScreen extends Screen {
 	private int h;
 
 	TransceiverScreen(JsonObject data) {
-		super(Component.literal(data.has("model") ? data.get("model").getAsString() : "Skyfield™ F-145o"));
+		super(Component.literal(data.has("model") ? data.get("model").getAsString() : "Skyfield™ F1-111"));
 		this.data = data;
 		this.lastJson = data.toString();
 	}

@@ -16,7 +16,7 @@ final class BatteryChargerScreen extends Screen {
 	private int h;
 
 	BatteryChargerScreen(JsonObject data) {
-		super(Component.literal("Skyfield™ 标准万用电池充电器"));
+		super(Component.literal("Skyfield™ PBA E1 电池充电器"));
 		this.data = data;
 	}
 

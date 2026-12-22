@@ -12,7 +12,7 @@ final class SkyfieldRadios {
 	static final double[] POWERS = {5.0, 10.0};
 	static final RadioDefinition VHF_HANDHELD = new RadioDefinition(
 		"skyfield:vhf_handheld",
-		"Skyfield™ F-145o",
+		"Skyfield™ F1-111",
 		List.of(new Band("2 m", 144_000_000L, 148_000_000L)),
 		Set.of(Mode.FM, Mode.NFM),
 		10.0,
@@ -26,7 +26,7 @@ final class SkyfieldRadios {
 	);
 	static final RadioDefinition VHF_HANDHELD_MO = new RadioDefinition(
 		"skyfield:vhf_handheld_mo",
-		"Skyfield™ F-145Mo",
+		"Skyfield™ F1-111M",
 		List.of(new Band("2 m", 144_000_000L, 148_000_000L)),
 		Set.of(Mode.FM, Mode.NFM),
 		10.0,

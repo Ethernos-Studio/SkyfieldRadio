@@ -17,7 +17,7 @@ final class AudioConsoleScreen extends Screen {
 	private int h;
 
 	AudioConsoleScreen(JsonObject data) {
-		super(Component.literal("Skyfield™ 自动语音控制台"));
+		super(Component.literal("Skyfield™ AVC-100 自动语音控制台"));
 		this.data = data;
 		this.lastJson = data.toString();
 	}

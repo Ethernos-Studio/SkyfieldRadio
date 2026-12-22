@@ -87,7 +87,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 		if (this.hub) {
 			return "Skyfield™ Power Hub";
 		}
-		return this.advanced ? "Skyfield™ Advanced Power Adapter" : "Skyfield™ Standard Power Adapter";
+		return this.advanced ? "Skyfield™ PB-1 Power Adapter Pro" : "Skyfield™ PB-1 Power Adapter";
 	}
 
 	public List<PowerLink> links() {

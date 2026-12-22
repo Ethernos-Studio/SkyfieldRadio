@@ -14,7 +14,7 @@ final class HandheldInstallScreen extends Screen {
 	private int top;
 
 	HandheldInstallScreen(JsonObject data) {
-		super(Component.literal("Skyfield™ F-145Mo · 电池 / 天线安装"));
+		super(Component.literal("Skyfield™ F1-111M · 电池 / 天线安装"));
 		this.data = data;
 	}
 
@@ -64,10 +64,10 @@ final class HandheldInstallScreen extends Screen {
 		boolean hasBat = this.data.has("hasBattery") && this.data.get("hasBattery").getAsBoolean();
 		boolean hasAnt = this.data.has("hasAntenna") && this.data.get("hasAntenna").getAsBoolean();
 		g.text(this.font, hasBat
-			? String.format("电池槽：Skyfield™ L2A电池 — %d / %d E", this.data.get("batteryEnergy").getAsLong(),
-				this.data.get("batteryCapacity").getAsLong()) : "电池槽：空（需要 Skyfield™ L2A 电池）",
+			? String.format("电池槽：Skyfield™ B-L2A 电池 — %d / %d E", this.data.get("batteryEnergy").getAsLong(),
+				this.data.get("batteryCapacity").getAsLong()) : "电池槽：空（需要 Skyfield™ B-L2A 电池）",
 			x + 14, y + 38, hasBat ? 0xFF7FE8C8 : 0xFFFFC857, false);
-		g.text(this.font, hasAnt ? "天线槽：胶棒天线已安装" : "天线槽：空（需要 MCX 胶棒天线）",
+		g.text(this.font, hasAnt ? "天线槽：Skyfield™ A-B-0487 胶棒天线已安装" : "天线槽：空（需要 MCX A-B-0487 胶棒天线）",
 			x + 14, y + 62, hasAnt ? 0xFF7FE8C8 : 0xFFFFC857, false);
 		g.text(this.font, "装入会从背包自动取对应物品；可随时取下。", x + 14, y + 86, 0xFF9FB3C8, false);
 		g.text(this.font, "MCX 天线直接插在手台上，不需要馈线。", x + 14, y + 100, 0xFF9FB3C8, false);

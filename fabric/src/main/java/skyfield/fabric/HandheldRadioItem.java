@@ -48,13 +48,13 @@ public final class HandheldRadioItem extends Item implements FabricItem {
 		if (offhand.getItem() == SkyfieldMod.L2A_BATTERY_ITEM && !HandheldStationService.hasBattery(stack)) {
 			HandheldStationService.insertBattery(stack, offhand);
 			offhand.shrink(1);
-			serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal("已装入 Skyfield™ L2A电池"));
+			serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal("已装入 Skyfield™ B-L2A 电池"));
 			return InteractionResult.SUCCESS;
 		}
 		if (offhand.getItem() instanceof HandheldAntennaItem && !HandheldStationService.hasAntenna(stack)) {
 			if (HandheldStationService.installAntenna(stack, offhand)) {
 				offhand.shrink(1);
-				serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal("已装上标准移动电台胶棒天线"));
+				serverPlayer.sendOverlayMessage(net.minecraft.network.chat.Component.literal("已装上 Skyfield™ A-B-0487 胶棒天线"));
 			}
 			return InteractionResult.SUCCESS;
 		}

@@ -118,7 +118,7 @@ public final class SkyfieldJadePlugin implements IWailaPlugin {
 				return;
 			}
 			if (tag.contains("antenna_swr")) {
-				tooltip.add(Component.literal(String.format(Locale.ROOT, "VHF 鞭状天线 · SWR %.2f",
+				tooltip.add(Component.literal(String.format(Locale.ROOT, "Skyfield™ A-I-0487 鞭状天线 · SWR %.2f",
 					tag.getDoubleOr("antenna_swr", AntennaBlockEntity.DEFAULT_SWR))));
 				return;
 			}

@@ -44,7 +44,7 @@ public final class AudioCableItem extends Item {
 				serverPlayer.sendOverlayMessage(Component.literal("该收发信机已经连接了音频线"));
 			} else {
 				SELECTED.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters));
-				serverPlayer.sendOverlayMessage(Component.literal("已选择收发信机（" + wire.meters + " 米音频线）；右键自动语音控制台完成连接"));
+				serverPlayer.sendOverlayMessage(Component.literal("已选择收发信机（" + wire.meters + " 米音频线）；右键 AVC-100 自动语音控制台完成连接"));
 			}
 			return InteractionResult.SUCCESS;
 		}

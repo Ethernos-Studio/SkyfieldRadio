@@ -59,12 +59,12 @@ public final class PowerWireItem extends Item {
 		}
 		if (serverLevel.getBlockEntity(clicked) instanceof PowerAdapterBlockEntity node) {
 			SELECTED_ADAPTER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters()));
-			String kind = node.isHub() ? "电源集线器" : node.isAdvanced() ? "高级电源适配器" : "电源适配器";
+		String kind = node.isHub() ? "电源集线器" : node.isAdvanced() ? "PB-1 电源适配器 Pro" : "PB-1 电源适配器";
 			serverPlayer.sendOverlayMessage(Component.literal("已选择" + kind + "（" + wire.meters() + " 米线）；右键收发信机完成连接"));
 			return InteractionResult.SUCCESS;
 		}
 		if (pending == null) {
-			serverPlayer.sendOverlayMessage(Component.literal("先用电源线右键电源适配器或集线器选择供电端"));
+			serverPlayer.sendOverlayMessage(Component.literal("先用电源线右键 PB-1 电源适配器或集线器选择供电端"));
 			return InteractionResult.SUCCESS;
 		}
 		if (wire.meters() != pending.meters()) {
@@ -74,7 +74,7 @@ public final class PowerWireItem extends Item {
 		BlockPos selected = pending.adapter();
 		if (!(serverLevel.getBlockEntity(selected) instanceof PowerAdapterBlockEntity adapter)) {
 			SELECTED_ADAPTER.remove(serverPlayer.getUUID());
-			serverPlayer.sendOverlayMessage(Component.literal("所选电源适配器已不存在"));
+			serverPlayer.sendOverlayMessage(Component.literal("所选 PB-1 电源适配器已不存在"));
 			return InteractionResult.SUCCESS;
 		}
 		if (!(serverLevel.getBlockEntity(clicked) instanceof TransceiverBlockEntity)
