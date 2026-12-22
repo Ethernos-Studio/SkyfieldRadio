@@ -47,7 +47,6 @@ public final class BatteryItem extends Item implements SimpleEnergyItem {
 		double percent = 100.0 * stored / CAPACITY_E;
 		consumer.accept(Component.literal(String.format(java.util.Locale.ROOT,
 			"电量：%d / %d E (%.1f%%)", stored, CAPACITY_E, percent)));
-		consumer.accept(Component.literal("TRE 参考：" + TeamRebornEnergy.equivalent(CAPACITY_E)));
 		consumer.accept(Component.literal(String.format(java.util.Locale.ROOT,
 			"电压：%.2f V（2S Li-ion，内阻 %.2f Ω）", voltageForEnergy(stored), INTERNAL_RESISTANCE_OHMS)));
 		consumer.accept(Component.literal("Li-ion · 7.4 V (2×3.7 V) · A型"));
