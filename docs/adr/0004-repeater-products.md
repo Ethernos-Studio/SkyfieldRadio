@@ -1,4 +1,4 @@
-# ADR-0004：中继台产品族（P3-151E / RC-100 / DL-1 / GP 天线 / B-LiFePO48L）
+# ADR-0004：中继台产品族（F3-151E / RC-100 / DL-1 / GP 天线 / B-LiFePO48L）
 
 日期：2026-12-22  
 状态：草案，先定接口与连线，待实现
@@ -6,12 +6,12 @@
 ## 1. 范围
 
 本轮目标是让 Skyfield 能组成一台基本可用的模拟 FM 中继台，并增加两种
-地面平面天线和一个方块储能设备。P3-151 **不实现**，只实现支持异频双工的
-**P3-151E**；两者不是同一机型。
+地面平面天线和一个方块储能设备。F3-151 **不实现**，只实现支持异频双工的
+**F3-151E**；两者不是同一机型。
 
 新增产品：
 
-- `P3-151E`：异频收发基地台，2 m 频段 FM/NFM，可独立设置 RX/TX 频率。
+- `F3-151E`：异频收发基地台，UHF/VHF 双频段 FM/NFM，可独立设置 RX/TX 频率。
 - `RC-100`：中继控制台，支持定时台标、超时切断、DTMF、尾音消除。
 - `DL-1`：双工器，无源三端口（TX / RX / ANT）。
 - `B-LiFePO48L`：方块式 LiFePO4 储能，可临时存电。
@@ -33,15 +33,15 @@ F{可用频段Hex}-{代际}{P_n}{P_k}[M手台|C车载|E扩展|L精简]
 - `F1-111`：频段 `1` = VHF only，代际 1，`P_n=1`、`P_k=1`，
   最大 `1 × 10^1 = 10 W`。
 - `F1-111M`：与 F1-111 同频段/同功率，`M` 表示手台，最大 10 W。
-- `P3-151E`：P 系列第 3 代，按 `P_n=15`、`P_k=1` 解读，最大
-  `15 × 10^1 = 150 W`；`E` 表示扩展双工型号。
+- `F3-151E`：频段 `3` = VHF(1)+UHF(2)，第 1 代，`P_n=5`、`P_k=1`，
+  最大 `5 × 10^1 = 50 W`；`E` 表示扩展双工型号。
 
 后续新增电台必须先写出频段掩码、代际和 P_n/P_k 的解析结果；不能只写
 “5/10/25 W”这类与型号无关的占位功率。
 
 ## 2. 关键决定
 
-### 2.1 P3-151E 是双工电台，不是一个频率加一个按钮
+### 2.1 F3-151E 是双工电台，不是一个频率加一个按钮
 
 新增独立的双工能力，不破坏现有 F1-111 / F1-111M：
 
@@ -51,35 +51,36 @@ F{可用频段Hex}-{代际}{P_n}{P_k}[M手台|C车载|E扩展|L精简]
   rxFrequencyHz
   txFrequencyHz
   mode            FM / NFM（沿用现有模式）
-  txPower         P3-151E 最大 150 W；按命名规则取 P_n=15、P_k=1
+  txPower         F3-151E 最大 50 W；按命名规则取 P_n=5、P_k=1
   rxAntennaPos
   txAntennaPos
   rxAudioPort / txAudioPort
   ```
 
 - 接收链路始终使用 `rxFrequencyHz`，发射链路使用 `txFrequencyHz`。
-- 现有单频电台的 `frequencyHz` 保持兼容；P3-151E 不复用“一个频率同时发收”。
-- P3-151E 作为独立方块/物品机型注册，保留旧 `skyfield:transceiver` ID。
+- 现有单频电台的 `frequencyHz` 保持兼容；F3-151E 不复用“一个频率同时发收”。
+- F3-151E 作为独立方块/物品机型注册，保留旧 `skyfield:transceiver` ID。
   旧机器、旧存档、NBT 和模型 ID 不改名。
-- 默认 2 m 中继偏移可按 600 kHz 预设，但 RX/TX 两端必须都落在电台允许的
-  2 m 频段内，并且不能等于同频；允许用户手动输入异频组合。
+- 默认中继偏移：VHF 可按 600 kHz、UHF 可按 5 MHz 预设；RX/TX 两端必须
+  都落在电台允许的 U/V 频段内，并且不能等于同频；允许手动输入异频组合。
+  初始频段范围沿用 Skyfield 的 2 m VHF，并新增 70 cm UHF（约 430–440 MHz）。
 
-### 2.2 RC-100 通过两条单向音频线和 P3-151E 相连
+### 2.2 RC-100 通过两条单向音频线和 F3-151E 相连
 
 现有 Skyfield 音频线是有方向的单声道链路，所以不强行把收发混进一根线。
 初始方案使用两条现有音频线：
 
 ```text
-P3-151E RX AUDIO OUT ──audio_cable──> RC-100 RX IN
-RC-100 TX OUT        ──audio_cable──> P3-151E TX AUDIO IN
+F3-151E RX AUDIO OUT ──audio_cable──> RC-100 RX IN
+RC-100 TX OUT        ──audio_cable──> F3-151E TX AUDIO IN
 ```
 
 两条线都使用现有音频线长度/距离校验和 48 kHz 服务端音频帧。
 后续如果需要，可以再加一根“双向/立体声”专用线，但不是本轮前提。
 
-连接 RC-100 后，P3-151E 的本地麦克风不参与转发，避免本地操作和控制器
+连接 RC-100 后，F3-151E 的本地麦克风不参与转发，避免本地操作和控制器
 同时灌入发射音频；发射 PTT 由 RC-100 统一控制。RC-100 被拆除或断电后，
-恢复 P3-151E 原来的本地操作。
+恢复 F3-151E 原来的本地操作。
 
 ### 2.3 DL-1 用于“两台天线或一根共享天线”二选一
 
@@ -88,15 +89,15 @@ RC-100 TX OUT        ──audio_cable──> P3-151E TX AUDIO IN
 **基础双天线（推荐调试先用）**
 
 ```text
-P3-151E RX ANT ──coax──> A-GP-144 (λ/4 GP)
-P3-151E TX ANT ──coax──> A-GP-185 (5/8λ GP)
+F3-151E RX ANT ──coax──> A-GP-144 (λ/4 GP)
+F3-151E TX ANT ──coax──> A-GP-185 (5/8λ GP)
 ```
 
 **单天线共享（需要 DL-1）**
 
 ```text
-P3-151E TX ANT ──coax──> DL-1 TX
-P3-151E RX ANT ──coax──> DL-1 RX
+F3-151E TX ANT ──coax──> DL-1 TX
+F3-151E RX ANT ──coax──> DL-1 RX
                              DL-1 ANT ──coax──> A-GP-185
 ```
 
@@ -156,14 +157,14 @@ swr50(frequencyHz)
 
 RC-100 是服务端权威的音频/控制节点，不依赖客户端常驻。其输入为：
 
-- P3-151E RX 解调后的 PCM、squelch/载波状态、RX 信号质量
+- F3-151E RX 解调后的 PCM、squelch/载波状态、RX 信号质量
 - 电源状态
 - 控制面板或命令的配置
 
 输出：
 
-- 给 P3-151E 的 TX 音频 PCM
-- P3-151E 的 TX PTT / 静音控制
+- 给 F3-151E 的 TX 音频 PCM
+- F3-151E 的 TX PTT / 静音控制
 - 状态、日志、面板显示
 
 ### 3.1 重复转发
@@ -198,7 +199,7 @@ TAIL
 - 周期按“空闲/最近一次台标时间”计算；用户语音进行中不打断，等空闲窗口发。
 - 初始台标生成使用已有 CW 音频路径（`CwTone`/`CwBaseband`），不依赖外部
   WAV；以后可加预录语音/WAV 台标。
-- 发台标时由 RC-100 控制 P3-151E TX PTT，消耗 P3-151E 电量，并写日志。
+- 发台标时由 RC-100 控制 F3-151E TX PTT，消耗 F3-151E 电量，并写日志。
 
 ### 3.4 DTMF
 
@@ -217,7 +218,7 @@ TAIL
 ### 3.5 定时器/供电/日志
 
 - RC-100 由 Skyfield 电源线供电，初值功耗建议 10–20 E/t（占位值）。
-- P3-151E 与 RC-100 断电都使转发停止；B-LiFePO48L 可在电力网中短时供电。
+- F3-151E 与 RC-100 断电都使转发停止；B-LiFePO48L 可在电力网中短时供电。
 - 每秒左右输出节流日志：RC 状态、RX/TX 频率、RX 是否打开、当前保持/
   超时/台标阶段、已转发秒数、DTMF 最近命令。
 
@@ -225,9 +226,9 @@ TAIL
 
 实现时优先复用：
 
-- `RadioDefinition`、`PanelSpec`：P3-151E 的机型和双工能力元数据
+- `RadioDefinition`、`PanelSpec`：F3-151E 的机型和双工能力元数据
 - `TransceiverBlockEntity` 的供电、天线、音频、P3 广播/日志基础设施
-- `ReceptionService`：P3-151E 的 RX 频率接收路径
+- `ReceptionService`：F3-151E 的 RX 频率接收路径
 - `AudioStreamService`/`MicFramer`：服务端 48 kHz 音频帧
 - `AntennaBlockEntity` 的天线连接/馈线/SWR 机械
 - `PowerAdapterBlockEntity`：Skyfield 自家电源线网络
@@ -250,7 +251,7 @@ TAIL
 
 1. 先写纯 Java 的 `DtmfDecoder`、`RepeaterController` 状态机和双工器/GP
    天线数据模型，写离线测试与日志。
-2. 给 P3-151E 增加双工电台状态、面板和 TX/RX 两条接收/发射路径；
+2. 给 F3-151E 增加双工电台状态、面板和 TX/RX 两条接收/发射路径；
    验证同频互听静音、两路音频和功率/SWR。
 3. 加 RC-100 块、两条音频线绑定、PTT/转发/尾音/超时/台标/DTMF；
    用无客户端得纯 Java 场景测试和服务器日志验证。
@@ -259,8 +260,16 @@ TAIL
 
 ## 6. 本轮明确不做
 
-- 不实现 P3-151 非 E 型号。
+- 不实现 F3-151 非 E 型号。
 - 不做完整三维天线电磁求解器或腔体滤波器 CAD 仿真。
 - 不把 0.487 m 作为所有天线通用数据；只有 A-B-0487 与 A-I-0487 使用
   该 48.7 cm 电气长度。
 - 不在没有实测前把 DL-1 隔离度、GP 增益或 RC-100 默认值当作已标定结果。
+
+## 7. 当前进度（2026-12-22）
+
+- 型号已按用户更正为 **F3-151E**：频段掩码 3（VHF+UHF），第 1 代，
+  `P_n=5`、`P_k=1`，最大 50 W，E = 扩展双工。
+- Groundwave 已加入纯 Java 的 `DtmfDecoder` 与 `RepeaterController`
+  状态机及单元测试；尚未接入 RC-100 方块、音频线和 F3-151E 硬件。
+- 下一步：F3-151E 双工收发状态、天线型号、RC-100 音频端点。
