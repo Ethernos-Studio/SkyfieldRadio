@@ -2,6 +2,7 @@ package skyfield.fabric;
 
 import dev.groundwave.antenna.DipoleGeometry;
 import dev.groundwave.antenna.GroundPlaneGeometry;
+import dev.groundwave.antenna.HalfWaveDipole;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -38,6 +39,14 @@ public final class AntennaBlockEntity extends BlockEntity {
 		if (block == SkyfieldMod.AGP_144) return GP_144.gainDbi();
 		if (block == SkyfieldMod.AGP_185) return GP_185.gainDbi();
 		return DEFAULT_GAIN_DBI;
+	}
+
+	/** Directional gain toward (dx,dy,dz) from the antenna feed point. */
+	public double gainDbiToward(double dx, double dy, double dz) {
+		var block = this.getBlockState().getBlock();
+		if (block == SkyfieldMod.AGP_144) return GP_144.gainDbiToward(dx, dy, dz);
+		if (block == SkyfieldMod.AGP_185) return GP_185.gainDbiToward(dx, dy, dz);
+		return HalfWaveDipole.gainDbi(dx, dy, dz);
 	}
 
 	public double electricalElementLengthMeters() {

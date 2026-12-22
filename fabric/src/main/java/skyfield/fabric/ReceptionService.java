@@ -253,8 +253,8 @@ final class ReceptionService {
 			double dy = rxAntenna.y - txAntenna.y;
 			double dz = rxAntenna.z - txAntenna.z;
 			double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
-			double txGainDbi = HalfWaveDipole.gainDbi(dx, dy, dz);
-			double rxGainDbi = HalfWaveDipole.gainDbi(-dx, -dy, -dz);
+			double txGainDbi = blockAntennaGainDbi(level, tx.antennaPos, dx, dy, dz);
+			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz);
 			double pathLossDb;
 			if (tx.frequencyHz >= Skywave.MIN_HF_HZ && tx.frequencyHz <= Skywave.MAX_HF_HZ) {
 				Skywave.Result sky = Skywave.evaluate(tx.frequencyHz, Math.sqrt(dx * dx + dz * dz), Skywave.Profile.DAY);
@@ -301,9 +301,9 @@ final class ReceptionService {
 				double dx = rxAntenna.x - txAntenna.x;
 				double dy = rxAntenna.y - txAntenna.y;
 				double dz = rxAntenna.z - txAntenna.z;
-				double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
-				double txGainDbi = HalfWaveDipole.gainDbi(dx, dy, dz);
-				double rxGainDbi = HalfWaveDipole.gainDbi(-dx, -dy, -dz);
+			double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
+			double txGainDbi = HalfWaveDipole.gainDbi(dx, dy, dz);
+			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz);
 				double pathLossDb;
 				if (txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ) {
 					Skywave.Result sky = Skywave.evaluate(txFrequency, Math.sqrt(dx * dx + dz * dz), Skywave.Profile.DAY);
@@ -469,6 +469,23 @@ final class ReceptionService {
 		return level.getBlockEntity(antennaPos) instanceof AntennaBlockEntity antenna
 			? antenna.swrAtCurrentModel(frequencyHz)
 			: AntennaBlockEntity.swrAt(frequencyHz);
+	}
+
+	private static double blockAntennaGainDbi(Level level, BlockPos antennaPos, double dx, double dy, double dz) {
+		if (antennaPos != null && level.getBlockEntity(antennaPos) instanceof AntennaBlockEntity antenna) {
+			return antenna.gainDbiToward(dx, dy, dz);
+		}
+		return HalfWaveDipole.gainDbi(dx, dy, dz);
+	}
+
+	private static double receiverAntennaGainDbi(Level level, BlockPos receiverBlockPos, double dx, double dy, double dz) {
+		if (receiverBlockPos != null
+			&& level.getBlockEntity(receiverBlockPos) instanceof TransceiverBlockEntity receiver
+			&& receiver.antennaPos != null
+			&& level.getBlockEntity(receiver.antennaPos) instanceof AntennaBlockEntity antenna) {
+			return antenna.gainDbiToward(dx, dy, dz);
+		}
+		return HalfWaveDipole.gainDbi(dx, dy, dz);
 	}
 	private static volatile boolean HAMRADIO_BRIDGE_LOGGED;
 
