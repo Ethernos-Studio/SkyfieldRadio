@@ -45,6 +45,22 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		super(SkyfieldMod.REPEATER_CONTROLLER_ENTITY, pos, state);
 	}
 
+	public dev.groundwave.repeater.RepeaterController.State state() {
+		return controller.state();
+	}
+
+	public boolean repeaterEnabled() {
+		return controller.repeaterEnabled();
+	}
+
+	public void toggleEnabled() {
+		controller.onDtmf('*');
+	}
+
+	public void requestIdent() {
+		controller.onDtmf('#');
+	}
+
 	static void tick(Level level, BlockPos pos, BlockState state, RepeaterControllerBlockEntity rc) {
 		if (level.isClientSide() || !(level instanceof ServerLevel serverLevel)) return;
 		if (rc.energyStorage.amount < ENERGY_PER_TICK) {

@@ -54,7 +54,7 @@ public final class RepeaterControllerBlock extends BaseEntityBlock {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (player instanceof ServerPlayer serverPlayer && level.getBlockEntity(pos) instanceof RepeaterControllerBlockEntity rc) {
-			rc.sendStatus(serverPlayer);
+			RepeaterPanelService.sendState(serverPlayer, rc, "open");
 		}
 		return InteractionResult.SUCCESS;
 	}

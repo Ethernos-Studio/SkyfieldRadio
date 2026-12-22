@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "skyfield:block/audio_console"
+    "model": "skyfield:block/rc_100"
   }
 }

@@ -15,8 +15,9 @@ import team.reborn.energy.api.EnergyStorage;
 import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 /**
- * B-LiFePO48L. Charge mode accepts pushed TRE energy; discharge mode actively
- * pushes into an adjacent insert-capable port (for example a PB-1 front face).
+ * B-LiFePO48L. It joins the Skyfield power-wire network automatically:
+ * adapters push surplus into it; when a linked adapter is low the battery
+ * pushes energy back to that adapter, which then feeds the normal loads.
  * Machines never extract from this block (maxExtract stays zero).
  */
 public final class BatteryStorageBlockEntity extends BlockEntity {
@@ -29,29 +30,33 @@ public final class BatteryStorageBlockEntity extends BlockEntity {
 			BatteryStorageBlockEntity.this.setChanged();
 		}
 	};
-	private boolean discharging;
+	private boolean exporting;
 
 	public BatteryStorageBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.BATTERY_STORAGE_ENTITY, pos, state);
 	}
 
 	static void tick(Level level, BlockPos pos, BlockState state, BatteryStorageBlockEntity storage) {
-		if (level.isClientSide() || !storage.discharging || storage.energyStorage.amount <= 0L) return;
+		if (level.isClientSide() || storage.energyStorage.amount <= 0L) return;
 		long budget = Math.min(MAX_DISCHARGE, storage.energyStorage.amount);
-		for (Direction dir : Direction.values()) {
+		storage.exporting = false;
+		for (BlockPos adapterPos : PowerLinkIndex.adapters(level)) {
 			if (budget <= 0L) break;
-			BlockPos targetPos = pos.relative(dir);
-			if (!level.hasChunkAt(targetPos)) continue;
-			EnergyStorage target = EnergyStorage.SIDED.find(level, targetPos, dir.getOpposite());
-			if (target == null || !target.supportsInsertion()) continue;
-			long room = Math.max(0L, target.getCapacity() - target.getAmount());
-			long wanted = Math.min(budget, room);
-			if (wanted <= 0L) continue;
+			if (!level.hasChunkAt(adapterPos)) continue;
+			if (!(level.getBlockEntity(adapterPos) instanceof PowerAdapterBlockEntity adapter)
+				|| !adapter.hasLinkTo(pos)) continue;
+			// Only supply the adapter when its own buffer is low; an active
+			// generator still has priority and can keep charging the battery.
+			if (adapter.energyStorage.amount >= adapter.transferPerTick()
+				|| adapter.energyStorage.amount >= adapter.energyStorage.capacity) continue;
+			long room = adapter.energyStorage.capacity - adapter.energyStorage.amount;
+			long wanted = Math.min(budget, Math.min(room, adapter.transferPerTick()));
 			try (Transaction transaction = Transaction.openOuter()) {
-				long inserted = target.insert(wanted, transaction);
+				long inserted = adapter.energyStorage.insert(wanted, transaction);
 				if (inserted > 0L) {
 					storage.energyStorage.amount -= inserted;
 					budget -= inserted;
+					storage.exporting = true;
 					storage.setChanged();
 				}
 				transaction.commit();
@@ -59,28 +64,25 @@ public final class BatteryStorageBlockEntity extends BlockEntity {
 		}
 	}
 
-	void toggleDischarging() {
-		discharging = !discharging;
-		setChanged();
+	boolean exporting() {
+		return exporting;
 	}
 
 	void sendStatus(ServerPlayer player) {
 		player.sendSystemMessage(Component.literal(String.format(Locale.ROOT,
-			"B-LiFePO48L · %d / %d E · %s",
-			energyStorage.amount, CAPACITY, discharging ? "放电/输出模式" : "充电/储能模式")));
+			"B-LiFePO48L · %d / %d E · 电网自动",
+			energyStorage.amount, CAPACITY)));
 	}
 
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
-		discharging = input.getBooleanOr("discharging", false);
 	}
 
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		output.putLong("energy", energyStorage.amount);
-		output.putBoolean("discharging", discharging);
 	}
 }

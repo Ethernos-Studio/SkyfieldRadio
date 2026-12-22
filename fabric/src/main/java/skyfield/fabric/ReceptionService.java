@@ -269,7 +269,7 @@ final class ReceptionService {
 					: FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
 						+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.antennaPos, rxHeightPos, tx.frequencyHz);
 			}
-			double txSwr = AntennaBlockEntity.swrAt(tx.frequencyHz);
+			double txSwr = antennaSwr(level, tx.antennaPos, tx.frequencyHz);
 			double eirpDbm = RfMath.wattsToDbm(tx.foldedPowerWatts())
 				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz) - RfMath.mismatchLossDb(txSwr)
 				+ txGainDbi;
@@ -463,6 +463,12 @@ final class ReceptionService {
 			} catch (RuntimeException ignored) {
 			}
 		}
+	}
+
+	private static double antennaSwr(Level level, BlockPos antennaPos, long frequencyHz) {
+		return level.getBlockEntity(antennaPos) instanceof AntennaBlockEntity antenna
+			? antenna.swrAtCurrentModel(frequencyHz)
+			: AntennaBlockEntity.swrAt(frequencyHz);
 	}
 	private static volatile boolean HAMRADIO_BRIDGE_LOGGED;
 

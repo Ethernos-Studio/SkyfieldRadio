@@ -338,7 +338,11 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public double antennaSwr() {
-		return this.antennaPos == null ? 1.0 : AntennaBlockEntity.swrAt(this.frequencyHz);
+		if (this.antennaPos == null) return 1.0;
+		if (this.level != null && this.level.getBlockEntity(this.antennaPos) instanceof AntennaBlockEntity antenna) {
+			return antenna.swrAtCurrentModel(this.frequencyHz);
+		}
+		return AntennaBlockEntity.swrAt(this.frequencyHz);
 	}
 
 	public double foldedPowerWatts() {

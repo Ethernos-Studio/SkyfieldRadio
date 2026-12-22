@@ -177,9 +177,11 @@ final class TransceiverScreen extends Screen {
 		);
 		int statusY = lcdTop + lcdHeight + 2;
 		this.text(g, this.str("status"), 12, statusY - this.top, this.data.has("allowed") && this.data.get("allowed").getAsBoolean() ? 0xFF6FD1A8 : 0xFFFFC857);
+		int detailY = statusY - this.top + 13;
 		if (this.data.has("antennaConnected") && this.data.get("antennaConnected").getAsBoolean()) {
 			this.text(g, String.format(java.util.Locale.ROOT, "馈线损耗 %.2f dB · 天线端 %.2f W",
-				this.num("feedlineLossDb"), this.num("effectivePowerWatts")), 12, 86, 0xFF9FB3C8);
+				this.num("feedlineLossDb"), this.num("effectivePowerWatts")), 12, detailY, 0xFF9FB3C8);
+			detailY += 13;
 		}
 		String signal;
 		if (this.data.has("hasSignal") && this.data.get("hasSignal").getAsBoolean()) {
@@ -189,7 +191,7 @@ final class TransceiverScreen extends Screen {
 		} else {
 			signal = "接收：无信号";
 		}
-		this.text(g, signal, 12, 99, 0xFF9FB3C8);
+		this.text(g, signal, 12, detailY, 0xFF9FB3C8);
 		super.extractRenderState(g, mouseX, mouseY, delta);
 	}
 

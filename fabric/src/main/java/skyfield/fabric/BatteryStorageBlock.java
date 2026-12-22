@@ -44,8 +44,7 @@ public final class BatteryStorageBlock extends BaseEntityBlock {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (level.getBlockEntity(pos) instanceof BatteryStorageBlockEntity storage) {
-			storage.toggleDischarging();
-			if (player instanceof ServerPlayer serverPlayer) storage.sendStatus(serverPlayer);
+			if (player instanceof ServerPlayer serverPlayer) BatteryStoragePanelService.sendState(serverPlayer, storage, "open");
 		}
 		return InteractionResult.SUCCESS;
 	}

@@ -94,6 +94,13 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 		return List.copyOf(this.links);
 	}
 
+	boolean hasLinkTo(BlockPos target) {
+		for (PowerLink link : this.links) {
+			if (link.target().equals(target)) return true;
+		}
+		return false;
+	}
+
 	boolean addLink(BlockPos target, int meters) {
 		if (target.equals(this.worldPosition) || this.links.size() >= this.maxLinks) {
 			return false;

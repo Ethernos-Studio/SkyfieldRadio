@@ -53,7 +53,8 @@ final class PanelService {
 		boolean antennaConnected = station.antennaPos != null
 			&& player.level().hasChunkAt(station.antennaPos)
 			&& player.level().getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity;
-		double swr = antennaConnected ? AntennaBlockEntity.swrAt(station.frequencyHz) : 1.0;
+		double swr = antennaConnected && player.level().getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity antenna
+			? antenna.swrAtCurrentModel(station.frequencyHz) : 1.0;
 		// energyStorage.amount is the tiny per-tick E buffer, not a continuous
 		// input-power rating. While a PTT is already active the PA has just paid
 		// (20 E/t at 10 W / 0.5 efficiency) and may show 10 E until the end-of-
@@ -168,6 +169,25 @@ final class PanelService {
 				}
 				AdapterPanelService.sendState(player, adapter, "update");
 			}
+			return;
+		}
+		if (level.getBlockEntity(pos) instanceof BatteryStorageBlockEntity storage) {
+			if ("storage_refresh".equals(action.op())) {
+				BatteryStoragePanelService.sendState(player, storage, "update");
+			}
+			return;
+		}
+		if (level.getBlockEntity(pos) instanceof RepeaterControllerBlockEntity rc) {
+			switch (action.op()) {
+				case "rc_toggle" -> rc.toggleEnabled();
+				case "rc_ident" -> rc.requestIdent();
+				case "rc_refresh" -> {
+				}
+				default -> {
+					return;
+				}
+			}
+			RepeaterPanelService.sendState(player, rc, "update");
 			return;
 		}
 		if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity station)) {
