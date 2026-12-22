@@ -57,6 +57,8 @@ final class ReceptionService {
 	private static final Map<Long, SMeterAgc> BLOCK_METERS = new HashMap<>();
 	private static final Map<UUID, SMeterAgc> HANDHELD_METERS = new HashMap<>();
 	private static final Map<Long, FmState> FM_STATES = new HashMap<>();
+	private static final double FM_CAPTURE_RATIO_DB = 6.0;
+	private static volatile long lastCoChannelLogTick = Long.MIN_VALUE;
 
 	private static final class FmState {
 		final FmModulator modulator = new FmModulator();
@@ -199,6 +201,7 @@ final class ReceptionService {
 	}
 
 	static Result receive(Level level, TransceiverBlockEntity receiver, int samples) {
+		if (receiver.transmitting) return null;
 		// A receiver needs a connected antenna and at least some energy.
 		if (receiver.antennaPos == null || receiver.energyStorage.amount <= 0L
 			|| !(level.getBlockEntity(receiver.antennaPos) instanceof AntennaBlockEntity)) {
@@ -210,7 +213,7 @@ final class ReceptionService {
 
 	static Result receiveHandheld(ServerPlayer player, ItemStack stack, int samples) {
 		if (!HandheldStationService.isHandheld(stack) || !HandheldStationService.hasAntenna(stack)
-			|| HandheldStationService.batteryEnergy(stack) <= 0L) {
+			|| HandheldStationService.batteryEnergy(stack) <= 0L || HandheldStationService.transmitting(stack)) {
 			return null;
 		}
 		return receiveAt(player.level(), player.getEyePosition(), player.blockPosition(), null,
@@ -334,6 +337,7 @@ final class ReceptionService {
 		if (transmitters.isEmpty()) {
 			return null;
 		}
+		transmitters = applyFmCapture(transmitters, level.getGameTime());
 
 		Complex[] baseband = new Complex[samples];
 		Arrays.fill(baseband, Complex.ZERO);
@@ -369,6 +373,44 @@ final class ReceptionService {
 		double smoothedDbm = agc.update(result.signalPowerDbm());
 		SMeter meter = SMeter.of(smoothedDbm, true);
 		return new Result(true, smoothedDbm, result.snrDb(), meter.sUnits(), meter.display(), result.squelched(), result.audio());
+	}
+
+	/**
+	 * Wideband FM capture effect: a co-channel signal dominating the combined
+	 * interference by at least 6 dB captures the detector. Otherwise the
+	 * signals interfere; a tiny deterministic oscillator offset makes two
+	 * otherwise identical carriers beat instead of adding as one clean carrier.
+	 */
+	private static List<Transmitter> applyFmCapture(List<Transmitter> all, long gameTick) {
+		if (all.size() <= 1) return all;
+		Transmitter strongest = null;
+		double strongestPower = 0.0, totalPower = 0.0;
+		for (Transmitter transmitter : all) {
+			double power = Math.pow(10.0, transmitter.receivedDbm() / 10.0);
+			totalPower += power;
+			if (power > strongestPower) {
+				strongestPower = power;
+				strongest = transmitter;
+			}
+		}
+		double restPower = Math.max(0.0, totalPower - strongestPower);
+		boolean captured = strongest != null && restPower > 0.0
+			&& 10.0 * Math.log10(strongestPower / restPower) >= FM_CAPTURE_RATIO_DB;
+		if (gameTick % 20L == 0L && lastCoChannelLogTick != gameTick) {
+			lastCoChannelLogTick = gameTick;
+			org.slf4j.LoggerFactory.getLogger("Skyfield Radio").info(
+				"Skyfield co-channel tx={} strongestDbm={} restDbm={} capture={}",
+				all.size(), strongest == null ? 0.0 : strongest.receivedDbm(), restPower <= 0.0 ? -200.0
+					: 10.0 * Math.log10(restPower), captured);
+		}
+		if (captured) return List.of(strongest);
+		List<Transmitter> interfered = new ArrayList<>(all.size());
+		for (Transmitter transmitter : all) {
+			long oscillatorOffset = Math.floorMod(transmitter.key(), 5L) - 2L;
+			interfered.add(new Transmitter(transmitter.offsetHz() + oscillatorOffset,
+				transmitter.receivedDbm(), transmitter.audio(), transmitter.key()));
+		}
+		return interfered;
 	}
 
 	private static void addHamRadioTransmitters(ServerLevel level, Vec3 rxAntenna, BlockPos rxHeightPos,

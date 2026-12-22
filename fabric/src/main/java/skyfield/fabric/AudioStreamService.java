@@ -44,6 +44,7 @@ final class AudioStreamService {
 	}
 
 	static void tickStation(ServerLevel level, BlockPos pos, TransceiverBlockEntity station) {
+		if (station.transmitting) return;
 		List<ServerPlayer> listeners = new ArrayList<>();
 		Iterator<Map.Entry<UUID, Session>> iterator = SESSIONS.entrySet().iterator();
 		while (iterator.hasNext()) {
@@ -120,6 +121,7 @@ final class AudioStreamService {
 			if (stack.isEmpty()) {
 				continue;
 			}
+			if (HandheldStationService.transmitting(stack)) continue;
 			if (session == null) {
 				if (!HandheldStationService.monitoring(stack)) {
 					continue;
