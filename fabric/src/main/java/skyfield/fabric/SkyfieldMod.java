@@ -161,7 +161,7 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Item RUBBER_DUCK_ANTENNA_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
 		RUBBER_DUCK_ANTENNA_ID,
-		new HandheldAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, RUBBER_DUCK_ANTENNA_ID)).stacksTo(16))
+		new HandheldAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, RUBBER_DUCK_ANTENNA_ID)).stacksTo(16), 0.487)
 	);
 	public static final Identifier L2A_BATTERY_ID = Identifier.fromNamespaceAndPath(MOD_ID, "l2a_battery");
 	public static final Item L2A_BATTERY_ITEM = Registry.register(
