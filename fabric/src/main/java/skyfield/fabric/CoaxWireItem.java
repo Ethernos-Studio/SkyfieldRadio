@@ -45,6 +45,18 @@ public final class CoaxWireItem extends Item {
 		boolean multiPort = clickedEntity instanceof DuplexerBlockEntity
 			|| (clickedEntity instanceof TransceiverBlockEntity tr && tr.isDuplex());
 		Pending pending = SELECTED_TRANSCEIVER.get(serverPlayer.getUUID());
+		if (multiPort && pending != null && pending.source.equals(clicked)) {
+			if (!player.isShiftKeyDown()) {
+				int index = cyclePort(serverPlayer, clicked, clickedEntity);
+				SELECTED_TRANSCEIVER.put(serverPlayer.getUUID(), new Pending(pending.source, pending.meters,
+					pending.duplexer, portName(clickedEntity, index)));
+			} else {
+				int index = currentPort(serverPlayer, clicked);
+				serverPlayer.sendOverlayMessage(Component.literal("端口：" + portChoices(clickedEntity, index)
+					+ " 已选定，请右键目标设备完成连接"));
+			}
+			return InteractionResult.SUCCESS;
+		}
 		if (multiPort && pending == null && !player.isShiftKeyDown()) {
 			cyclePort(serverPlayer, clicked, clickedEntity);
 			return InteractionResult.SUCCESS;
@@ -57,18 +69,20 @@ public final class CoaxWireItem extends Item {
 			} else {
 				SELECTED_TRANSCEIVER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, false, port));
 				serverPlayer.sendOverlayMessage(Component.literal("已选择 " + (multiPort ? "F3-151E " + port + " 接口" : "收发信机 ANT 接口")
-					+ "（" + wire.meters + " 米同轴馈线）；右键切换接口，潜行右键选择当前接口，再右键目标设备完成连接"));
+					+ "；端口：" + portChoices(clickedEntity, currentPort(serverPlayer, clicked))
+					+ " 右键切换，潜行+右键连接"));
 			}
 			return InteractionResult.SUCCESS;
 		}
-		if (clickedEntity instanceof DuplexerBlockEntity dl && SELECTED_TRANSCEIVER.get(serverPlayer.getUUID()) == null) {
+		if (clickedEntity instanceof DuplexerBlockEntity dl && pending == null) {
 			String port = portName(clickedEntity, currentPort(serverPlayer, clicked));
 			SELECTED_TRANSCEIVER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, true, port));
-			serverPlayer.sendOverlayMessage(Component.literal("已选择 DL-1 " + port + " 接口（" + wire.meters + " 米同轴馈线）；右键切换接口，潜行右键选择当前接口"));
+			serverPlayer.sendOverlayMessage(Component.literal("已选择 DL-1；端口：" + portChoices(clickedEntity, currentPort(serverPlayer, clicked))
+				+ " 右键切换，潜行+右键连接"));
 			return InteractionResult.SUCCESS;
 		}
 		if (pending == null) {
-			serverPlayer.sendOverlayMessage(Component.literal("先用同轴馈线潜行右键收发信机或 DL-1 选择接口；普通右键切换接口"));
+			serverPlayer.sendOverlayMessage(Component.literal("先用同轴馈线右键收发信机或 DL-1 选择端口；再潜行+右键连接"));
 			return InteractionResult.SUCCESS;
 		}
 		if (wire.meters != pending.meters) {
@@ -135,13 +149,29 @@ public final class CoaxWireItem extends Item {
 		return map.getOrDefault(pos.asLong(), 0);
 	}
 
-	private static void cyclePort(ServerPlayer player, BlockPos pos, BlockEntity entity) {
+	private static int cyclePort(ServerPlayer player, BlockPos pos, BlockEntity entity) {
 		int count = portCount(entity);
 		Map<Long, Integer> map = PORT_SELECTION.computeIfAbsent(player.getUUID(), ignored -> new java.util.HashMap<>());
 		int next = (map.getOrDefault(pos.asLong(), 0) + 1) % count;
 		map.put(pos.asLong(), next);
-		String port = portName(entity, next);
-		player.sendOverlayMessage(Component.literal("同轴接口 → " + port + "（右键继续切换，潜行右键选择当前接口）"));
+		player.sendOverlayMessage(Component.literal("端口：" + portChoices(entity, next) + " 右键切换，潜行+右键连接"));
+		return next;
+	}
+
+	private static String portChoices(BlockEntity entity, int selected) {
+		if (entity instanceof DuplexerBlockEntity) {
+			String[] ports = {"TX", "RX", "ANT"};
+			StringBuilder out = new StringBuilder();
+			for (int i = 0; i < ports.length; i++) {
+				if (i > 0) out.append(' ');
+				out.append(i == selected ? "[" + ports[i] + "]" : ports[i]);
+			}
+			return out.toString();
+		}
+		if (entity instanceof TransceiverBlockEntity tr && tr.isDuplex()) {
+			return selected % 2 == 0 ? "[TX] RX" : "TX [RX]";
+		}
+		return "[ANT]";
 	}
 
 	private static int portCount(BlockEntity entity) {
