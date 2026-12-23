@@ -26,14 +26,10 @@ public final class AntennaBlock extends BaseEntityBlock {
 	);
 	private static final VoxelShape GP_144_SHAPE = Shapes.or(
 		Block.box(6.5, 0.0, 6.5, 9.5, 2.1, 9.5),
-		Block.box(0.0, 1.75, 7.8, 16.2, 1.95, 8.2),
-		Block.box(7.8, 1.75, 0.0, 8.2, 1.95, 16.2),
 		Block.box(7.7, 2.1, 7.7, 8.3, 10.3432, 8.3)
 	);
 	private static final VoxelShape GP_185_SHAPE = Shapes.or(
 		Block.box(6.5, 0.0, 6.5, 9.5, 2.1, 9.5),
-		Block.box(0.0, 1.75, 7.8, 16.2, 1.95, 8.2),
-		Block.box(7.8, 1.75, 0.0, 8.2, 1.95, 16.2),
 		Block.box(7.7, 2.1, 7.7, 8.3, 22.7064, 8.3)
 	);
 

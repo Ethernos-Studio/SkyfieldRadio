@@ -311,10 +311,10 @@ public final class SkyfieldMod implements ModInitializer {
 			.setId(ResourceKey.create(Registries.ITEM, BATTERY_STORAGE_ID)).stacksTo(64).useBlockDescriptionPrefix())
 	);
 	public static final Identifier DUPLEXER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "dl_1");
-	public static final net.minecraft.world.level.block.Block DUPLEXER = Registry.register(
+	public static final DuplexerBlock DUPLEXER = Registry.register(
 		BuiltInRegistries.BLOCK,
 		DUPLEXER_ID,
-		new net.minecraft.world.level.block.Block(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
+		new DuplexerBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
 			.setId(ResourceKey.create(Registries.BLOCK, DUPLEXER_ID)))
 	);
 	public static final Item DUPLEXER_ITEM = Registry.register(

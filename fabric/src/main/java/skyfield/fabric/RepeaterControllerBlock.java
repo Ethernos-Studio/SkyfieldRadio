@@ -15,9 +15,23 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.phys.shapes.CollisionContext;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 import net.minecraft.world.phys.BlockHitResult;
 
 public final class RepeaterControllerBlock extends BaseEntityBlock {
+	private static final VoxelShape SHAPE = Shapes.or(
+		net.minecraft.world.level.block.Block.box(0,0,0,2,16,2),
+		net.minecraft.world.level.block.Block.box(14,0,0,16,16,2),
+		net.minecraft.world.level.block.Block.box(14,0,14,16,16,16),
+		net.minecraft.world.level.block.Block.box(0,0,14,2,16,16),
+		net.minecraft.world.level.block.Block.box(2,1,0,14,3,16),
+		net.minecraft.world.level.block.Block.box(2,7,0,14,9,16),
+		net.minecraft.world.level.block.Block.box(3,9,2,13,16,13),
+		net.minecraft.world.level.block.Block.box(3,3,2,13,7,13)
+	);
 	public RepeaterControllerBlock(Properties properties) {
 		super(properties);
 	}
@@ -41,6 +55,16 @@ public final class RepeaterControllerBlock extends BaseEntityBlock {
 	@Override
 	protected RenderShape getRenderShape(BlockState state) {
 		return RenderShape.MODEL;
+	}
+
+	@Override
+	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return SHAPE;
+	}
+
+	@Override
+	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
+		return SHAPE;
 	}
 
 	@Override

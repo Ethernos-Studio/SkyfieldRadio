@@ -33,6 +33,8 @@ public final class TransceiverBlock extends BaseEntityBlock {
 	// (the raised handle/antenna are visual only and do not block the player).
 	private static final VoxelShape SHAPE = Block.box(1.0, 0.0, 1.5, 15.0, 9.0, 14.5);
 	private static final Map<Direction, VoxelShape> SHAPES = Shapes.rotateHorizontal(SHAPE);
+	private static final VoxelShape F3_SHAPE = Block.box(1.0, 0.0, 0.85, 15.0, 7.3, 15.0);
+	private static final Map<Direction, VoxelShape> F3_SHAPES = Shapes.rotateHorizontal(F3_SHAPE);
 
 	public TransceiverBlock(Properties properties) {
 		super(properties);
@@ -71,12 +73,17 @@ public final class TransceiverBlock extends BaseEntityBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return SHAPES.get(state.getValue(FACING));
+		return shapeFor(state);
 	}
 
 	@Override
 	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return SHAPES.get(state.getValue(FACING));
+		return shapeFor(state);
+	}
+
+	private VoxelShape shapeFor(BlockState state) {
+		boolean f3 = state.is(SkyfieldMod.F3_151) || state.is(SkyfieldMod.F3_151_E);
+		return (f3 ? F3_SHAPES : SHAPES).get(state.getValue(FACING));
 	}
 
 	@Override
