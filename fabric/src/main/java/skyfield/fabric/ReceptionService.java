@@ -138,7 +138,9 @@ final class ReceptionService {
 		// Terrain edges and smooth-Earth diffraction are alternative loss
 		// mechanisms for the same path; take the dominant one instead of
 		// double-counting both.
-		return Math.max(Deygout.lossDb(profile, frequencyHz), smoothEarthLossDb) - groundReflectionGainDb;
+		double deygoutLossDb = Deygout.lossDb(profile, frequencyHz);
+		double diffractionLossDb = deygoutLossDb > 0.0 ? deygoutLossDb : smoothEarthLossDb;
+		return diffractionLossDb - groundReflectionGainDb;
 	}
 
 	private static double antennaHeightAboveGround(Level level, BlockPos antennaPos) {

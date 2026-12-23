@@ -1,83 +1,79 @@
-# Skyfield Radio — 架构与决策
+# Skyfield Radio — 架构
 
-## 1. 范围
+## 层级
 
-先做 **MC 26.2 + Fabric**。核心物理/信号代码放在无 Minecraft 依赖的 Java 模块里，Minecraft 只是薄适配层。许可 Apache-2.0。
-
-第一阶段垂直切片：**VHF/FM 手台 + 基地台**。
-
-## 2. 模块
-
-| 模块 | 职责 | 不负责 |
-|---|---|---|
-| `core` | 复数、FFT、滤波器、AGC、调制/解调、噪声、S 表、单位 | Minecraft |
-| `propagation` | 真实米制距离；自由空间/VHF 视距与绕射；后续 HF 天波 | 方块坐标 |
-| `antenna` | 导线几何、分段、MoM 近似、阻抗/SWR、远场方向图 | 渲染 |
-| `rig` | 电台定义、频段/模式/功率规则，`evaluateTx()` | 网络包 |
-| `fabric` | 方块/物品、BlockEntity、网络、Screen、能源接口 | 物理公式 |
-
-纯 Java 模块的依赖方向只能是 `rig → propagation/antenna → core`。
-
-## 3. 四条硬约束
-
-### 3.1 可解释的校验
-
-唯一入口：
-
-```java
-TxEvaluation evaluateTx(RigState rig, Target target);
+```text
+Groundwave (纯 Java / 共享库)
+  DSP · 天线 · 传播 · 噪声 · 电台定义辅助 · BandShard · repeater core
+                    ↑
+Skyfield rig (纯 Java)
+  机型定义 · 面板描述 · TxRules
+                    ↑
+Skyfield fabric (Minecraft 26.2 适配)
+  方块/物品 · BlockEntity · 网络 · Screen · 音频/输入 · 电源与线缆
 ```
 
-返回 `OK` 或结构化原因 + 实际测量值：`NO_POWER(needEuPerTick=7.0, have=2.1)`、`SWR_TOO_HIGH(swr=3.2, limit=1.5, tunerMatched=false)`、`UNSUPPORTED_MODE(...)`。UI、命令、日志只渲染这个结果，禁止各写一套“操作被拒”。
+Groundwave 是独立仓库和独立 Fabric library mod；不能在 Skyfield JAR 内嵌套私有副本。Skyfield 的 `rig/` 不依赖 Minecraft；Minecraft 坐标、方块状态和网络包只存在于 `fabric/`。
 
-### 3.2 逐机型 UI
+## 稳定约定
 
-`RadioDefinition` 内含 `PanelSpec`：显示屏尺寸/行数、旋钮、按钮、表头、菜单结构。**UI 参考该机型模型正视图的控件布局，但不把正视图当底图贴图**：屏幕使用自己清爽的原版风格面板，LCD、旋钮、按钮等按模型正视图上的大致位置排布（例如 LCD 在上方、大小旋钮在左、扬声器在右）。布局用 `PanelSpec` 的模型单位坐标描述，与机型模型保持对应；不做正视图图片背景。SDR 的大屏频谱/瀑布是后续特例。
+### 服务器权威
 
-### 3.3 频谱/瀑布来自信号
+- 电台发射状态、频率、功率、天线/馈线连接、能源、中继控制器状态和实际传播与解调都在服务端完成。
+- 客户端 Screen 只请求动作和显示状态；不自行决定传播、S 表或发射资格。
+- 客户端音频采集是 16 kHz、50 ms 一帧；服务端用 `MicFramer` 缓冲并重采样到 48 kHz 内部帧率，避免 tick 抖动变成掉帧。
 
-每个接收者有一个 `ReceiverPipeline`：
+### 可解释的发射校验
 
-```
-所有 TX 的复基带 × exp(j*2π*offset*t) → 接收机 IF 响应 → 求和 + 噪声
-    ├→ 解调 → AGC → 音频
-    └→ 加窗 FFT → PSD → 频谱/瀑布
-```
+`TxRules.evaluate(...)` 是发射资格的唯一入口。拒绝结果带结构化 code 和测量值（频率、模式、功率、天线、SWR、供电等）；UI、网络和日志只展示这个结果。
 
-频谱和音频必须消费同一份混合后的复基带。禁止从“附近电台列表”拼假峰。频率轴用 Hz 表示中心/跨度/RBW；窗函数和 averaging 进入 `SpectrumConfig`。
+### 机型与界面
 
-### 3.4 天线是几何
+- `RadioDefinition` 描述机型：ID、显示名、频段、模式、最大功率、接收功耗和 `PanelSpec`。
+- `PanelSpec` 描述 archetype、显示行列与控件布局；界面不是按某个方块 ID 写死的条件分支。
+- F1/F3 的 LCD 高度不同，世界空间读数由 `TransceiverRenderer` 按当前方块机型选择对应坐标。
 
-`AntennaGeometry` 是节点-导线-馈电点集合。求解器计算电流分布、馈点阻抗、50Ω SWR 和远场方向图；模板只是几何生成器。先做直线导线/偶极/倒 V；更复杂几何后续用 MoM。性能和精度边界写测试。
+### 射频与接线
 
-### 3.5 能源标准
+- 天线是实际方块端点，有各自几何/方向图/SWR。当前有鞭状、手台胶棒、A-GP-144、A-GP-185；天线参数不能跨型号共用。
+- 同轴馈线按长度计损耗；接收和发射使用各自的馈线长度，经由 DL-1 时还要把公共侧馈线计入。
+- F3-151E 有独立 TX ANT / RX ANT 接口。可以接两副独立天线；也可以把 TX、RX 经同轴接到 DL-1 的 TX/RX 口，再由 DL-1 的 ANT 口接公共天线。
+- DL-1 不是“放旁边”就生效的方块；未走线时不得启用异频收发同时工作。
+- 中继控制器通过音频链路获取接收音频并注入发射音频；PTT/控制通过独立控制线连接。没有控制线的 RC-100 不应键控发射机。
 
-Fabric 26.2 上使用 Team Reborn Energy 风格的标准 `EnergyStorage` 能力；不定义私有 EU。PA 消耗 = RF 输出 / PA 效率 + 静态功耗；从标准能源网络按 tick 扣。若以后做 NeoForge，适配层映射到 FE。
+### 能源
 
-## 4. 第一阶段切片
+使用 Team Reborn Energy：
+- `E` 是抽象单位，不是 SI 焦耳。
+- 机器/线缆不主动从电源抽取；电源推送能量。
+- 现实参考值仅用于开发文档：煤 4,000 E、木板 750 E。
+- 玩家提示只显示 E 与百分比，不显示煤/木板换算。
+- B-L2A 为 40,000 E；B-LiFePO48L 为 4,000,000 E。B-LiFePO48L 自动接入 Skyfield 电源线网络：适配器有余量时充电，适配器缓冲不足时电池主动回送；不依赖手动模式开关。
 
-1. `core`：VHF/FM 的复基带发射/接收、频偏响应、静噪、噪声（已完成并测试）。
-2. `fabric`：可放置手台/基地台方块、标准能源、`PanelSpec` 驱动面板、发射校验与能源扣电（进行中，已有手台原型）。
-3. 一个自由几何偶极天线，有 SWR/方向图结果。
-4. 多发射机混频与音频输出；验收：手台在游戏里调偏频率，通带边缘可听度连续变差；走远后按米制传播衰减；S 表读数正确。
-5. **SDR 阶段（推迟）**：频谱/瀑布直接画 `ReceiverPipeline` 的 PSD，用注入单音/双音对齐峰值和底噪。普通手台和基地台面板不显示频谱/瀑布。
+### 音频与中继
 
-### 2.4 阶段决策（2026-12-20）
+- 固定台/手台接收音频由服务端 `ReceptionService` 解码；监听者会话由 `AudioStreamService` 下发，客户端 `RadioAudio` 播放。
+- 音频线（AVC-100 或 RC-100 方向）和同轴线/电源线是不同的连接类型。
+- RC-100 使用默认超时、尾音、DTMF 与周期 Morse 台标；呼号可在其 GUI 修改。台标遵循可配置呼号的 Morse 模式。
+- 发射时接收静音是半双工行为；异频 F3-151E 只有在有效 TX/RX 天线通路（独立天线或 DL-1）存在时才允许同时接收。
 
-频谱/瀑布的首次尝试（`TransceiverScreen` 临时校准信标条）用户实测 bug 较多，决定不把它继续塞进通用面板。推迟到 SDR 机型阶段一次性补齐：
+### 频谱
 
-- 通用手台/基地台面板只保留频率、模式、功率、S 表、状态与控件；
-- `core` 里的 `Fft` / `SpectrumAnalyzer` / `WaterfallHistory` 及测试保留，作为 SDR 阶段的积木；
-- 当前 `PanelService` 的临时校准信标和 `TransceiverScreen.drawSpectrum()` 应作为明天第一项清理工作移除。
+`core` 里的 FFT/频谱/瀑布积木保留给 SDR 阶段；普通手台/基地台面板不把频谱当主显示。未来 SDR 必须从同一份接收复基带派生音频和频谱。
 
-## 5. 非目标（当前）
+## 模块
 
-- 不做完整电磁场 FDTD。
-- 不一次覆盖所有 HF 模式/数字协议/卫星。
-- 不兼容 hamradio 的存档/方块/网络包；这是新模组。
-- 不先做多加载器；Fabric 垂直切片跑通后再抽加载器抽象。
+| 位置 | 职责 |
+|---|---|
+| `rig/` | RadioDefinition、PanelSpec、TxRules/TxEvaluation 等纯 Java 电台规则 |
+| `fabric/` | 方块/物品、BlockEntity、Screen、网络、音频输入输出、线缆/电源/中继控制器适配 |
+| `docs/` | 稳定设计文档、传播说明和 ADR |
+| `model-draft/` | 模型草稿/生成工具；正式资产在 fabric resources |
 
-## 6. 参考
+纯 Java 信号、传播、噪声、BandShard 与 repeater core 位于同级仓库 Groundwave。
 
-- VARadio：`crates/prop` 的真实公里链路、`crates/dsp`、逐接收者混音、IF 滤波、AGC 和测试。
-- hamradio 3.0.5：天线几何、电离层/空间天气/流星、SGP4 等经验；不沿用其共享 RadioPanel、`freqMatch` 硬门限和私有 EU 设计。
+## 非目标
+
+- 不在 Skyfield 内维护一套与 Groundwave 不同的 DSP 物理副本。
+- 不把首版近似天线模型声称为完整 MoM/全波求解；后续 MoM 的阻抗/方向图数据应作为独立、可缓存的数据层接入。
+- 不把 Minecraft 方块/网络代码混入纯 Java 仿真库。
