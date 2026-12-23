@@ -28,8 +28,9 @@ import skyfield.rig.Mode;
 
 /**
  * World-space LCD readout: the LCD texture stays dark; two text lines are drawn
- * over the LCD front face only while the transceiver has energy. Coordinates
- * come from the model LCD cube [4.6,4.4,1.05] -> [11.6,8.2,1.55] (model units).
+ * over the LCD front face only while the transceiver has energy. The F1-111
+ * LCD is at Y 4.4..8.2, while the authored F3-151/F3-151E models place it at
+ * Y 2.4..6.2 (same X range and front Z).
  */
 final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockEntity, TransceiverRenderer.State> {
 	private static final float LCD_LEFT = 4.6F / 16.0F;
@@ -56,6 +57,10 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		state.powerWatts = station.powerWatts();
 		state.mode = station.mode;
 		state.energy = station.energyStorage.amount;
+		boolean f3 = station.getBlockState().getBlock() == SkyfieldMod.F3_151
+			|| station.getBlockState().getBlock() == SkyfieldMod.F3_151_E;
+		state.lcdTop = (f3 ? 6.2F : 8.2F) / 16.0F;
+		state.lcdBottom = (f3 ? 2.4F : 4.4F) / 16.0F;
 		state.facing = station.getBlockState().getValue(TransceiverBlock.FACING);
 		state.antennaPos = station.antennaPos;
 		state.coaxMeters = station.coaxMeters;
@@ -89,7 +94,7 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		String lineTwo = state.mode.name() + " " + Math.round(state.powerWatts) + "W";
 		float textWidth = Math.max(font.width(lineOne), font.width(lineTwo));
 		float maxWidth = (LCD_RIGHT - LCD_LEFT) * 0.86F;
-		float scale = Math.min(maxWidth / Math.max(1, textWidth), (LCD_TOP - LCD_BOTTOM) * 0.42F / font.lineHeight);
+		float scale = Math.min(maxWidth / Math.max(1, textWidth), (state.lcdTop - state.lcdBottom) * 0.42F / font.lineHeight);
 
 		pose.pushPose();
 		float yRot = switch (state.facing) {
@@ -103,7 +108,7 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		// Axis.YP rotation; matching the furnace/sign convention needs -yRot.
 		pose.mulPose(Axis.YP.rotationDegrees(-yRot));
 		pose.translate(-0.5F, 0.0F, -0.5F);
-		pose.translate((LCD_LEFT + LCD_RIGHT) / 2.0F, (LCD_TOP + LCD_BOTTOM) / 2.0F + font.lineHeight * scale, LCD_Z);
+		pose.translate((LCD_LEFT + LCD_RIGHT) / 2.0F, (state.lcdTop + state.lcdBottom) / 2.0F + font.lineHeight * scale, LCD_Z);
 		// The model front faces north (-Z). Rotate 180° so text faces north and
 		// flip Y because font coordinates grow downward while world Y grows up.
 		pose.mulPose(Axis.YP.rotationDegrees(180.0F));
@@ -154,6 +159,8 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		double powerWatts;
 		Mode mode = Mode.FM;
 		long energy;
+		float lcdTop = 8.2F / 16.0F;
+		float lcdBottom = 4.4F / 16.0F;
 		Direction facing = Direction.NORTH;
 		BlockPos antennaPos;
 		int coaxMeters;
