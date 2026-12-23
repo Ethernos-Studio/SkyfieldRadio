@@ -19,7 +19,7 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /** B-LiFePO48L block storage; right-click toggles charge/discharge mode. */
 public final class BatteryStorageBlock extends BaseEntityBlock {
-	private static final VoxelShape SHAPE = net.minecraft.world.level.block.Block.box(2.0, 0.0, 2.0, 14.0, 12.0, 14.0);
+	private static final VoxelShape SHAPE = net.minecraft.world.level.block.Block.box(4.0, 0.0, 4.0, 12.0, 5.75, 12.0);
 	public BatteryStorageBlock(Properties properties) {
 		super(properties);
 	}
