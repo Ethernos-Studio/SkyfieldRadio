@@ -44,7 +44,8 @@ public final class CoaxWireItem extends Item {
 		BlockEntity clickedEntity = serverLevel.getBlockEntity(clicked);
 		boolean multiPort = clickedEntity instanceof DuplexerBlockEntity
 			|| (clickedEntity instanceof TransceiverBlockEntity tr && tr.isDuplex());
-		if (multiPort && player.isShiftKeyDown()) {
+		Pending pending = SELECTED_TRANSCEIVER.get(serverPlayer.getUUID());
+		if (multiPort && pending == null && !player.isShiftKeyDown()) {
 			cyclePort(serverPlayer, clicked, clickedEntity);
 			return InteractionResult.SUCCESS;
 		}
@@ -56,19 +57,18 @@ public final class CoaxWireItem extends Item {
 			} else {
 				SELECTED_TRANSCEIVER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, false, port));
 				serverPlayer.sendOverlayMessage(Component.literal("已选择 " + (multiPort ? "F3-151E " + port + " 接口" : "收发信机 ANT 接口")
-					+ "（" + wire.meters + " 米同轴馈线）；潜行右键可切换接口，右键目标设备完成连接"));
+					+ "（" + wire.meters + " 米同轴馈线）；右键切换接口，潜行右键选择当前接口，再右键目标设备完成连接"));
 			}
 			return InteractionResult.SUCCESS;
 		}
 		if (clickedEntity instanceof DuplexerBlockEntity dl && SELECTED_TRANSCEIVER.get(serverPlayer.getUUID()) == null) {
 			String port = portName(clickedEntity, currentPort(serverPlayer, clicked));
 			SELECTED_TRANSCEIVER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, true, port));
-			serverPlayer.sendOverlayMessage(Component.literal("已选择 DL-1 " + port + " 接口（" + wire.meters + " 米同轴馈线）；潜行右键可切换接口"));
+			serverPlayer.sendOverlayMessage(Component.literal("已选择 DL-1 " + port + " 接口（" + wire.meters + " 米同轴馈线）；右键切换接口，潜行右键选择当前接口"));
 			return InteractionResult.SUCCESS;
 		}
-		Pending pending = SELECTED_TRANSCEIVER.get(serverPlayer.getUUID());
 		if (pending == null) {
-			serverPlayer.sendOverlayMessage(Component.literal("先用同轴馈线右键收发信机或 DL-1 选择接口；潜行右键可切换接口"));
+			serverPlayer.sendOverlayMessage(Component.literal("先用同轴馈线潜行右键收发信机或 DL-1 选择接口；普通右键切换接口"));
 			return InteractionResult.SUCCESS;
 		}
 		if (wire.meters != pending.meters) {
@@ -141,7 +141,7 @@ public final class CoaxWireItem extends Item {
 		int next = (map.getOrDefault(pos.asLong(), 0) + 1) % count;
 		map.put(pos.asLong(), next);
 		String port = portName(entity, next);
-		player.sendOverlayMessage(Component.literal("同轴接口 → " + port + "（普通右键选择，潜行右键切换）"));
+		player.sendOverlayMessage(Component.literal("同轴接口 → " + port + "（右键继续切换，潜行右键选择当前接口）"));
 	}
 
 	private static int portCount(BlockEntity entity) {
