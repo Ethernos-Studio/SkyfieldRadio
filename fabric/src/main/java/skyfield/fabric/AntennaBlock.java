@@ -7,6 +7,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.RenderShape;
@@ -75,5 +77,31 @@ public final class AntennaBlock extends BaseEntityBlock {
 			return CoaxWireItem.useOnBlock(player, level, pos, stack);
 		}
 		return super.useItemOn(stack, state, level, pos, player, hand, hit);
+	}
+
+	@Override
+	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+		if (!level.isClientSide()) refundCoax(level, pos);
+		return super.playerWillDestroy(level, pos, state, player);
+	}
+
+	@Override
+	public void wasExploded(ServerLevel level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+		refundCoax(level, pos);
+		super.wasExploded(level, pos, explosion);
+	}
+
+	private static void refundCoax(Level level, BlockPos antennaPos) {
+		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
+			if (!level.hasChunkAt(radioPos)) continue;
+			if (!(level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio)
+				|| !antennaPos.equals(radio.antennaPos)) continue;
+			int meters = radio.coaxMeters;
+			radio.antennaPos = null;
+			radio.coaxMeters = 0;
+			radio.coaxLabel = "";
+			radio.sync();
+			if (meters > 0) Block.popResource(level, antennaPos, new ItemStack(SkyfieldMod.coaxWire(meters)));
+		}
 	}
 }
