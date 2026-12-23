@@ -1,6 +1,6 @@
 {
   "format_version": "26.3",
-  "credit": "Skyfield Radio · A-GP-144 (lambda/4 ground plane, 4 radials)",
+  "credit": "Skyfield Radio · A-GP-144 (lambda/4 ground plane, 4 drooped radials)",
   "parent": "minecraft:block/block",
   "textures": {
     "2": "skyfield:block/antenna_standard"
@@ -214,14 +214,14 @@
       }
     },
     {
-      "name": "radial-0",
+      "name": "radial-east",
       "from": [
         8,
         1.75,
         7.94
       ],
       "to": [
-        16.24,
+        17.0,
         1.95,
         8.06
       ],
@@ -280,12 +280,21 @@
           ],
           "texture": "#2"
         }
+      },
+      "rotation": {
+        "angle": -20,
+        "axis": "z",
+        "origin": [
+          8,
+          1.85,
+          8
+        ]
       }
     },
     {
-      "name": "radial-180",
+      "name": "radial-west",
       "from": [
-        -0.24,
+        -1.0,
         1.75,
         7.94
       ],
@@ -349,10 +358,19 @@
           ],
           "texture": "#2"
         }
+      },
+      "rotation": {
+        "angle": 20,
+        "axis": "z",
+        "origin": [
+          8,
+          1.85,
+          8
+        ]
       }
     },
     {
-      "name": "radial-90",
+      "name": "radial-south",
       "from": [
         7.94,
         1.75,
@@ -361,7 +379,7 @@
       "to": [
         8.06,
         1.95,
-        16.24
+        17.0
       ],
       "faces": {
         "north": {
@@ -418,14 +436,23 @@
           ],
           "texture": "#2"
         }
+      },
+      "rotation": {
+        "angle": 20,
+        "axis": "x",
+        "origin": [
+          8,
+          1.85,
+          8
+        ]
       }
     },
     {
-      "name": "radial-270",
+      "name": "radial-north",
       "from": [
         7.94,
         1.75,
-        -0.24
+        -1.0
       ],
       "to": [
         8.06,
@@ -487,6 +514,15 @@
           ],
           "texture": "#2"
         }
+      },
+      "rotation": {
+        "angle": -20,
+        "axis": "x",
+        "origin": [
+          8,
+          1.85,
+          8
+        ]
       }
     },
     {
