@@ -12,7 +12,6 @@
 		"panel": "skyfield:block/transceiver_panel",
 		"lcd": "skyfield:block/transceiver_lcd",
 		"knob": "skyfield:block/transceiver_knob",
-		"button": "skyfield:block/transceiver_button",
 		"grille": "skyfield:block/transceiver_grille",
 		"brass": "skyfield:block/transceiver_brass"
 	},
@@ -72,9 +71,10 @@
 		{
 			"name": "chassis",
 			"from": [1, 0.5, 1.5],
-			"to": [15, 9, 14.5],
+			"to": [15, 7, 14.5],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, -2, 0]},
 			"faces": {
-				"north": {"uv": [1, 7, 15, 15.5], "texture": "#front"},
+				"north": {"uv": [0, 0, 14, 8.5], "texture": "#front"},
 				"east": {"uv": [1.5, 7, 14.5, 15.5], "texture": "#side"},
 				"south": {"uv": [1, 7, 15, 15.5], "texture": "#back"},
 				"west": {"uv": [2, 7, 14.5, 15.5], "texture": "#side"},
@@ -84,23 +84,25 @@
 		},
 		{
 			"name": "top-handle",
-			"from": [3.2, 9, 4],
-			"to": [12.8, 9.8, 5.4],
+			"from": [3.2, 6.5, 3],
+			"to": [12.8, 7.3, 4.4],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, -2.5, -1]},
 			"faces": {
 				"north": {"uv": [3.2, 6.2, 12.8, 7], "texture": "#panel"},
 				"east": {"uv": [10.6, 6.2, 12, 7], "texture": "#panel"},
 				"south": {"uv": [3.2, 6.2, 12.8, 7], "texture": "#panel"},
 				"west": {"uv": [4, 6.2, 5.4, 7], "texture": "#panel"},
-				"up": {"uv": [3.2, 4, 12.8, 5.4], "texture": "#top"},
+				"up": {"uv": [2.2, 1, 11.8, 2.4], "texture": "#top"},
 				"down": {"uv": [3.2, 10.6, 12.8, 12], "texture": "#panel"}
 			}
 		},
 		{
 			"name": "lcd",
-			"from": [4.6, 4.4, 1.05],
-			"to": [11.6, 8.2, 1.55],
+			"from": [4.6, 2.4, 1.05],
+			"to": [11.6, 6.2, 1.55],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, -2, 0]},
 			"faces": {
-				"north": {"uv": [0, 0, 16, 15.8], "texture": "#lcd"},
+				"north": {"uv": [1, 1, 15, 15], "texture": "#lcd"},
 				"east": {"uv": [14.45, 7.8, 14.95, 11.6], "texture": "#panel"},
 				"south": {"uv": [4.6, 7.8, 11.6, 11.6], "texture": "#panel"},
 				"west": {"uv": [1.05, 7.8, 1.55, 11.6], "texture": "#panel"},
@@ -110,8 +112,9 @@
 		},
 		{
 			"name": "knob-big",
-			"from": [2, 4.5, 0.85],
-			"to": [4, 7, 1.55],
+			"from": [3, 4, 0.85],
+			"to": [4.5, 5.5, 1.55],
+			"rotation": {"angle": 45, "axis": "z", "origin": [3, 4, 0.85]},
 			"faces": {
 				"north": {"uv": [12, 9, 14, 11.5], "texture": "#knob"},
 				"east": {"uv": [14.45, 9, 15.15, 11.5], "texture": "#knob"},
@@ -135,22 +138,10 @@
 			}
 		},
 		{
-			"name": "buttons",
-			"from": [5.2, 1.45, 1.15],
-			"to": [11.5, 2.8, 1.55],
-			"faces": {
-				"north": {"uv": [4.5, 13.2, 10.8, 14.55], "texture": "#button"},
-				"east": {"uv": [14.45, 13.2, 14.85, 14.55], "texture": "#panel"},
-				"south": {"uv": [5.2, 13.2, 11.5, 14.55], "texture": "#panel"},
-				"west": {"uv": [1.15, 13.2, 1.55, 14.55], "texture": "#panel"},
-				"up": {"uv": [5.2, 1.15, 11.5, 1.55], "texture": "#panel"},
-				"down": {"uv": [5.2, 14.45, 11.5, 14.85], "texture": "#panel"}
-			}
-		},
-		{
 			"name": "speaker",
 			"from": [12, 1.5, 1.05],
-			"to": [14.4, 7.4, 1.55],
+			"to": [14.4, 6.4, 1.55],
+			"rotation": {"angle": 0, "axis": "y", "origin": [0, -1, 0]},
 			"faces": {
 				"north": {"uv": [0.6, 2.6, 3, 8.5], "texture": "#grille"},
 				"east": {"uv": [14.45, 8.6, 14.95, 14.5], "texture": "#panel"},
@@ -162,9 +153,9 @@
 		},
 		{
 			"name": "antenna-base",
-			"from": [2, 2, 13],
-			"to": [3, 2.8, 15],
-			"rotation": {"angle": 0, "axis": "y", "origin": [-10, -7, 3]},
+			"from": [2, 1, 13],
+			"to": [3, 1.8, 15],
+			"rotation": {"angle": 0, "axis": "y", "origin": [-10, -8, 3]},
 			"faces": {
 				"north": {"uv": [13, 13.2, 14, 14], "texture": "#brass"},
 				"east": {"uv": [1, 13.2, 3, 14], "texture": "#brass"},
