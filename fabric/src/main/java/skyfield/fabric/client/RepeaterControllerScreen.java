@@ -5,6 +5,7 @@ import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import skyfield.fabric.SkyfieldPackets;
@@ -13,6 +14,7 @@ final class RepeaterControllerScreen extends Screen {
 	private JsonObject data;
 	private String lastJson;
 	private int left, top, w, h;
+	private EditBox callsignBox;
 
 	RepeaterControllerScreen(JsonObject data) {
 		super(Component.literal(data.has("title") ? data.get("title").getAsString() : "Skyfield™ RC-100"));
@@ -36,11 +38,22 @@ final class RepeaterControllerScreen extends Screen {
 			.bounds(this.left + 106, y, 80, 18).build());
 		this.addRenderableWidget(Button.builder(Component.literal("刷新"), b -> this.send("rc_refresh"))
 			.bounds(this.left + this.w - 62, y, 50, 18).build());
+		this.callsignBox = new EditBox(this.font, this.left + 12, this.top + this.h - 52, 100, 18, Component.literal("台标呼号"));
+		this.callsignBox.setMaxLength(20);
+		this.callsignBox.setValue(this.str("callsign"));
+		this.addRenderableWidget(this.callsignBox);
+		this.addRenderableWidget(Button.builder(Component.literal("保存呼号"), b -> this.saveCallsign())
+			.bounds(this.left + 116, this.top + this.h - 52, 66, 18).build());
 	}
 
 	private void send(String op) {
 		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
 		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, op, ""));
+	}
+
+	private void saveCallsign() {
+		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
+		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, "rc_callsign", this.callsignBox.getValue().trim()));
 	}
 
 	void update(JsonObject next) {

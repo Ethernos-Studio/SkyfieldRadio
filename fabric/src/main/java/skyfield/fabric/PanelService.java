@@ -50,11 +50,9 @@ final class PanelService {
 		json.addProperty("energy", station.energyStorage.amount);
 		json.addProperty("capacity", station.energyStorage.capacity);
 
-		boolean antennaConnected = station.antennaPos != null
-			&& player.level().hasChunkAt(station.antennaPos)
-			&& player.level().getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity;
-		double swr = antennaConnected && player.level().getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity antenna
-			? antenna.swrAtCurrentModel(station.frequencyHz) : 1.0;
+		AntennaBlockEntity antenna = station.txAntenna();
+		boolean antennaConnected = antenna != null;
+		double swr = antennaConnected ? antenna.swrAtCurrentModel(station.frequencyHz) : 1.0;
 		// energyStorage.amount is the tiny per-tick E buffer, not a continuous
 		// input-power rating. While a PTT is already active the PA has just paid
 		// (20 E/t at 10 W / 0.5 efficiency) and may show 10 E until the end-of-
@@ -77,7 +75,7 @@ final class PanelService {
 		json.addProperty("allowed", evaluation.allowed());
 		json.addProperty("reasonCode", evaluation.code().name());
 		json.addProperty("status", evaluation.message());
-		double feedlineLossDb = antennaConnected ? Coax.matchedLossDb(station.coaxMeters, station.frequencyHz) : 0.0;
+		double feedlineLossDb = antennaConnected ? Coax.matchedLossDb(station.txCoaxMeters(), station.frequencyHz) : 0.0;
 		double inputSwr = Coax.inputSwr(swr, feedlineLossDb);
 		double foldbackFactor = RfMath.swrFoldbackFactor(inputSwr);
 		double foldedPowerWatts = station.powerWatts() * foldbackFactor;
@@ -181,6 +179,7 @@ final class PanelService {
 			switch (action.op()) {
 				case "rc_toggle" -> rc.toggleEnabled();
 				case "rc_ident" -> rc.requestIdent();
+				case "rc_callsign" -> rc.setCallsign(action.arg());
 				case "rc_refresh" -> {
 				}
 				default -> {

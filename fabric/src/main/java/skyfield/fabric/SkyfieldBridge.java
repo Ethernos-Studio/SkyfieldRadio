@@ -37,11 +37,12 @@ public final class SkyfieldBridge {
 		for (BlockPos pos : CoaxLinkIndex.radios(level)) {
 			if (!level.hasChunkAt(pos)) continue;
 			if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity tx) || !tx.transmitting) continue;
-			if (tx.antennaPos == null || !(level.getBlockEntity(tx.antennaPos) instanceof AntennaBlockEntity)) continue;
+			AntennaBlockEntity txAntenna = tx.txAntenna();
+			if (txAntenna == null) continue;
 			double[] audio = tx.transmitAudio(FRAME_SAMPLES);
 			if (audio == null) audio = new double[FRAME_SAMPLES];
 			UUID id = new UUID(SKYFIELD_BLOCK_NAMESPACE, pos.asLong());
-			var center = net.minecraft.world.phys.Vec3.atCenterOf(tx.antennaPos);
+			var center = net.minecraft.world.phys.Vec3.atCenterOf(txAntenna.getBlockPos());
 			result.add(new Object[]{id, "SKY-BLOCK-" + pos.getX() + "_" + pos.getZ(), center.x, center.y, center.z,
 				tx.frequencyHz, tx.foldedPowerWatts(), audio});
 		}

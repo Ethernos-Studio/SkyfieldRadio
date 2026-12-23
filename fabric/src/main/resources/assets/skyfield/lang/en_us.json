@@ -34,5 +34,10 @@
 	"block.skyfield.battery_charger": "Skyfield™ PBA E1 Battery Charger",
 	"item.skyfield.l2a_battery": "Skyfield™ B-L2A Battery",
 	"item.skyfield.f145mo": "Skyfield™ F1-111M Transceiver",
-	"item.skyfield.rubber_duck_antenna": "Skyfield™ A-B-0487 Rubber-Duck Antenna"
+	"item.skyfield.rubber_duck_antenna": "Skyfield™ A-B-0487 Rubber-Duck Antenna",
+	"item.skyfield.control_cable_2m": "2m Control Cable",
+	"item.skyfield.control_cable_5m": "5m Control Cable",
+	"item.skyfield.control_cable_10m": "10m Control Cable",
+	"item.skyfield.control_cable_20m": "20m Control Cable",
+	"item.skyfield.control_cable_50m": "50m Control Cable"
 }

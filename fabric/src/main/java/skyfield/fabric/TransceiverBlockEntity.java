@@ -37,6 +37,11 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public boolean microphoneEnabled;
 	public BlockPos antennaPos;
 	public int coaxMeters;
+	public BlockPos rxAntennaPos;
+	public int rxCoaxMeters;
+	public String rxCoaxLabel = "";
+	public BlockPos controlUnitPos;
+	public int controlCableMeters;
 	/**
 	 * F3-151E receive VFO. Legacy single-frequency transceivers always use
 	 * frequencyHz for both directions.
@@ -137,6 +142,15 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		return true;
 	}
 
+	boolean connectRxAntenna(BlockPos target, int meters) {
+		if (this.rxAntennaPos != null) return false;
+		this.rxAntennaPos = target.immutable();
+		this.rxCoaxMeters = meters;
+		this.rxCoaxLabel = "";
+		this.sync();
+		return true;
+	}
+
 	boolean removeAntenna(Level level, Vec3 dropPoint) {
 		if (this.antennaPos == null) {
 			return false;
@@ -202,13 +216,26 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		}
 		CoaxLinkIndex.track(level, pos);
 		if (station.antennaPos != null && level.hasChunkAt(station.antennaPos)
-			&& !(level.getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity)) {
+			&& !(level.getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity)
+			&& !(level.getBlockEntity(station.antennaPos) instanceof DuplexerBlockEntity)) {
 			Vec3 drop = Vec3.atCenterOf(pos);
 			ItemEntity entity = new ItemEntity(level, drop.x, drop.y + 0.35, drop.z, new ItemStack(SkyfieldMod.coaxWire(station.coaxMeters)));
 			entity.setDefaultPickUpDelay();
 			level.addFreshEntity(entity);
 			station.antennaPos = null;
 			station.coaxMeters = 0;
+			station.sync();
+		}
+		if (station.rxAntennaPos != null && level.hasChunkAt(station.rxAntennaPos)
+			&& !(level.getBlockEntity(station.rxAntennaPos) instanceof AntennaBlockEntity)
+			&& !(level.getBlockEntity(station.rxAntennaPos) instanceof DuplexerBlockEntity)) {
+			Vec3 drop = Vec3.atCenterOf(pos);
+			ItemEntity entity = new ItemEntity(level, drop.x, drop.y + 0.35, drop.z, new ItemStack(SkyfieldMod.coaxWire(station.rxCoaxMeters)));
+			entity.setDefaultPickUpDelay();
+			level.addFreshEntity(entity);
+			station.rxAntennaPos = null;
+			station.rxCoaxMeters = 0;
+			station.rxCoaxLabel = "";
 			station.sync();
 		}
 		if (station.audioSourcePos != null && level.hasChunkAt(station.audioSourcePos)
@@ -224,7 +251,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			station.sync();
 		}
 		if (station.transmitting && station.antennaPos != null
-			&& level.getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity) {
+			&& station.txAntenna() != null) {
 			long required = (long)Math.ceil(station.foldedPowerWatts() / 0.5);
 			if (station.energyStorage.amount >= required) {
 				station.energyStorage.amount -= required;
@@ -272,6 +299,12 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		this.antennaPos = packedAntenna == 0L ? null : BlockPos.of(packedAntenna);
 		this.coaxMeters = normalizeCoaxMeters(input.getIntOr("coax_meters", 2));
 		this.coaxLabel = input.getStringOr("coax_label", "");
+		long packedRxAntenna = input.getLongOr("rx_antenna_pos", 0L);
+		this.rxAntennaPos = packedRxAntenna == 0L ? null : BlockPos.of(packedRxAntenna);
+		this.rxCoaxMeters = normalizeCoaxMeters(input.getIntOr("rx_coax_meters", 2));
+		this.rxCoaxLabel = input.getStringOr("rx_coax_label", "");
+		this.controlUnitPos = input.getLongOr("control_unit_pos", 0L) == 0L ? null : BlockPos.of(input.getLongOr("control_unit_pos", 0L));
+		this.controlCableMeters = normalizeCoaxMeters(input.getIntOr("control_cable_meters", 2));
 		long packedAudio = input.getLongOr("audio_source_pos", 0L);
 		this.audioSourcePos = packedAudio == 0L ? null : BlockPos.of(packedAudio);
 		this.audioCableMeters = normalizeCoaxMeters(input.getIntOr("audio_cable_meters", 2));
@@ -297,6 +330,11 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		output.putLong("antenna_pos", this.antennaPos == null ? 0L : this.antennaPos.asLong());
 		output.putInt("coax_meters", this.coaxMeters);
 		output.putString("coax_label", this.coaxLabel);
+		output.putLong("rx_antenna_pos", this.rxAntennaPos == null ? 0L : this.rxAntennaPos.asLong());
+		output.putInt("rx_coax_meters", this.rxCoaxMeters);
+		output.putString("rx_coax_label", this.rxCoaxLabel);
+		output.putLong("control_unit_pos", this.controlUnitPos == null ? 0L : this.controlUnitPos.asLong());
+		output.putInt("control_cable_meters", this.controlCableMeters);
 		output.putLong("audio_source_pos", this.audioSourcePos == null ? 0L : this.audioSourcePos.asLong());
 		output.putInt("audio_cable_meters", this.audioCableMeters);
 		output.putString("audio_cable_label", this.audioCableLabel);
@@ -329,24 +367,20 @@ public final class TransceiverBlockEntity extends BlockEntity {
 
 	/** A split-frequency E station can receive while its transmitter is keyed. */
 	public boolean receivesWhileTransmitting() {
-		return this.isDuplex() && this.rxFrequencyHz != this.frequencyHz && this.hasSharedDuplexer();
+		if (!this.isDuplex() || this.rxFrequencyHz == this.frequencyHz) return false;
+		if (this.txAntenna() == null || this.rxAntenna() == null) return false;
+		if (this.antennaPos != null && this.antennaPos.equals(this.rxAntennaPos)) {
+			return this.level != null && this.level.getBlockEntity(this.antennaPos) instanceof DuplexerBlockEntity dl
+				&& dl.hasAntenna(this.level);
+		}
+		return true; // separate TX and RX antenna feeds
 	}
 
-	/** DL-1 placed against the station isolates the shared RX/TX antenna path. */
+	/** True when both TX and RX ports use the same wired DL-1 with a common antenna. */
 	public boolean hasSharedDuplexer() {
-		if (this.level == null) return false;
-		// Accept a DL-1 placed in the 3x3x3 neighborhood, including diagonal
-		// mounting positions (e.g. directly beneath or between stacked units).
-		for (int dx = -1; dx <= 1; dx++) {
-			for (int dy = -1; dy <= 1; dy++) {
-				for (int dz = -1; dz <= 1; dz++) {
-					if (dx == 0 && dy == 0 && dz == 0) continue;
-					BlockPos neighbor = this.worldPosition.offset(dx, dy, dz);
-					if (this.level.getBlockState(neighbor).is(SkyfieldMod.DUPLEXER)) return true;
-				}
-			}
-		}
-		return false;
+		return this.level != null && this.antennaPos != null && this.antennaPos.equals(this.rxAntennaPos)
+			&& this.level.getBlockEntity(this.antennaPos) instanceof DuplexerBlockEntity dl
+			&& dl.hasAntenna(this.level);
 	}
 
 	public double duplexerLossDb() {
@@ -359,11 +393,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public double antennaSwr() {
-		if (this.antennaPos == null) return 1.0;
-		if (this.level != null && this.level.getBlockEntity(this.antennaPos) instanceof AntennaBlockEntity antenna) {
-			return antenna.swrAtCurrentModel(this.frequencyHz);
-		}
-		return AntennaBlockEntity.swrAt(this.frequencyHz);
+		AntennaBlockEntity antenna = this.txAntenna();
+		return antenna == null ? 1.0 : antenna.swrAtCurrentModel(this.frequencyHz);
 	}
 
 	public double foldedPowerWatts() {
@@ -371,7 +402,36 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public double inputSwr() {
-		return Coax.inputSwr(this.antennaSwr(), Coax.matchedLossDb(this.coaxMeters, this.frequencyHz));
+		return Coax.inputSwr(this.antennaSwr(), Coax.matchedLossDb(this.txCoaxMeters(), this.frequencyHz));
+	}
+
+	/** Resolve a direct antenna or the common antenna behind a wired DL-1. */
+	public AntennaBlockEntity txAntenna() {
+		return resolveAntenna(this.level, this.antennaPos);
+	}
+
+	public AntennaBlockEntity rxAntenna() {
+		return resolveAntenna(this.level, this.isDuplex() ? this.rxAntennaPos : this.antennaPos);
+	}
+
+	private static AntennaBlockEntity resolveAntenna(Level level, BlockPos endpoint) {
+		if (level == null || endpoint == null || !level.hasChunkAt(endpoint)) return null;
+		if (level.getBlockEntity(endpoint) instanceof AntennaBlockEntity antenna) return antenna;
+		if (level.getBlockEntity(endpoint) instanceof DuplexerBlockEntity dl) return dl.antenna(level);
+		return null;
+	}
+
+	public int txCoaxMeters() {
+		if (this.antennaPos != null && this.level != null
+			&& this.level.getBlockEntity(this.antennaPos) instanceof DuplexerBlockEntity dl) return this.coaxMeters + dl.coaxMeters;
+		return this.coaxMeters;
+	}
+
+	public int rxCoaxMeters() {
+		BlockPos pos = this.isDuplex() ? this.rxAntennaPos : this.antennaPos;
+		int meters = this.isDuplex() ? this.rxCoaxMeters : this.coaxMeters;
+		if (pos != null && this.level != null && this.level.getBlockEntity(pos) instanceof DuplexerBlockEntity dl) return meters + dl.coaxMeters;
+		return meters;
 	}
 
 	public void tune(long deltaHz) {

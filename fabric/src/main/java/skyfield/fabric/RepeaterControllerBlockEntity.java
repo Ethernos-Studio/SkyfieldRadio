@@ -41,6 +41,8 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 	private boolean keyedLastTick;
 	private boolean identWasActive;
 	private long identStartTick = Long.MIN_VALUE;
+	private String callsign = "SKYFIELD";
+	private boolean[] identKeying = buildIdentKeying("SKYFIELD");
 	private long statusTick = Long.MIN_VALUE;
 
 	public RepeaterControllerBlockEntity(BlockPos pos, BlockState state) {
@@ -61,6 +63,21 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 
 	public void requestIdent() {
 		controller.onDtmf('#');
+	}
+
+	public String callsign() {
+		return callsign;
+	}
+
+	public void setCallsign(String value) {
+		String clean = value == null ? "" : value.trim().toUpperCase(Locale.ROOT).replaceAll("[^A-Z0-9 /-]", "");
+		if (clean.isEmpty()) clean = "SKYFIELD";
+		if (clean.length() > 20) clean = clean.substring(0, 20);
+		callsign = clean;
+		identKeying = buildIdentKeying(callsign);
+		identWasActive = false;
+		identStartTick = Long.MIN_VALUE;
+		setChanged();
 	}
 
 	static void tick(Level level, BlockPos pos, BlockState state, RepeaterControllerBlockEntity rc) {
@@ -92,7 +109,8 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		boolean splitNeedsDuplexer = station.isDuplex()
 			&& station.receiveFrequencyHz() != station.frequencyHz
 			&& !station.hasSharedDuplexer();
-		if (output.transmitterKeyed() && !splitNeedsDuplexer) {
+		boolean controlLinked = rc.getBlockPos().equals(station.controlUnitPos);
+		if (output.transmitterKeyed() && !splitNeedsDuplexer && controlLinked) {
 			if (output.userAudioForwarded()) station.acceptSamples(rxAudio);
 			else if (output.identActive()) station.acceptSamples(rc.identAudio(serverLevel.getGameTime()));
 			else station.acceptSamples(rc.silence);
@@ -104,10 +122,10 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		}
 		if (serverLevel.getGameTime() % 20L == 0L && rc.statusTick != serverLevel.getGameTime()) {
 			rc.statusTick = serverLevel.getGameTime();
-			SkyfieldMod.LOGGER.info("RC-100 [{}] state={} rx={} keyed={} tx={} rxHz={} energy={} enabled={} dl1={} splitBlocked={}",
+			SkyfieldMod.LOGGER.info("RC-100 [{}] state={} rx={} keyed={} tx={} rxHz={} energy={} enabled={} dl1={} splitBlocked={} control={}",
 				pos, output.state(), rxActive, output.transmitterKeyed(), station.frequencyHz,
 				station.receiveFrequencyHz(), rc.energyStorage.amount, output.repeaterEnabled(),
-				station.hasSharedDuplexer(), splitNeedsDuplexer);
+				station.hasSharedDuplexer(), splitNeedsDuplexer, controlLinked);
 		}
 	}
 
@@ -129,21 +147,20 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		keyedLastTick = keyed;
 	}
 
-	private static final boolean[] IDENT_KEYING = buildIdentKeying();
-
-	private static boolean[] buildIdentKeying() {
-		String callsign = "SKYFIELD";
+	private static boolean[] buildIdentKeying(String callsign) {
 		java.util.ArrayList<Boolean> units = new java.util.ArrayList<>();
 		for (int i = 0; i < callsign.length(); i++) {
 			String pattern = switch (callsign.charAt(i)) {
-				case 'S' -> "...";
-				case 'K' -> "-.-";
-				case 'Y' -> "-.--";
-				case 'F' -> "..-.";
-				case 'I' -> "..";
-				case 'E' -> ".";
-				case 'L' -> ".-..";
-				case 'D' -> "-..";
+				case 'A' -> ".-"; case 'B' -> "-..."; case 'C' -> "-.-."; case 'D' -> "-..";
+				case 'E' -> "."; case 'F' -> "..-."; case 'G' -> "--."; case 'H' -> "....";
+				case 'I' -> ".."; case 'J' -> ".---"; case 'K' -> "-.-"; case 'L' -> ".-..";
+				case 'M' -> "--"; case 'N' -> "-."; case 'O' -> "---"; case 'P' -> ".--.";
+				case 'Q' -> "--.-"; case 'R' -> ".-."; case 'S' -> "..."; case 'T' -> "-";
+				case 'U' -> "..-"; case 'V' -> "...-"; case 'W' -> ".--"; case 'X' -> "-..-";
+				case 'Y' -> "-.--"; case 'Z' -> "--..";
+				case '0' -> "-----"; case '1' -> ".----"; case '2' -> "..---"; case '3' -> "...--";
+				case '4' -> "....-"; case '5' -> "....."; case '6' -> "-...."; case '7' -> "--...";
+				case '8' -> "---.."; case '9' -> "----."; case '/' -> "-..-."; case '-' -> "-....-";
 				default -> "";
 			};
 			for (int c = 0; c < pattern.length(); c++) {
@@ -161,7 +178,7 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 	private double[] identAudio(long gameTick) {
 		double[] samples = new double[FRAME_SAMPLES];
 		long unit = gameTick - identStartTick;
-		boolean on = unit >= 0L && unit < IDENT_KEYING.length && IDENT_KEYING[(int)unit];
+		boolean on = unit >= 0L && unit < identKeying.length && identKeying[(int)unit];
 		if (!on) return samples;
 		for (int i = 0; i < samples.length; i++) {
 			samples[i] = 0.35 * Math.sin(2.0 * Math.PI * IDENT_FREQUENCY
@@ -181,11 +198,14 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
+		setCallsign(input.getStringOr("callsign", "SKYFIELD"));
+		energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
 	}
 
 	@Override
 	protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		output.putLong("energy", energyStorage.amount);
+		output.putString("callsign", callsign);
 	}
 }

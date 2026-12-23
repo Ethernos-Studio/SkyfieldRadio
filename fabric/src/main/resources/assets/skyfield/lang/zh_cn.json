@@ -34,5 +34,10 @@
 	"block.skyfield.battery_charger": "Skyfield™ PBA E1 电池充电器",
 	"item.skyfield.l2a_battery": "Skyfield™ B-L2A 电池",
 	"item.skyfield.f145mo": "Skyfield™ F1-111M 收发信机",
-	"item.skyfield.rubber_duck_antenna": "Skyfield™ A-B-0487 胶棒天线"
+	"item.skyfield.rubber_duck_antenna": "Skyfield™ A-B-0487 胶棒天线",
+	"item.skyfield.control_cable_2m": "2米控制线",
+	"item.skyfield.control_cable_5m": "5米控制线",
+	"item.skyfield.control_cable_10m": "10米控制线",
+	"item.skyfield.control_cable_20m": "20米控制线",
+	"item.skyfield.control_cable_50m": "50米控制线"
 }

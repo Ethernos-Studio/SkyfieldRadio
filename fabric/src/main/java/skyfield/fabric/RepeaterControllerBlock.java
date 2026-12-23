@@ -72,6 +72,7 @@ public final class RepeaterControllerBlock extends BaseEntityBlock {
 			Player player, InteractionHand hand, BlockHitResult hit) {
 		if (stack.getItem() instanceof AudioCableItem) return AudioCableItem.useOnBlock(player, level, pos, stack);
 		if (stack.getItem() instanceof PowerWireItem) return PowerWireItem.useOnBlock(player, level, pos, stack);
+		if (stack.getItem() instanceof ControlCableItem) return ControlCableItem.useOnBlock(player, level, pos, stack);
 		return super.useItemOn(stack, state, level, pos, player, hand, hit);
 	}
 

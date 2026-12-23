@@ -255,6 +255,11 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Item AUDIO_CABLE_10M = registerAudioCable(10);
 	public static final Item AUDIO_CABLE_20M = registerAudioCable(20);
 	public static final Item AUDIO_CABLE_50M = registerAudioCable(50);
+	public static final Item CONTROL_CABLE_2M = registerControlCable(2);
+	public static final Item CONTROL_CABLE_5M = registerControlCable(5);
+	public static final Item CONTROL_CABLE_10M = registerControlCable(10);
+	public static final Item CONTROL_CABLE_20M = registerControlCable(20);
+	public static final Item CONTROL_CABLE_50M = registerControlCable(50);
 	public static final Identifier CHUNK_ANCHOR_ID = Identifier.fromNamespaceAndPath(MOD_ID, "chunk_anchor");
 	public static final ChunkAnchorBlock CHUNK_ANCHOR = Registry.register(
 		BuiltInRegistries.BLOCK,
@@ -322,6 +327,11 @@ public final class SkyfieldMod implements ModInitializer {
 		DUPLEXER_ID,
 		new BlockItem(DUPLEXER, new Item.Properties()
 			.setId(ResourceKey.create(Registries.ITEM, DUPLEXER_ID)).stacksTo(64).useBlockDescriptionPrefix())
+	);
+	public static final BlockEntityType<DuplexerBlockEntity> DUPLEXER_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(MOD_ID, "dl_1"),
+		new BlockEntityType<>(DuplexerBlockEntity::new, Set.of(DUPLEXER))
 	);
 
 	@Override
@@ -416,6 +426,11 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(AUDIO_CABLE_10M);
 					output.accept(AUDIO_CABLE_20M);
 					output.accept(AUDIO_CABLE_50M);
+					output.accept(CONTROL_CABLE_2M);
+					output.accept(CONTROL_CABLE_5M);
+					output.accept(CONTROL_CABLE_10M);
+					output.accept(CONTROL_CABLE_20M);
+					output.accept(CONTROL_CABLE_50M);
 					output.accept(CHUNK_ANCHOR_ITEM);
 					output.accept(REPEATER_CONTROLLER_ITEM);
 					output.accept(BATTERY_STORAGE_ITEM);
@@ -469,6 +484,15 @@ public final class SkyfieldMod implements ModInitializer {
 			BuiltInRegistries.ITEM,
 			id,
 			new AudioCableItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16), meters)
+		);
+	}
+
+	private static Item registerControlCable(int meters) {
+		Identifier id = Identifier.fromNamespaceAndPath(MOD_ID, "control_cable_" + meters + "m");
+		return Registry.register(
+			BuiltInRegistries.ITEM,
+			id,
+			new ControlCableItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).stacksTo(16), meters)
 		);
 	}
 

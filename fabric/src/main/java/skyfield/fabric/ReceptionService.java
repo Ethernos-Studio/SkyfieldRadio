@@ -203,12 +203,12 @@ final class ReceptionService {
 	static Result receive(Level level, TransceiverBlockEntity receiver, int samples) {
 		if (receiver.transmitting && !receiver.receivesWhileTransmitting()) return null;
 		// A receiver needs a connected antenna and at least some energy.
-		if (receiver.antennaPos == null || receiver.energyStorage.amount <= 0L
-			|| !(level.getBlockEntity(receiver.antennaPos) instanceof AntennaBlockEntity)) {
+		AntennaBlockEntity rxAntenna = receiver.rxAntenna();
+		if (rxAntenna == null || receiver.energyStorage.amount <= 0L) {
 			return null;
 		}
-		return receiveAt(level, Vec3.atCenterOf(receiver.antennaPos), receiver.getBlockPos(), receiver.getBlockPos(),
-			receiver.receiveFrequencyHz(), receiver.coaxMeters, samples, null, receiver.getBlockPos().asLong());
+		return receiveAt(level, Vec3.atCenterOf(rxAntenna.getBlockPos()), receiver.getBlockPos(), receiver.getBlockPos(),
+			receiver.receiveFrequencyHz(), receiver.rxCoaxMeters(), samples, null, receiver.getBlockPos().asLong());
 	}
 
 	static Result receiveHandheld(ServerPlayer player, ItemStack stack, int samples) {
@@ -245,19 +245,20 @@ final class ReceptionService {
 				continue;
 			}
 			if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity tx) || !tx.transmitting
-				|| tx.antennaPos == null || !(level.getBlockEntity(tx.antennaPos) instanceof AntennaBlockEntity)) {
+				|| tx.txAntenna() == null) {
 				continue;
 			}
+			AntennaBlockEntity txAnt = tx.txAntenna();
 			long offsetHz = tx.frequencyHz - receiverFrequencyHz;
 			if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) {
 				continue;
 			}
-			Vec3 txAntenna = Vec3.atCenterOf(tx.antennaPos);
+			Vec3 txAntenna = Vec3.atCenterOf(txAnt.getBlockPos());
 			double dx = rxAntenna.x - txAntenna.x;
 			double dy = rxAntenna.y - txAntenna.y;
 			double dz = rxAntenna.z - txAntenna.z;
 			double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
-			double txGainDbi = blockAntennaGainDbi(level, tx.antennaPos, dx, dy, dz);
+			double txGainDbi = txAnt.gainDbiToward(dx, dy, dz);
 			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz);
 			double pathLossDb;
 			if (tx.frequencyHz >= Skywave.MIN_HF_HZ && tx.frequencyHz <= Skywave.MAX_HF_HZ) {
@@ -271,11 +272,11 @@ final class ReceptionService {
 					tx.frequencyHz, tx.foldedPowerWatts());
 				pathLossDb = gatewayLoss != null ? gatewayLoss
 					: FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
-						+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, tx.antennaPos, rxHeightPos, tx.frequencyHz);
+						+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, txAnt.getBlockPos(), rxHeightPos, tx.frequencyHz);
 			}
-			double txSwr = antennaSwr(level, tx.antennaPos, tx.frequencyHz);
+			double txSwr = txAnt.swrAtCurrentModel(tx.frequencyHz);
 			double eirpDbm = RfMath.wattsToDbm(tx.foldedPowerWatts())
-				- Coax.matchedLossDb(tx.coaxMeters, tx.frequencyHz) - RfMath.mismatchLossDb(txSwr)
+				- Coax.matchedLossDb(tx.txCoaxMeters(), tx.frequencyHz) - RfMath.mismatchLossDb(txSwr)
 				- tx.duplexerLossDb()
 				+ txGainDbi;
 			double receivedDbm = eirpDbm - pathLossDb + rxGainDbi - receiverCoaxLossDb;
@@ -486,8 +487,8 @@ final class ReceptionService {
 	private static double receiverAntennaGainDbi(Level level, BlockPos receiverBlockPos, double dx, double dy, double dz) {
 		if (receiverBlockPos != null
 			&& level.getBlockEntity(receiverBlockPos) instanceof TransceiverBlockEntity receiver
-			&& receiver.antennaPos != null
-			&& level.getBlockEntity(receiver.antennaPos) instanceof AntennaBlockEntity antenna) {
+			&& receiver.rxAntenna() != null) {
+			AntennaBlockEntity antenna = receiver.rxAntenna();
 			return antenna.gainDbiToward(dx, dy, dz);
 		}
 		return HalfWaveDipole.gainDbi(dx, dy, dz);

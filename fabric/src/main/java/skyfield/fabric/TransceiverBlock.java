@@ -100,6 +100,9 @@ public final class TransceiverBlock extends BaseEntityBlock {
 		if (stack.getItem() instanceof PowerWireItem) {
 			return PowerWireItem.useOnBlock(player, level, pos, stack);
 		}
+		if (stack.getItem() instanceof ControlCableItem) {
+			return ControlCableItem.useOnBlock(player, level, pos, stack);
+		}
 		return super.useItemOn(stack, state, level, pos, player, hand, hit);
 	}
 
