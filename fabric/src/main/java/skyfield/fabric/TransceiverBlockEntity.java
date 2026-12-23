@@ -335,8 +335,16 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	/** DL-1 placed against the station isolates the shared RX/TX antenna path. */
 	public boolean hasSharedDuplexer() {
 		if (this.level == null) return false;
-		for (net.minecraft.core.Direction direction : net.minecraft.core.Direction.values()) {
-			if (this.level.getBlockState(this.worldPosition.relative(direction)).is(SkyfieldMod.DUPLEXER)) return true;
+		// Accept a DL-1 placed in the 3x3x3 neighborhood, including diagonal
+		// mounting positions (e.g. directly beneath or between stacked units).
+		for (int dx = -1; dx <= 1; dx++) {
+			for (int dy = -1; dy <= 1; dy++) {
+				for (int dz = -1; dz <= 1; dz++) {
+					if (dx == 0 && dy == 0 && dz == 0) continue;
+					BlockPos neighbor = this.worldPosition.offset(dx, dy, dz);
+					if (this.level.getBlockState(neighbor).is(SkyfieldMod.DUPLEXER)) return true;
+				}
+			}
 		}
 		return false;
 	}

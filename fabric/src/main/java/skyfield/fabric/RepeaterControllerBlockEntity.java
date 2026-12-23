@@ -89,7 +89,10 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		} else {
 			rc.identWasActive = false;
 		}
-		if (output.transmitterKeyed()) {
+		boolean splitNeedsDuplexer = station.isDuplex()
+			&& station.receiveFrequencyHz() != station.frequencyHz
+			&& !station.hasSharedDuplexer();
+		if (output.transmitterKeyed() && !splitNeedsDuplexer) {
 			if (output.userAudioForwarded()) station.acceptSamples(rxAudio);
 			else if (output.identActive()) station.acceptSamples(rc.identAudio(serverLevel.getGameTime()));
 			else station.acceptSamples(rc.silence);
@@ -101,9 +104,10 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		}
 		if (serverLevel.getGameTime() % 20L == 0L && rc.statusTick != serverLevel.getGameTime()) {
 			rc.statusTick = serverLevel.getGameTime();
-			SkyfieldMod.LOGGER.info("RC-100 [{}] state={} rx={} keyed={} tx={} rxHz={} energy={} enabled={}",
+			SkyfieldMod.LOGGER.info("RC-100 [{}] state={} rx={} keyed={} tx={} rxHz={} energy={} enabled={} dl1={} splitBlocked={}",
 				pos, output.state(), rxActive, output.transmitterKeyed(), station.frequencyHz,
-				station.receiveFrequencyHz(), rc.energyStorage.amount, output.repeaterEnabled());
+				station.receiveFrequencyHz(), rc.energyStorage.amount, output.repeaterEnabled(),
+				station.hasSharedDuplexer(), splitNeedsDuplexer);
 		}
 	}
 
