@@ -81,7 +81,7 @@ public final class AntennaBlock extends BaseEntityBlock {
 
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide()) refundCoax(level, pos, !player.isCreative());
+		if (!level.isClientSide()) refundCoax(level, pos, true);
 		return super.playerWillDestroy(level, pos, state, player);
 	}
 

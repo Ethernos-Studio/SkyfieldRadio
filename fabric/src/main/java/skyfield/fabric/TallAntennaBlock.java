@@ -130,7 +130,9 @@ public final class TallAntennaBlock extends BaseEntityBlock {
 		BlockPos other = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos.above(2) : pos.below(2);
 		BlockPos bottom = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below(2);
 		if (level.getBlockState(other).is(this)) level.setBlock(other, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-		AntennaBlock.refundCoax(level, bottom, dropItems);
+		// Coax is an attached asset, not the block's own creative-tab item:
+		// return it even when the block itself is broken in creative.
+		AntennaBlock.refundCoax(level, bottom, true);
 		if (dropItems) Block.popResource(level, bottom, new ItemStack(SkyfieldMod.AGP_185_ITEM));
 	}
 }
