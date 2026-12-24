@@ -177,10 +177,10 @@ public final class SkyfieldMod implements ModInitializer {
 			.setId(ResourceKey.create(Registries.BLOCK, AGP_144_ID)))
 	);
 	public static final Identifier AGP_185_ID = Identifier.fromNamespaceAndPath(MOD_ID, "agp_185");
-	public static final AntennaBlock AGP_185 = Registry.register(
+	public static final TallAntennaBlock AGP_185 = Registry.register(
 		BuiltInRegistries.BLOCK,
 		AGP_185_ID,
-		new AntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
+		new TallAntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
 			.setId(ResourceKey.create(Registries.BLOCK, AGP_185_ID)))
 	);
 	public static final BlockEntityType<AntennaBlockEntity> ANTENNA_ENTITY = Registry.register(

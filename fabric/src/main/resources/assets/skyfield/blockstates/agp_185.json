@@ -1,2 +1,6 @@
-{"variants":{"":{"model":"skyfield:block/agp_185"}}}
-
+{
+  "variants": {
+    "half=lower": {"model": "skyfield:block/agp_185_base"},
+    "half=upper": {"model": "skyfield:block/agp_185_top"}
+  }
+}

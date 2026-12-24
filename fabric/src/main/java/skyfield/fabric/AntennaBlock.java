@@ -91,7 +91,7 @@ public final class AntennaBlock extends BaseEntityBlock {
 		super.wasExploded(level, pos, explosion);
 	}
 
-	private static void refundCoax(Level level, BlockPos antennaPos) {
+	static void refundCoax(Level level, BlockPos antennaPos) {
 		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
 			if (!level.hasChunkAt(radioPos)) continue;
 			if (!(level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio)
