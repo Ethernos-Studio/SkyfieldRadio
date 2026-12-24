@@ -40,5 +40,7 @@
 	"item.skyfield.control_cable_10m": "10m Control Cable",
 	"item.skyfield.control_cable_20m": "20m Control Cable",
 	"item.skyfield.control_cable_50m": "50m Control Cable",
-	"block.skyfield.a_y_u4v7_15": "Skyfield™ A-Y-U4V7-15 U/V Fixed Yagi Antenna"
+	"block.skyfield.a_y_u4v7_15": "Skyfield™ A-Y-U4V7-15 U/V Fixed Yagi Antenna",
+	"block.skyfield.a_y_u5v3_15": "Skyfield™ A-Y-U5V3-15 U/V Fixed Yagi Antenna",
+	"block.skyfield.a_y_u7v4_15": "Skyfield™ A-Y-U7V4-15 U/V Fixed Yagi Antenna"
 }

@@ -19,6 +19,8 @@ public final class AntennaBlockEntity extends BlockEntity {
 	// A-GP-185: approximate 5/8 lambda ground plane, 5 radials, 2 m design.
 	public static final GroundPlaneGeometry GP_185 = new GroundPlaneGeometry(145_500_000.0, 1.2879, 55.0, 7.0, 3.5, 5);
 	public static final YagiGeometry YAGI_U4V7_15 = YagiGeometry.aYU4V7_15();
+	public static final YagiGeometry YAGI_U5V3_15 = YagiGeometry.aYU5V3_15();
+	public static final YagiGeometry YAGI_U7V4_15 = YagiGeometry.aYU7V4_15();
 	public static final double DEFAULT_SWR = GEOMETRY.swr50(145_500_000.0);
 	public static final double DEFAULT_GAIN_DBI = 2.15;
 
@@ -35,6 +37,8 @@ public final class AntennaBlockEntity extends BlockEntity {
 		if (block == SkyfieldMod.AGP_144) return GP_144.swr50(frequencyHz);
 		if (block == SkyfieldMod.AGP_185) return GP_185.swr50(frequencyHz);
 		if (block == SkyfieldMod.A_Y_U4V7_15) return YAGI_U4V7_15.swr50(frequencyHz);
+		if (block == SkyfieldMod.A_Y_U5V3_15) return YAGI_U5V3_15.swr50(frequencyHz);
+		if (block == SkyfieldMod.A_Y_U7V4_15) return YAGI_U7V4_15.swr50(frequencyHz);
 		return GEOMETRY.swr50(frequencyHz);
 	}
 
@@ -50,10 +54,12 @@ public final class AntennaBlockEntity extends BlockEntity {
 		var block = this.getBlockState().getBlock();
 		if (block == SkyfieldMod.AGP_144) return GP_144.gainDbiToward(dx, dy, dz);
 		if (block == SkyfieldMod.AGP_185) return GP_185.gainDbiToward(dx, dy, dz);
-		if (block == SkyfieldMod.A_Y_U4V7_15) {
+		if (block == SkyfieldMod.A_Y_U4V7_15 || block == SkyfieldMod.A_Y_U5V3_15 || block == SkyfieldMod.A_Y_U7V4_15) {
 			Direction facing = this.getBlockState().getValue(YagiAntennaBlock.FACING);
 			double fx = facing.getStepX(), fz = facing.getStepZ();
-			return YAGI_U4V7_15.gainDbiToward(frequencyHz, dx, dy, dz, fx, fz);
+			YagiGeometry yagi = block == SkyfieldMod.A_Y_U4V7_15 ? YAGI_U4V7_15
+				: block == SkyfieldMod.A_Y_U5V3_15 ? YAGI_U5V3_15 : YAGI_U7V4_15;
+			return yagi.gainDbiToward(frequencyHz, dx, dy, dz, fx, fz);
 		}
 		return HalfWaveDipole.gainDbi(dx, dy, dz);
 	}
