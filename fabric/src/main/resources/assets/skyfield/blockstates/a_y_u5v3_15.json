@@ -1,19 +1,31 @@
 {
   "variants": {
-    "facing=north": {
+    "part=lower,facing=north": {
       "model": "skyfield:block/a_y_u5v3_15"
     },
-    "facing=east": {
+    "part=lower,facing=east": {
       "model": "skyfield:block/a_y_u5v3_15",
       "y": 90
     },
-    "facing=south": {
+    "part=lower,facing=south": {
       "model": "skyfield:block/a_y_u5v3_15",
       "y": 180
     },
-    "facing=west": {
+    "part=lower,facing=west": {
       "model": "skyfield:block/a_y_u5v3_15",
       "y": 270
+    },
+    "part=upper,facing=north": {
+      "model": "skyfield:block/a_y_u5v3_15_upper"
+    },
+    "part=upper,facing=east": {
+      "model": "skyfield:block/a_y_u5v3_15_upper"
+    },
+    "part=upper,facing=south": {
+      "model": "skyfield:block/a_y_u5v3_15_upper"
+    },
+    "part=upper,facing=west": {
+      "model": "skyfield:block/a_y_u5v3_15_upper"
     }
   }
 }
