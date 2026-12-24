@@ -33,9 +33,9 @@ public final class TallAntennaBlock extends BaseEntityBlock {
 	public static final EnumProperty<DoubleBlockHalf> HALF = BlockStateProperties.DOUBLE_BLOCK_HALF;
 	private static final VoxelShape LOWER_SHAPE = Shapes.or(
 		Block.box(6.5, 0.0, 6.5, 9.5, 2.1, 9.5),
-		Block.box(7.7, 2.0, 7.7, 8.3, 16.0, 8.3)
+		Block.box(7.7, 2.0, 7.7, 8.3, 32.0, 8.3)
 	);
-	private static final VoxelShape UPPER_SHAPE = Block.box(7.7, 0.0, 7.7, 8.3, 16.0, 8.3);
+	private static final VoxelShape UPPER_SHAPE = Block.box(7.7, 0.0, 7.7, 8.3, 21.4564, 8.3);
 
 	public TallAntennaBlock(Properties properties) {
 		super(properties);
@@ -66,14 +66,15 @@ public final class TallAntennaBlock extends BaseEntityBlock {
 	public BlockState getStateForPlacement(BlockPlaceContext context) {
 		BlockPos pos = context.getClickedPos();
 		Level level = context.getLevel();
-		return level.isInWorldBounds(pos.above()) && level.getBlockState(pos.above()).canBeReplaced(context)
+		return level.isInWorldBounds(pos.above(2)) && level.getBlockState(pos.above()).canBeReplaced(context)
+			&& level.getBlockState(pos.above(2)).canBeReplaced(context)
 			? this.defaultBlockState() : null;
 	}
 
 	@Override
 	public void setPlacedBy(Level level, BlockPos pos, BlockState state, net.minecraft.world.entity.LivingEntity placer, ItemStack stack) {
 		if (!level.isClientSide()) {
-			level.setBlock(pos.above(), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
+			level.setBlock(pos.above(2), state.setValue(HALF, DoubleBlockHalf.UPPER), Block.UPDATE_ALL);
 		}
 	}
 
@@ -81,9 +82,15 @@ public final class TallAntennaBlock extends BaseEntityBlock {
 	protected BlockState updateShape(BlockState state, LevelReader level, ScheduledTickAccess scheduledTickAccess,
 			BlockPos pos, Direction direction, BlockPos neighborPos, BlockState neighborState, RandomSource random) {
 		DoubleBlockHalf half = state.getValue(HALF);
-		if (direction == (half == DoubleBlockHalf.LOWER ? Direction.UP : Direction.DOWN)
-			&& (neighborState.getBlock() != this || neighborState.getValue(HALF) == half)) {
-			return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+		if (half == DoubleBlockHalf.LOWER && direction == Direction.UP) {
+			BlockState top = level.getBlockState(pos.above(2));
+			if (top.getBlock() != this || top.getValue(HALF) != DoubleBlockHalf.UPPER)
+				return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+		}
+		if (half == DoubleBlockHalf.UPPER && direction == Direction.DOWN) {
+			BlockState bottom = level.getBlockState(pos.below(2));
+			if (bottom.getBlock() != this || bottom.getValue(HALF) != DoubleBlockHalf.LOWER)
+				return net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
 		}
 		return super.updateShape(state, level, scheduledTickAccess, pos, direction, neighborPos, neighborState, random);
 	}
@@ -101,7 +108,7 @@ public final class TallAntennaBlock extends BaseEntityBlock {
 	@Override
 	protected InteractionResult useItemOn(ItemStack stack, BlockState state, Level level, BlockPos pos, Player player,
 			InteractionHand hand, BlockHitResult hit) {
-		BlockPos canonical = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
+		BlockPos canonical = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below(2);
 		if (stack.getItem() instanceof CableToolItem tool) return tool.tryCut(player, level);
 		if (stack.getItem() instanceof CoaxWireItem) return CoaxWireItem.useOnBlock(player, level, canonical, stack);
 		return super.useItemOn(stack, state, level, pos, player, hand, hit);
@@ -109,21 +116,21 @@ public final class TallAntennaBlock extends BaseEntityBlock {
 
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide()) destroyPair(level, pos, state);
+		if (!level.isClientSide()) destroyPair(level, pos, state, !player.isCreative());
 		return super.playerWillDestroy(level, pos, state, player);
 	}
 
 	@Override
 	public void wasExploded(ServerLevel level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
-		destroyPair(level, pos, level.getBlockState(pos));
+		destroyPair(level, pos, level.getBlockState(pos), true);
 		super.wasExploded(level, pos, explosion);
 	}
 
-	private void destroyPair(Level level, BlockPos pos, BlockState state) {
-		BlockPos other = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos.above() : pos.below();
-		BlockPos bottom = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below();
+	private void destroyPair(Level level, BlockPos pos, BlockState state, boolean dropItems) {
+		BlockPos other = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos.above(2) : pos.below(2);
+		BlockPos bottom = state.getValue(HALF) == DoubleBlockHalf.LOWER ? pos : pos.below(2);
 		if (level.getBlockState(other).is(this)) level.setBlock(other, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-		AntennaBlock.refundCoax(level, bottom);
-		Block.popResource(level, bottom, new ItemStack(SkyfieldMod.AGP_185_ITEM));
+		AntennaBlock.refundCoax(level, bottom, dropItems);
+		if (dropItems) Block.popResource(level, bottom, new ItemStack(SkyfieldMod.AGP_185_ITEM));
 	}
 }

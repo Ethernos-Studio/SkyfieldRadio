@@ -81,17 +81,17 @@ public final class AntennaBlock extends BaseEntityBlock {
 
 	@Override
 	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
-		if (!level.isClientSide()) refundCoax(level, pos);
+		if (!level.isClientSide()) refundCoax(level, pos, !player.isCreative());
 		return super.playerWillDestroy(level, pos, state, player);
 	}
 
 	@Override
 	public void wasExploded(ServerLevel level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
-		refundCoax(level, pos);
+		refundCoax(level, pos, true);
 		super.wasExploded(level, pos, explosion);
 	}
 
-	static void refundCoax(Level level, BlockPos antennaPos) {
+	static void refundCoax(Level level, BlockPos antennaPos, boolean dropItems) {
 		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
 			if (!level.hasChunkAt(radioPos)) continue;
 			if (!(level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio)
@@ -101,7 +101,7 @@ public final class AntennaBlock extends BaseEntityBlock {
 			radio.coaxMeters = 0;
 			radio.coaxLabel = "";
 			radio.sync();
-			if (meters > 0) Block.popResource(level, antennaPos, new ItemStack(SkyfieldMod.coaxWire(meters)));
+			if (dropItems && meters > 0) Block.popResource(level, antennaPos, new ItemStack(SkyfieldMod.coaxWire(meters)));
 		}
 	}
 }
