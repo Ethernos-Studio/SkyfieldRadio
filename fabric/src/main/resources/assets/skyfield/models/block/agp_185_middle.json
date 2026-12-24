@@ -1,0 +1,5 @@
+{
+  "parent": "minecraft:block/block",
+  "textures": {"particle": "skyfield:block/gpa_g_standard"},
+  "elements": []
+}

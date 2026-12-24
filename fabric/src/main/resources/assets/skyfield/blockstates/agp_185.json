@@ -1,6 +1,8 @@
 {
   "variants": {
-    "half=lower": {"model": "skyfield:block/agp_185_base"},
-    "half=upper": {"model": "skyfield:block/agp_185_top"}
+    "part=lower": {"model": "skyfield:block/agp_185_base"},
+    "part=middle": {"model": "skyfield:block/agp_185_middle"},
+    "part=upper": {"model": "skyfield:block/agp_185_top"},
+    "part=top": {"model": "skyfield:block/agp_185_topcap"}
   }
 }
