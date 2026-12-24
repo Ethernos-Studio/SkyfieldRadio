@@ -39,5 +39,6 @@
 	"item.skyfield.control_cable_5m": "5米控制线",
 	"item.skyfield.control_cable_10m": "10米控制线",
 	"item.skyfield.control_cable_20m": "20米控制线",
-	"item.skyfield.control_cable_50m": "50米控制线"
+	"item.skyfield.control_cable_50m": "50米控制线",
+	"block.skyfield.a_y_u4v7_15": "Skyfield™ A-Y-U4V7-15 U/V 固定八木天线"
 }

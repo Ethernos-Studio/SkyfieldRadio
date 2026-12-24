@@ -3,6 +3,8 @@ package skyfield.fabric;
 import dev.groundwave.antenna.DipoleGeometry;
 import dev.groundwave.antenna.GroundPlaneGeometry;
 import dev.groundwave.antenna.HalfWaveDipole;
+import dev.groundwave.antenna.YagiGeometry;
+import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -16,6 +18,7 @@ public final class AntennaBlockEntity extends BlockEntity {
 	public static final GroundPlaneGeometry GP_144 = new GroundPlaneGeometry(145_500_000.0, 0.5152, 36.0, 14.0, 2.15, 4);
 	// A-GP-185: approximate 5/8 lambda ground plane, 5 radials, 2 m design.
 	public static final GroundPlaneGeometry GP_185 = new GroundPlaneGeometry(145_500_000.0, 1.2879, 55.0, 7.0, 3.5, 5);
+	public static final YagiGeometry YAGI_U4V7_15 = YagiGeometry.aYU4V7_15();
 	public static final double DEFAULT_SWR = GEOMETRY.swr50(145_500_000.0);
 	public static final double DEFAULT_GAIN_DBI = 2.15;
 
@@ -31,6 +34,7 @@ public final class AntennaBlockEntity extends BlockEntity {
 		var block = this.getBlockState().getBlock();
 		if (block == SkyfieldMod.AGP_144) return GP_144.swr50(frequencyHz);
 		if (block == SkyfieldMod.AGP_185) return GP_185.swr50(frequencyHz);
+		if (block == SkyfieldMod.A_Y_U4V7_15) return YAGI_U4V7_15.swr50(frequencyHz);
 		return GEOMETRY.swr50(frequencyHz);
 	}
 
@@ -42,10 +46,15 @@ public final class AntennaBlockEntity extends BlockEntity {
 	}
 
 	/** Directional gain toward (dx,dy,dz) from the antenna feed point. */
-	public double gainDbiToward(double dx, double dy, double dz) {
+	public double gainDbiToward(double dx, double dy, double dz, long frequencyHz) {
 		var block = this.getBlockState().getBlock();
 		if (block == SkyfieldMod.AGP_144) return GP_144.gainDbiToward(dx, dy, dz);
 		if (block == SkyfieldMod.AGP_185) return GP_185.gainDbiToward(dx, dy, dz);
+		if (block == SkyfieldMod.A_Y_U4V7_15) {
+			Direction facing = this.getBlockState().getValue(YagiAntennaBlock.FACING);
+			double fx = facing.getStepX(), fz = facing.getStepZ();
+			return YAGI_U4V7_15.gainDbiToward(frequencyHz, dx, dy, dz, fx, fz);
+		}
 		return HalfWaveDipole.gainDbi(dx, dy, dz);
 	}
 

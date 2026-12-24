@@ -183,10 +183,17 @@ public final class SkyfieldMod implements ModInitializer {
 		new TallAntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
 			.setId(ResourceKey.create(Registries.BLOCK, AGP_185_ID)))
 	);
+	public static final Identifier YAGI_U4V7_15_ID = Identifier.fromNamespaceAndPath(MOD_ID, "a_y_u4v7_15");
+	public static final YagiAntennaBlock A_Y_U4V7_15 = Registry.register(
+		BuiltInRegistries.BLOCK,
+		YAGI_U4V7_15_ID,
+		new YagiAntennaBlock(BlockBehaviour.Properties.of().strength(1.8F, 4.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, YAGI_U4V7_15_ID)))
+	);
 	public static final BlockEntityType<AntennaBlockEntity> ANTENNA_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		ANTENNA_ID,
-		new BlockEntityType<>(AntennaBlockEntity::new, Set.of(ANTENNA, AGP_144, AGP_185))
+		new BlockEntityType<>(AntennaBlockEntity::new, Set.of(ANTENNA, AGP_144, AGP_185, A_Y_U4V7_15))
 	);
 	public static final Item ANTENNA_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
@@ -208,6 +215,10 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Item AGP_185_ITEM = Registry.register(
 		BuiltInRegistries.ITEM, AGP_185_ID,
 		new BlockItem(AGP_185, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, AGP_185_ID)).stacksTo(64).useBlockDescriptionPrefix())
+	);
+	public static final Item A_Y_U4V7_15_ITEM = Registry.register(
+		BuiltInRegistries.ITEM, YAGI_U4V7_15_ID,
+		new BlockItem(A_Y_U4V7_15, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, YAGI_U4V7_15_ID)).stacksTo(64).useBlockDescriptionPrefix())
 	);
 	public static final Identifier L2A_BATTERY_ID = Identifier.fromNamespaceAndPath(MOD_ID, "l2a_battery");
 	public static final Item L2A_BATTERY_ITEM = Registry.register(
@@ -409,6 +420,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(ANTENNA_ITEM);
 					output.accept(AGP_144_ITEM);
 					output.accept(AGP_185_ITEM);
+					output.accept(A_Y_U4V7_15_ITEM);
 					output.accept(AUDIO_CONSOLE_ITEM);
 					output.accept(POWER_WIRE_2M);
 					output.accept(POWER_WIRE_5M);
