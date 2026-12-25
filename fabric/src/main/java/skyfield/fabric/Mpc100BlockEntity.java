@@ -15,23 +15,40 @@ import java.util.UUID;
 public final class Mpc100BlockEntity extends BlockEntity {
 	private UUID trackingPlayer;
 	private boolean tracking;
+	private BlockPos linkedMount;
 
 	public Mpc100BlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.MPC100_ENTITY, pos, state);
 	}
 
 	AntennaMountBlockEntity remoteMount(Level level) {
-		if (level == null) return null;
-		AntennaMountBlockEntity best = null;
-		double bestDist = 16.0 * 16.0;
+		if (level == null || linkedMount == null || !level.hasChunkAt(linkedMount)) return null;
+		if (level.getBlockEntity(linkedMount) instanceof AntennaMountBlockEntity mount
+			&& mount.kind().remotelyControlled && mount.powered()
+			&& linkedMount.distSqr(worldPosition) <= 16.0 * 16.0) return mount;
+		return null;
+	}
+
+	void connectBluetooth(String id) {
+		if (level == null || id == null) return;
+		id = id.trim().toUpperCase(java.util.Locale.ROOT);
+		if (id.isEmpty()) return;
+		AntennaMountBlockEntity found = null;
 		for (BlockPos p : BlockPos.betweenClosed(worldPosition.offset(-16, -6, -16), worldPosition.offset(16, 6, 16))) {
-			if (level.getBlockEntity(p) instanceof AntennaMountBlockEntity mount && mount.kind().remotelyControlled) {
-				double d = p.distSqr(worldPosition);
-				if (d < bestDist) { bestDist = d; best = mount; }
+			if (level.getBlockEntity(p) instanceof AntennaMountBlockEntity mount && mount.kind().remotelyControlled
+				&& mount.powered() && id.equals(mount.bluetoothId())) {
+				found = mount; break;
 			}
 		}
-		return best;
+		if (found != null) {
+			linkedMount = found.getBlockPos();
+			setChanged();
+			if (level.getServer() != null) {
+				// feedback is shown by the refreshed panel
+			}
+		}
 	}
+	void disconnectBluetooth() { linkedMount = null; tracking = false; trackingPlayer = null; setChanged(); }
 
 	boolean tracking() { return tracking; }
 
@@ -75,11 +92,14 @@ public final class Mpc100BlockEntity extends BlockEntity {
 		tracking = input.getBooleanOr("tracking", false);
 		String u = input.getStringOr("tracking_player", "");
 		trackingPlayer = u.isEmpty() ? null : UUID.fromString(u);
+		long linked = input.getLongOr("linked_mount", Long.MIN_VALUE);
+		linkedMount = linked == Long.MIN_VALUE ? null : BlockPos.of(linked);
 	}
 
 	@Override protected void saveAdditional(ValueOutput output) {
 		super.saveAdditional(output);
 		output.putBoolean("tracking", tracking);
 		output.putString("tracking_player", trackingPlayer == null ? "" : trackingPlayer.toString());
+		output.putLong("linked_mount", linkedMount == null ? Long.MIN_VALUE : linkedMount.asLong());
 	}
 }

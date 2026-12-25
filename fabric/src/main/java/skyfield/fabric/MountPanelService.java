@@ -23,6 +23,10 @@ final class MountPanelService {
 		json.addProperty("height", mount.slewer().heightMeters());
 		json.addProperty("maxHeight", mount.kind().maxHeightMeters);
 		json.addProperty("remote", mount.kind().remotelyControlled);
+		json.addProperty("bluetoothId", mount.bluetoothId());
+		json.addProperty("powered", mount.powered());
+		json.addProperty("energy", mount.energyStorage.amount);
+		json.addProperty("maxEnergy", mount.energyStorage.capacity);
 		ServerPlayNetworking.send(player, new SkyfieldPackets.OpenPanel(GSON.toJson(json)));
 	}
 }

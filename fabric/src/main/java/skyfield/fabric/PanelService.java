@@ -116,7 +116,7 @@ final class PanelService {
 			return;
 		}
 		if (action.op().startsWith("hm_")) {
-			Mpc100mService.handle(player, action.op());
+			Mpc100mService.handle(player, action.op(), action.arg());
 			return;
 		}
 		ServerLevel level = player.level();
@@ -203,6 +203,7 @@ final class PanelService {
 				case "mount_height_up" -> mount.adjustHeight(0.05f);
 				case "mount_zero" -> mount.zeroPose();
 				case "mount_remove" -> mount.removeAntenna(player);
+				case "mount_set_id" -> mount.setBluetoothId(action.arg());
 				case "mount_refresh" -> {
 				}
 				default -> {
@@ -213,7 +214,9 @@ final class PanelService {
 			return;
 		}
 		if (level.getBlockEntity(pos) instanceof Mpc100BlockEntity mpc) {
-			if ("mpc_track".equals(action.op())) mpc.toggleTracking(player);
+			if ("mpc_connect".equals(action.op())) mpc.connectBluetooth(action.arg());
+			else if ("mpc_disconnect".equals(action.op())) mpc.disconnectBluetooth();
+			else if ("mpc_track".equals(action.op())) mpc.toggleTracking(player);
 			else mpc.adjust(action.op());
 			MpcPanelService.sendState(player, mpc);
 			return;

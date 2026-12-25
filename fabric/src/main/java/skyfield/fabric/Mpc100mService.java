@@ -6,23 +6,37 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.world.entity.player.Player;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+/** Bluetooth-like handheld controller: search + connect by mount ID within 32 blocks. */
 final class Mpc100mService {
 	private static final Gson GSON = new Gson();
 	private static final Set<UUID> TRACKING = new HashSet<>();
+	private static final Map<UUID, BlockPos> LINKS = new HashMap<>();
 	private Mpc100mService() { }
 
-	static AntennaMountBlockEntity nearest(ServerPlayer player) {
-		AntennaMountBlockEntity best = null;
-		double bestDist = 32.0 * 32.0;
+	static AntennaMountBlockEntity linked(ServerPlayer player) {
+		BlockPos p = LINKS.get(player.getUUID());
+		if (p == null || !player.level().hasChunkAt(p)) return null;
+		if (player.level().getBlockEntity(p) instanceof AntennaMountBlockEntity m
+			&& m.kind().remotelyControlled && m.powered()
+			&& p.distSqr(player.blockPosition()) <= 32.0 * 32.0) return m;
+		return null;
+	}
+
+	static AntennaMountBlockEntity search(ServerPlayer player, String id) {
+		id = id == null ? "" : id.trim().toUpperCase(java.util.Locale.ROOT);
+		if (id.isEmpty()) return null;
+		AntennaMountBlockEntity best = null; double bestDist = 32.0 * 32.0;
 		BlockPos c = player.blockPosition();
 		for (BlockPos p : BlockPos.betweenClosed(c.offset(-32, -16, -32), c.offset(32, 16, 32))) {
-			if (player.level().getBlockEntity(p) instanceof AntennaMountBlockEntity m && m.kind().remotelyControlled) {
+			if (player.level().getBlockEntity(p) instanceof AntennaMountBlockEntity m && m.kind().remotelyControlled
+				&& m.powered() && id.equals(m.bluetoothId())) {
 				double d = p.distSqr(c);
 				if (d < bestDist) { bestDist = d; best = m; }
 			}
@@ -31,7 +45,7 @@ final class Mpc100mService {
 	}
 
 	static void open(ServerPlayer player) {
-		AntennaMountBlockEntity m = nearest(player);
+		AntennaMountBlockEntity m = linked(player);
 		JsonObject json = new JsonObject();
 		json.addProperty("kind", "mpc_100m");
 		json.addProperty("handheld", true);
@@ -39,7 +53,7 @@ final class Mpc100mService {
 		json.addProperty("pos", player.blockPosition().asLong());
 		json.addProperty("linked", m != null);
 		json.addProperty("tracking", TRACKING.contains(player.getUUID()));
-		if (m != null) fillMount(json, m);
+		if (m != null) Mpc100mService.fillMount(json, m);
 		ServerPlayNetworking.send(player, new SkyfieldPackets.OpenPanel(GSON.toJson(json)));
 	}
 
@@ -49,27 +63,36 @@ final class Mpc100mService {
 		json.addProperty("yaw", m.slewer().yaw());
 		json.addProperty("pitch", m.slewer().pitch());
 		json.addProperty("height", m.slewer().heightMeters());
+		json.addProperty("bluetoothId", m.bluetoothId());
+		json.addProperty("remote", m.kind().remotelyControlled);
+		json.addProperty("powered", m.powered());
 	}
 
-	static void handle(ServerPlayer player, String op) {
-		if (op.startsWith("hm_")) {
-			String action = op.substring(3);
-			AntennaMountBlockEntity m = nearest(player);
-			if (action.equals("mpc_track")) {
-				if (!TRACKING.remove(player.getUUID())) TRACKING.add(player.getUUID());
-			} else if (m != null) {
-				switch (action) {
-					case "mpc_yaw_down" -> m.adjustYaw(-5);
-					case "mpc_yaw_up" -> m.adjustYaw(5);
-					case "mpc_pitch_down" -> m.adjustPitch(-5);
-					case "mpc_pitch_up" -> m.adjustPitch(5);
-					case "mpc_height_down" -> m.adjustHeight(-0.05f);
-					case "mpc_height_up" -> m.adjustHeight(0.05f);
-					default -> { }
+	static void handle(ServerPlayer player, String op, String arg) {
+		if (!op.startsWith("hm_")) return;
+		String action = op.substring(3);
+		AntennaMountBlockEntity m = linked(player);
+		if ("mpc_connect".equals(action)) {
+			AntennaMountBlockEntity found = search(player, arg);
+			if (found != null) LINKS.put(player.getUUID(), found.getBlockPos()); else LINKS.remove(player.getUUID());
+		} else if ("mpc_disconnect".equals(action)) {
+			LINKS.remove(player.getUUID());
+			TRACKING.remove(player.getUUID());
+		} else if (m != null) {
+			switch (action) {
+				case "mpc_yaw_down" -> m.adjustYaw(-5);
+				case "mpc_yaw_up" -> m.adjustYaw(5);
+				case "mpc_pitch_down" -> m.adjustPitch(-5);
+				case "mpc_pitch_up" -> m.adjustPitch(5);
+				case "mpc_height_down" -> m.adjustHeight(-0.05f);
+				case "mpc_height_up" -> m.adjustHeight(0.05f);
+				case "mpc_track" -> {
+					if (!TRACKING.remove(player.getUUID())) TRACKING.add(player.getUUID());
 				}
+				default -> { }
 			}
-			open(player);
 		}
+		open(player);
 	}
 
 	static void tick(MinecraftServer server) {
@@ -78,7 +101,7 @@ final class Mpc100mService {
 		for (UUID id : TRACKING) {
 			ServerPlayer p = server.getPlayerList().getPlayer(id);
 			if (p == null) continue;
-			AntennaMountBlockEntity m = nearest(p);
+			AntennaMountBlockEntity m = linked(p);
 			if (m == null) continue;
 			double dx = p.getX() - (m.getBlockPos().getX() + 0.5);
 			double dz = p.getZ() - (m.getBlockPos().getZ() + 0.5);

@@ -5,6 +5,7 @@ import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import skyfield.fabric.SkyfieldPackets;
@@ -13,6 +14,7 @@ final class Mpc100Screen extends Screen {
 	private JsonObject data;
 	private String lastJson;
 	private int left, top, w = 330, h = 220;
+	private EditBox idBox;
 	Mpc100Screen(JsonObject data) { super(Component.literal(data.get("title").getAsString())); this.data = data; this.lastJson = data.toString(); }
 	@Override protected void init() {
 		clearWidgets(); left = (width - w) / 2; top = (height - h) / 2;
@@ -23,8 +25,15 @@ final class Mpc100Screen extends Screen {
 			add(data.has("tracking") && data.get("tracking").getAsBoolean() ? "停止追踪" : "追踪我", 144,110,"mpc_track");
 		}
 		add("刷新", 210,110,"mpc_refresh");
+		idBox = new EditBox(this.font, left + 12, top + 170, 110, 18, Component.literal("云台蓝牙 ID"));
+		idBox.setMaxLength(16);
+		if (data.has("bluetoothId")) idBox.setValue(data.get("bluetoothId").getAsString());
+		addRenderableWidget(idBox);
+		addRenderableWidget(Button.builder(Component.literal("搜索/连接"), b -> ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(data.get("pos").getAsLong(), prefix()+"mpc_connect", idBox.getValue().trim()))).bounds(left+128,top+169,68,20).build());
+		addRenderableWidget(Button.builder(Component.literal("断开"), b -> ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(data.get("pos").getAsLong(), prefix()+"mpc_disconnect", ""))).bounds(left+202,top+169,46,20).build());
 	}
-	private void add(String text,int x,int y,String op){ addRenderableWidget(Button.builder(Component.literal(text),b->ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(data.get("pos").getAsLong(), (data.has("handheld")&&data.get("handheld").getAsBoolean()?"hm_":"")+op, ""))).bounds(left+x,top+y,58,20).build()); }
+	private String prefix(){return data.has("handheld")&&data.get("handheld").getAsBoolean()?"hm_":"";}
+	private void add(String text,int x,int y,String op){ addRenderableWidget(Button.builder(Component.literal(text),b->ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(data.get("pos").getAsLong(), prefix()+op, ""))).bounds(left+x,top+y,58,20).build()); }
 	void update(JsonObject next){ if(next.toString().equals(lastJson))return; data=next; lastJson=next.toString(); init(); }
 	@Override public boolean isPauseScreen(){return false;}
 	@Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float d){g.fill(0,0,width,height,0xC0000000);}

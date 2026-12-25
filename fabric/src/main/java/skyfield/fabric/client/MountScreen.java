@@ -5,6 +5,7 @@ import java.util.Locale;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import skyfield.fabric.SkyfieldPackets;
@@ -13,6 +14,7 @@ final class MountScreen extends Screen {
 	private JsonObject data;
 	private String lastJson;
 	private int left, top, w, h;
+	private EditBox idBox;
 
 	MountScreen(JsonObject data) {
 		super(Component.literal(data.has("title") ? data.get("title").getAsString() : "Antenna Mount"));
@@ -31,6 +33,13 @@ final class MountScreen extends Screen {
 		add("高度 −", 12, 96, "mount_height_down"); add("高度 +", 78, 96, "mount_height_up");
 		add("归零", 150, 96, "mount_zero"); add("刷新", 216, 96, "mount_refresh");
 		add("取下天线", 150, 126, "mount_remove");
+		if (data.has("remote") && data.get("remote").getAsBoolean()) {
+			idBox = new EditBox(this.font, left + 12, top + 160, 110, 18, Component.literal("蓝牙 ID"));
+			idBox.setMaxLength(16);
+			idBox.setValue(s("bluetoothId"));
+			this.addRenderableWidget(idBox);
+			this.addRenderableWidget(Button.builder(Component.literal("保存 ID"), b -> send("mount_set_id", idBox.getValue().trim())).bounds(left + 128, top + 159, 60, 20).build());
+		}
 	}
 
 	private void add(String text, int x, int y, String op) {
@@ -38,6 +47,7 @@ final class MountScreen extends Screen {
 	}
 
 	private void send(String op) { ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(this.data.get("pos").getAsLong(), op, "")); }
+	private void send(String op, String arg) { ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(this.data.get("pos").getAsLong(), op, arg)); }
 
 	void update(JsonObject next) {
 		if (next.toString().equals(lastJson)) return;
@@ -57,6 +67,9 @@ final class MountScreen extends Screen {
 		g.text(font, String.format(Locale.ROOT, "Yaw %.1f°   Pitch %.1f°   高度 %.2f / %.2f m",
 			n("yaw"), n("pitch"), n("height"), n("maxHeight")), left + 12, top + 46, 0xFF6FD1A8, false);
 		g.text(font, "右键调节目标姿态，服务端按机械限位平滑转动", left + 12, top + 126, 0xFF9FB3C8, false);
+		if (data.has("remote") && data.get("remote").getAsBoolean()) g.text(font,
+			(data.has("powered") && data.get("powered").getAsBoolean() ? "供电正常  " : "未供电，无法控制  ") + String.format(Locale.ROOT, "%.0f / %.0f E", n("energy"), n("maxEnergy")),
+			left + 12, top + 142, data.has("powered") && data.get("powered").getAsBoolean() ? 0xFF6FD1A8 : 0xFFFF8A65, false);
 		super.extractRenderState(g, mx, my, d);
 	}
 }

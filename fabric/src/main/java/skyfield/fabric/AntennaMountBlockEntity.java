@@ -18,6 +18,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import team.reborn.energy.api.base.SimpleEnergyStorage;
 
 /** Server-authoritative antenna mount: stores the installed antenna item and smoothed pose. */
 public final class AntennaMountBlockEntity extends BlockEntity implements AntennaEndpoint {
@@ -25,6 +26,8 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 	private final MountSlewer slewer;
 	private AntennaKind antenna;
 	private float previousYaw, previousPitch, previousHeight;
+	private String bluetoothId = "";
+	public final SimpleEnergyStorage energyStorage = new SimpleEnergyStorage(4000L, 1000L, 0L);
 
 	public AntennaMountBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.MOUNT_ENTITY, pos, state);
@@ -35,6 +38,13 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 	public MountKind kind() { return kind; }
 	public MountSlewer slewer() { return slewer; }
 	public AntennaKind antenna() { return antenna; }
+	public boolean powered() { return !kind.remotelyControlled || energyStorage.amount > 0L; }
+	public String bluetoothId() { return bluetoothId; }
+	void setBluetoothId(String id) {
+		id = id.toUpperCase(java.util.Locale.ROOT).replaceAll("[^A-Z0-9_-]", "");
+		bluetoothId = id.length() > 16 ? id.substring(0, 16) : id;
+		sync();
+	}
 	public float previousYaw() { return previousYaw; }
 	public float previousPitch() { return previousPitch; }
 	public float previousHeight() { return previousHeight; }
@@ -101,7 +111,15 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 		mount.previousYaw = mount.slewer.yaw();
 		mount.previousPitch = mount.slewer.pitch();
 		mount.previousHeight = mount.slewer.heightMeters();
-		mount.slewer.tick();
+		boolean wantsMove = mount.slewer.yaw() != mount.slewer.targetYaw()
+			|| mount.slewer.pitch() != mount.slewer.targetPitch()
+			|| mount.slewer.heightMeters() != mount.slewer.targetHeightMeters();
+		if (mount.powered() && wantsMove) {
+			mount.slewer.tick();
+			if (mount.kind.remotelyControlled) mount.energyStorage.amount = Math.max(0L, mount.energyStorage.amount - 1L);
+		} else if (!mount.powered()) {
+			mount.slewer.setTarget(mount.slewer.yaw(), mount.slewer.pitch(), mount.slewer.heightMeters());
+		}
 		boolean moved = mount.previousYaw != mount.slewer.yaw() || mount.previousPitch != mount.slewer.pitch()
 			|| mount.previousHeight != mount.slewer.heightMeters();
 		if (moved && level instanceof ServerLevel sl) {
@@ -139,6 +157,8 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 		previousYaw = (float)input.getDoubleOr("previous_yaw", slewer.yaw());
 		previousPitch = (float)input.getDoubleOr("previous_pitch", slewer.pitch());
 		previousHeight = (float)input.getDoubleOr("previous_height", slewer.heightMeters());
+		bluetoothId = input.getStringOr("bluetooth_id", "");
+		energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, energyStorage.capacity);
 	}
 
 	@Override
@@ -151,5 +171,7 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 		output.putFloat("previous_yaw", previousYaw);
 		output.putFloat("previous_pitch", previousPitch);
 		output.putFloat("previous_height", previousHeight);
+		output.putString("bluetooth_id", bluetoothId);
+		output.putLong("energy", energyStorage.amount);
 	}
 }
