@@ -28,7 +28,8 @@ public final class Mpc100Block extends BaseEntityBlock {
 	@Override protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> b) { b.add(FACING); }
 	@Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(Mpc100Block::new); }
 	@Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
-		return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
+		// The LCD/control panel is the model's front; face it toward the placer.
+		return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
 	}
 	@Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Mpc100BlockEntity(pos, state); }
 	@Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
