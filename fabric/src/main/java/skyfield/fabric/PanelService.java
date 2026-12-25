@@ -198,6 +198,7 @@ final class PanelService {
 				case "mount_height_down" -> mount.adjustHeight(-0.05f);
 				case "mount_height_up" -> mount.adjustHeight(0.05f);
 				case "mount_zero" -> mount.zeroPose();
+				case "mount_remove" -> mount.removeAntenna(player);
 				case "mount_refresh" -> {
 				}
 				default -> {

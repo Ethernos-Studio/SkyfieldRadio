@@ -30,6 +30,7 @@ final class MountScreen extends Screen {
 		add("Pitch −", 150, 68, "mount_pitch_down"); add("Pitch +", 216, 68, "mount_pitch_up");
 		add("高度 −", 12, 96, "mount_height_down"); add("高度 +", 78, 96, "mount_height_up");
 		add("归零", 150, 96, "mount_zero"); add("刷新", 216, 96, "mount_refresh");
+		add("取下天线", 150, 126, "mount_remove");
 	}
 
 	private void add(String text, int x, int y, String op) {

@@ -4,9 +4,13 @@ import dev.groundwave.mount.MountKind;
 import dev.groundwave.mount.MountSlewer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -48,9 +52,41 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 		sync();
 	}
 
+	ItemStack antennaStack() {
+		if (antenna == null) return ItemStack.EMPTY;
+		Item item = switch (antenna) {
+			case WHIP -> SkyfieldMod.ANTENNA_ITEM;
+			case YAGI_U4V7_15 -> SkyfieldMod.A_Y_U4V7_15_ITEM;
+			case YAGI_U5V3_15 -> SkyfieldMod.A_Y_U5V3_15_ITEM;
+			case YAGI_U7V4_15 -> SkyfieldMod.A_Y_U7V4_15_ITEM;
+		};
+		return new ItemStack(item);
+	}
+
+	void removeAntenna(Player player) {
+		if (antenna == null) return;
+		ItemStack removed = antennaStack();
+		antenna = null;
+		sync();
+		if (player instanceof ServerPlayer sp) {
+			if (!player.addItem(removed)) sp.drop(removed, false);
+			sp.sendOverlayMessage(Component.literal("已取下天线"));
+		}
+	}
+
 	public void sync() {
 		setChanged();
 		if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+	}
+
+	@Override
+	public ClientboundBlockEntityDataPacket getUpdatePacket() {
+		return ClientboundBlockEntityDataPacket.create(this);
+	}
+
+	@Override
+	public CompoundTag getUpdateTag(HolderLookup.Provider provider) {
+		return this.saveWithoutMetadata(provider);
 	}
 
 	static void tick(Level level, BlockPos pos, BlockState state, AntennaMountBlockEntity mount) {

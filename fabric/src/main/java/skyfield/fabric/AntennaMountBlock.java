@@ -4,6 +4,7 @@ import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -73,5 +74,25 @@ public final class AntennaMountBlock extends BaseEntityBlock {
 			Player player, net.minecraft.world.InteractionHand hand, BlockHitResult hit) {
 		if (stack.getItem() instanceof CoaxWireItem) return CoaxWireItem.useOnBlock(player, level, pos, stack);
 		return super.useItemOn(stack, state, level, pos, player, hand, hit);
+	}
+
+	@Override
+	public BlockState playerWillDestroy(Level level, BlockPos pos, BlockState state, Player player) {
+		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof AntennaMountBlockEntity mount) {
+			ItemStack antenna = mount.antennaStack();
+			if (!antenna.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, pos, antenna);
+		}
+		if (!level.isClientSide()) AntennaBlock.refundCoax(level, pos, true);
+		return super.playerWillDestroy(level, pos, state, player);
+	}
+
+	@Override
+	public void wasExploded(net.minecraft.server.level.ServerLevel level, BlockPos pos, net.minecraft.world.level.Explosion explosion) {
+		if (level.getBlockEntity(pos) instanceof AntennaMountBlockEntity mount) {
+			ItemStack antenna = mount.antennaStack();
+			if (!antenna.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, pos, antenna);
+		}
+		AntennaBlock.refundCoax(level, pos, true);
+		super.wasExploded(level, pos, explosion);
 	}
 }
