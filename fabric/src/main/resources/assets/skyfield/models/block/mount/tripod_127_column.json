@@ -1,6 +1,6 @@
 {
   "format_version": "26.3",
-  "credit": "Skyfield Radio · editable mount model",
+  "credit": "Skyfield Radio · editable telescoping column (Y=0..max height in model units)",
   "parent": "minecraft:block/block",
   "textures": {
     "2": "skyfield:block/antenna_standard"
@@ -15,7 +15,7 @@
       ],
       "to": [
         9.2,
-        4,
+        4.2,
         9.2
       ],
       "faces": {
@@ -76,16 +76,16 @@
       }
     },
     {
-      "name": "telescoping-column",
+      "name": "sleeve-band",
       "from": [
-        7.5,
-        0,
-        7.5
+        6.55,
+        3.75,
+        6.55
       ],
       "to": [
-        8.5,
-        20.32,
-        8.5
+        9.45,
+        4.2,
+        9.45
       ],
       "faces": {
         "north": {
@@ -145,16 +145,223 @@
       }
     },
     {
-      "name": "top-ring",
+      "name": "inner-tube",
       "from": [
-        7.2,
-        19.32,
-        7.2
+        7.42,
+        0,
+        7.42
       ],
       "to": [
-        8.8,
+        8.58,
         20.32,
-        8.8
+        8.58
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "top-clamp",
+      "from": [
+        7.0,
+        19.17,
+        7.0
+      ],
+      "to": [
+        9.0,
+        20.17,
+        9.0
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "top-cap",
+      "from": [
+        7.25,
+        20.17,
+        7.25
+      ],
+      "to": [
+        8.75,
+        20.32,
+        8.75
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#2"
+        }
+      }
+    },
+    {
+      "name": "height-scale",
+      "from": [
+        8.58,
+        3.0,
+        7.85
+      ],
+      "to": [
+        8.68,
+        19.02,
+        8.15
       ],
       "faces": {
         "north": {
