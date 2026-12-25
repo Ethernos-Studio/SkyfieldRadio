@@ -1,0 +1,88 @@
+{
+  "format_version": "26.3",
+  "credit": "Skyfield Radio · bare A-I-0487 whip element for mounting (base at origin)",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "2": "skyfield:block/antenna_standard"
+  },
+  "elements": [
+    {
+      "name": "antenna-mast-48_7cm",
+      "from": [
+        -0.3,
+        0.0,
+        -0.3
+      ],
+      "to": [
+        0.3,
+        7.7792,
+        0.3
+      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          -8.25,
+          -2.8,
+          -8.25
+        ]
+      },
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            1,
+            5
+          ],
+          "texture": "#2"
+        },
+        "east": {
+          "uv": [
+            1,
+            0,
+            2,
+            5
+          ],
+          "texture": "#2"
+        },
+        "south": {
+          "uv": [
+            2,
+            0,
+            3,
+            5
+          ],
+          "texture": "#2"
+        },
+        "west": {
+          "uv": [
+            2,
+            0,
+            3,
+            5
+          ],
+          "texture": "#2"
+        },
+        "up": {
+          "uv": [
+            3,
+            0,
+            4,
+            1
+          ],
+          "texture": "#2"
+        },
+        "down": {
+          "uv": [
+            3,
+            0,
+            4,
+            1
+          ],
+          "texture": "#2"
+        }
+      }
+    }
+  ]
+}
