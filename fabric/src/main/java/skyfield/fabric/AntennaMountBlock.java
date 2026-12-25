@@ -22,9 +22,17 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class AntennaMountBlock extends BaseEntityBlock {
 	public static final net.minecraft.world.level.block.state.properties.IntegerProperty MODEL_INDEX =
 		net.minecraft.world.level.block.state.properties.IntegerProperty.create("model_index", 0, 7);
-	private static final VoxelShape SHAPE = Shapes.or(
-		net.minecraft.world.level.block.Block.box(5.0, 0.0, 5.0, 11.0, 1.0, 11.0),
-		net.minecraft.world.level.block.Block.box(7.0, 1.0, 7.0, 9.0, 4.0, 9.0)
+	private static final VoxelShape SMALL_SHAPE = Shapes.or(
+		net.minecraft.world.level.block.Block.box(5.0, 0.0, 5.0, 11.0, 1.7, 11.0),
+		net.minecraft.world.level.block.Block.box(6.4, 1.7, 6.4, 9.6, 6.7, 9.6)
+	);
+	private static final VoxelShape FIXED_SHAPE = Shapes.or(
+		net.minecraft.world.level.block.Block.box(4.0, 0.0, 4.0, 12.0, 1.75, 12.0),
+		net.minecraft.world.level.block.Block.box(6.4, 1.75, 6.4, 9.6, 6.72, 9.6)
+	);
+	private static final VoxelShape TRIPOD_SHAPE = Shapes.or(
+		net.minecraft.world.level.block.Block.box(4.0, 0.0, 4.0, 12.0, 2.0, 12.0),
+		net.minecraft.world.level.block.Block.box(6.5, 2.0, 6.5, 9.5, 6.72, 9.5)
 	);
 
 	public AntennaMountBlock(Properties properties) {
@@ -60,12 +68,14 @@ public final class AntennaMountBlock extends BaseEntityBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return SHAPE;
+		var kind = SkyfieldMod.mountKind(state.getBlock());
+		return kind == dev.groundwave.mount.MountKind.SMALL_BASE ? SMALL_SHAPE
+			: (kind == dev.groundwave.mount.MountKind.TRIPOD_127 || kind == dev.groundwave.mount.MountKind.TRIPOD_196) ? TRIPOD_SHAPE : FIXED_SHAPE;
 	}
 
 	@Override
 	protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		return SHAPE;
+		return getShape(state, level, pos, context);
 	}
 
 	@Override

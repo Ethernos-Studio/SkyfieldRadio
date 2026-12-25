@@ -15,6 +15,7 @@ import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
@@ -51,9 +52,12 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 	}
 
 	@Override public void submit(State s, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera) {
-		float yaw = Mth.lerp(s.partialTick, s.prevYaw, s.yaw);
-		float pitch = Mth.lerp(s.partialTick, s.prevPitch, s.pitch);
-		float height = Mth.lerp(s.partialTick, s.prevHeight, s.height);
+		// Server snapshots are 20 Hz and arrive between client ticks; interpolating
+		// across untrusted tickDelta causes visible back-and-forth jitter. Use the
+		// latest authoritative pose until a client-tick animator is available.
+		float yaw = s.yaw;
+		float pitch = s.pitch;
+		float height = s.height;
 		BlockStateModelSet models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
 		boolean small = s.kind == dev.groundwave.mount.MountKind.SMALL_BASE;
 
@@ -101,6 +105,6 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 		List<BlockStateModelPart> parts = new ArrayList<>();
 		model.collectParts(RandomSource.create(42L), parts);
 		if (parts.isEmpty()) return;
-		nodes.submitBlockModel(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), parts, new int[]{-1, -1, -1, -1}, light, 0, 0);
+		nodes.submitBlockModel(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), parts, new int[]{-1, -1, -1, -1}, light, OverlayTexture.NO_OVERLAY, 0);
 	}
 }
