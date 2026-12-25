@@ -17,6 +17,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 /** Server-authoritative antenna mount: stores the installed antenna item and smoothed pose. */
 public final class AntennaMountBlockEntity extends BlockEntity implements AntennaEndpoint {
@@ -112,6 +113,14 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 	@Override
 	public double swrAtCurrentModel(long frequencyHz) {
 		return antenna == null ? 12.0 : antenna.swrAt(frequencyHz);
+	}
+
+	@Override
+	public Vec3 feedPoint() {
+		// Mount height raises the electrical feed point; the renderer uses the
+		// same height state for its column/head model.
+		return new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + 0.42 + slewer.heightMeters(),
+			worldPosition.getZ() + 0.5);
 	}
 
 	@Override

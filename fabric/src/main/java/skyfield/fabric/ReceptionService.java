@@ -209,7 +209,7 @@ final class ReceptionService {
 		if (rxAntenna == null || receiver.energyStorage.amount <= 0L) {
 			return null;
 		}
-		return receiveAt(level, Vec3.atCenterOf(rxAntenna.getBlockPos()), receiver.getBlockPos(), receiver.getBlockPos(),
+		return receiveAt(level, rxAntenna.feedPoint(), receiver.getBlockPos(), receiver.getBlockPos(),
 			receiver.receiveFrequencyHz(), receiver.rxCoaxMeters(), samples, null, receiver.getBlockPos().asLong());
 	}
 
@@ -255,7 +255,7 @@ final class ReceptionService {
 			if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) {
 				continue;
 			}
-			Vec3 txAntenna = Vec3.atCenterOf(txAnt.getBlockPos());
+		Vec3 txAntenna = txAnt.feedPoint();
 			double dx = rxAntenna.x - txAntenna.x;
 			double dy = rxAntenna.y - txAntenna.y;
 			double dz = rxAntenna.z - txAntenna.z;
