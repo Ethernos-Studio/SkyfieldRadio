@@ -267,6 +267,15 @@ public final class SkyfieldMod implements ModInitializer {
 		new BlockEntityType<>(AntennaMountBlockEntity::new, Set.of(TRIPOD_127, TRIPOD_196, ANTENNA_MOUNT_1M, ANTENNA_MOUNT_2M,
 			REMOTE_MOUNT_1M, REMOTE_MOUNT_2M, SMALL_ANTENNA_BASE))
 	);
+	public static final Identifier MPC100_ID = Identifier.fromNamespaceAndPath(MOD_ID, "mpc_100");
+	public static final Mpc100Block MPC100 = Registry.register(BuiltInRegistries.BLOCK, MPC100_ID,
+		new Mpc100Block(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, MPC100_ID))));
+	public static final BlockEntityType<Mpc100BlockEntity> MPC100_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, Identifier.fromNamespaceAndPath(MOD_ID, "mpc_100"),
+		new BlockEntityType<>(Mpc100BlockEntity::new, Set.of(MPC100)));
+	public static final Item MPC100_ITEM = Registry.register(BuiltInRegistries.ITEM, MPC100_ID,
+		new BlockItem(MPC100, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, MPC100_ID)).stacksTo(16).useBlockDescriptionPrefix()));
 	public static final Identifier L2A_BATTERY_ID = Identifier.fromNamespaceAndPath(MOD_ID, "l2a_battery");
 	public static final Item L2A_BATTERY_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
@@ -471,6 +480,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(A_Y_U5V3_15_ITEM);
 					output.accept(A_Y_U7V4_15_ITEM);
 					for (Item mountItem : MOUNT_ITEMS) output.accept(mountItem);
+					output.accept(MPC100_ITEM);
 					output.accept(AUDIO_CONSOLE_ITEM);
 					output.accept(POWER_WIRE_2M);
 					output.accept(POWER_WIRE_5M);

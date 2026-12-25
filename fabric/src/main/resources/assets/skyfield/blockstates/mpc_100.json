@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=north": {
+      "model": "skyfield:block/mount_stand"
+    },
+    "facing=east": {
+      "model": "skyfield:block/mount_stand",
+      "y": 90
+    },
+    "facing=south": {
+      "model": "skyfield:block/mount_stand",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "skyfield:block/mount_stand",
+      "y": 270
+    }
+  }
+}

@@ -208,6 +208,12 @@ final class PanelService {
 			MountPanelService.sendState(player, mount, "update");
 			return;
 		}
+		if (level.getBlockEntity(pos) instanceof Mpc100BlockEntity mpc) {
+			if ("mpc_track".equals(action.op())) mpc.toggleTracking(player);
+			else mpc.adjust(action.op());
+			MpcPanelService.sendState(player, mpc);
+			return;
+		}
 		if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity station)) {
 			return;
 		}
