@@ -3,7 +3,8 @@
   "credit": "Skyfield Radio · detailed remote pan-tilt head with motor housings",
   "parent": "minecraft:block/block",
   "textures": {
-    "2": "skyfield:block/antenna_standard"
+    "2": "skyfield:block/mount_hardware",
+    "3": "skyfield:block/mount_motor"
   },
   "elements": [
     {
@@ -785,7 +786,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "east": {
           "uv": [
@@ -794,7 +795,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "south": {
           "uv": [
@@ -803,7 +804,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "west": {
           "uv": [
@@ -812,7 +813,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "up": {
           "uv": [
@@ -821,7 +822,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "down": {
           "uv": [
@@ -830,7 +831,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         }
       }
     },
@@ -854,7 +855,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "east": {
           "uv": [
@@ -863,7 +864,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "south": {
           "uv": [
@@ -872,7 +873,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "west": {
           "uv": [
@@ -881,7 +882,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "up": {
           "uv": [
@@ -890,7 +891,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "down": {
           "uv": [
@@ -899,7 +900,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         }
       }
     },
@@ -923,7 +924,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "east": {
           "uv": [
@@ -932,7 +933,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "south": {
           "uv": [
@@ -941,7 +942,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "west": {
           "uv": [
@@ -950,7 +951,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "up": {
           "uv": [
@@ -959,7 +960,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "down": {
           "uv": [
@@ -968,7 +969,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         }
       }
     },
@@ -992,7 +993,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "east": {
           "uv": [
@@ -1001,7 +1002,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "south": {
           "uv": [
@@ -1010,7 +1011,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "west": {
           "uv": [
@@ -1019,7 +1020,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "up": {
           "uv": [
@@ -1028,7 +1029,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "down": {
           "uv": [
@@ -1037,7 +1038,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         }
       }
     },
@@ -1061,7 +1062,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "east": {
           "uv": [
@@ -1070,7 +1071,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "south": {
           "uv": [
@@ -1079,7 +1080,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "west": {
           "uv": [
@@ -1088,7 +1089,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "up": {
           "uv": [
@@ -1097,7 +1098,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         },
         "down": {
           "uv": [
@@ -1106,7 +1107,7 @@
             16,
             16
           ],
-          "texture": "#2"
+          "texture": "#3"
         }
       }
     }

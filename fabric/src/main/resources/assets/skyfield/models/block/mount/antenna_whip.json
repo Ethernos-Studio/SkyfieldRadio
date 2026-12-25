@@ -3,7 +3,7 @@
   "credit": "Skyfield Radio · bare A-I-0487 whip element for mounting (base at origin)",
   "parent": "minecraft:block/block",
   "textures": {
-    "2": "skyfield:block/antenna_standard"
+    "2": "skyfield:block/antenna_whip"
   },
   "elements": [
     {

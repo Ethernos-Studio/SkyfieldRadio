@@ -3,9 +3,7 @@
   "credit": "Skyfield Radio · bare A-Y-U5V3-15 antenna head for mounting (boom pivot at origin)",
   "parent": "minecraft:block/block",
   "textures": {
-    "1": "skyfield:block/gpa_g_standard",
-    "3": "skyfield:block/gpa_d_standard",
-    "particle": "skyfield:block/gpa_g_standard"
+    "2": "skyfield:block/antenna_yagi"
   },
   "elements": [
     {

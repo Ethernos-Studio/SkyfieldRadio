@@ -3,7 +3,7 @@
   "credit": "Skyfield Radio · detailed tripod base (edit freely; hub top at Y=6.72)",
   "parent": "minecraft:block/block",
   "textures": {
-    "2": "skyfield:block/antenna_standard"
+    "2": "skyfield:block/mount_base"
   },
   "elements": [
     {

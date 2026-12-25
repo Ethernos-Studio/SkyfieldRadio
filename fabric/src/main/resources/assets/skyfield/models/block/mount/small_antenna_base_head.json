@@ -3,7 +3,8 @@
   "credit": "Skyfield Radio · editable mount model",
   "parent": "minecraft:block/block",
   "textures": {
-    "2": "skyfield:block/antenna_standard"
+    "2": "skyfield:block/mount_hardware",
+    "3": "skyfield:block/mount_motor"
   },
   "elements": []
 }

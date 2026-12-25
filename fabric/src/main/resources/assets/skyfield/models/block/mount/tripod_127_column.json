@@ -3,7 +3,7 @@
   "credit": "Skyfield Radio · editable telescoping column (Y=0..max height in model units)",
   "parent": "minecraft:block/block",
   "textures": {
-    "2": "skyfield:block/antenna_standard"
+    "2": "skyfield:block/mount_column"
   },
   "elements": [
     {
