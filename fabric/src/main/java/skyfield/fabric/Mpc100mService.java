@@ -48,6 +48,7 @@ final class Mpc100mService {
 		AntennaMountBlockEntity m = linked(player);
 		JsonObject json = new JsonObject();
 		json.addProperty("kind", "mpc_100m");
+		json.addProperty("op", "open");
 		json.addProperty("handheld", true);
 		json.addProperty("title", "Skyfield™ MPC-100M 手持支架远控器");
 		json.addProperty("pos", player.blockPosition().asLong());

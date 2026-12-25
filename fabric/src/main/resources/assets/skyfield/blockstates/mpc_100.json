@@ -1,18 +1,18 @@
 {
   "variants": {
     "facing=north": {
-      "model": "skyfield:block/mount_stand"
+      "model": "skyfield:block/mpc_100"
     },
     "facing=east": {
-      "model": "skyfield:block/mount_stand",
+      "model": "skyfield:block/mpc_100",
       "y": 90
     },
     "facing=south": {
-      "model": "skyfield:block/mount_stand",
+      "model": "skyfield:block/mpc_100",
       "y": 180
     },
     "facing=west": {
-      "model": "skyfield:block/mount_stand",
+      "model": "skyfield:block/mpc_100",
       "y": 270
     }
   }

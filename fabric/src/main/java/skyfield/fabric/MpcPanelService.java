@@ -11,6 +11,7 @@ final class MpcPanelService {
 	static void sendState(ServerPlayer player, Mpc100BlockEntity be) {
 		JsonObject json = new JsonObject();
 		json.addProperty("kind", "mpc_100");
+		json.addProperty("op", "open");
 		json.addProperty("pos", be.getBlockPos().asLong());
 		json.addProperty("title", "Skyfield™ MPC-100 支架远控器");
 		AntennaMountBlockEntity m = be.remoteMount(player.level());
