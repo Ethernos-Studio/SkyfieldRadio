@@ -68,9 +68,9 @@ public final class AntennaMountBlock extends BaseEntityBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		var kind = SkyfieldMod.mountKind(state.getBlock());
-		return kind == dev.groundwave.mount.MountKind.SMALL_BASE ? SMALL_SHAPE
-			: (kind == dev.groundwave.mount.MountKind.TRIPOD_127 || kind == dev.groundwave.mount.MountKind.TRIPOD_196) ? TRIPOD_SHAPE : FIXED_SHAPE;
+		// Cover the whole lower block so the base is easy to aim/click even when
+		// its visible foot print is smaller than a full block.
+		return Shapes.block();
 	}
 
 	@Override
