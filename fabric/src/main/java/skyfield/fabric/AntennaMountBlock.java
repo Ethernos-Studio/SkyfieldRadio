@@ -22,18 +22,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 public final class AntennaMountBlock extends BaseEntityBlock {
 	public static final net.minecraft.world.level.block.state.properties.IntegerProperty MODEL_INDEX =
 		net.minecraft.world.level.block.state.properties.IntegerProperty.create("model_index", 0, 7);
-	private static final VoxelShape SMALL_SHAPE = Shapes.or(
-		net.minecraft.world.level.block.Block.box(5.0, 0.0, 5.0, 11.0, 1.7, 11.0),
-		net.minecraft.world.level.block.Block.box(6.4, 1.7, 6.4, 9.6, 6.7, 9.6)
-	);
-	private static final VoxelShape FIXED_SHAPE = Shapes.or(
-		net.minecraft.world.level.block.Block.box(4.0, 0.0, 4.0, 12.0, 1.75, 12.0),
-		net.minecraft.world.level.block.Block.box(6.4, 1.75, 6.4, 9.6, 6.72, 9.6)
-	);
-	private static final VoxelShape TRIPOD_SHAPE = Shapes.or(
-		net.minecraft.world.level.block.Block.box(4.0, 0.0, 4.0, 12.0, 2.0, 12.0),
-		net.minecraft.world.level.block.Block.box(6.5, 2.0, 6.5, 9.5, 6.72, 9.5)
-	);
+	private static final VoxelShape SMALL_SHAPE =
+		net.minecraft.world.level.block.Block.box(5.0, 0.0, 5.0, 11.0, 16.0, 11.0);
+	private static final VoxelShape FIXED_SHAPE =
+		net.minecraft.world.level.block.Block.box(4.0, 0.0, 4.0, 12.0, 16.0, 12.0);
+	private static final VoxelShape TRIPOD_SHAPE =
+		net.minecraft.world.level.block.Block.box(4.0, 0.0, 4.0, 12.0, 16.0, 12.0);
 
 	public AntennaMountBlock(Properties properties) {
 		super(properties);
@@ -68,9 +62,9 @@ public final class AntennaMountBlock extends BaseEntityBlock {
 
 	@Override
 	protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) {
-		// Cover the whole lower block so the base is easy to aim/click even when
-		// its visible foot print is smaller than a full block.
-		return Shapes.block();
+		var kind = SkyfieldMod.mountKind(state.getBlock());
+		return kind == dev.groundwave.mount.MountKind.SMALL_BASE ? SMALL_SHAPE
+			: (kind == dev.groundwave.mount.MountKind.TRIPOD_127 || kind == dev.groundwave.mount.MountKind.TRIPOD_196) ? TRIPOD_SHAPE : FIXED_SHAPE;
 	}
 
 	@Override
