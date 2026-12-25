@@ -93,6 +93,11 @@ final class Mpc100mService {
 				} catch (NumberFormatException ignored) { }
 			}
 		} else if (m != null) {
+			if (action.startsWith("mpc_yaw") || action.startsWith("mpc_pitch") || action.startsWith("mpc_height") || "mpc_set_angle".equals(action)) {
+				// Manual control takes over from a running tracking loop.
+				TRACKING.remove(player.getUUID());
+				COORD_TARGETS.remove(player.getUUID());
+			}
 			switch (action) {
 				case "mpc_yaw_down" -> m.adjustYaw(-5);
 				case "mpc_yaw_up" -> m.adjustYaw(5);
