@@ -1,0 +1,9 @@
+{
+  "format_version": "26.3",
+  "credit": "Skyfield Radio · editable mount model",
+  "parent": "minecraft:block/block",
+  "textures": {
+    "2": "skyfield:block/antenna_standard"
+  },
+  "elements": []
+}
