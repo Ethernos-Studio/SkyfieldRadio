@@ -23,6 +23,9 @@ public final class Mpc100Block extends BaseEntityBlock {
 	public Mpc100Block(Properties properties) { super(properties); registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)); }
 	@Override protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> b) { b.add(FACING); }
 	@Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(Mpc100Block::new); }
+	@Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext context) {
+		return defaultBlockState().setValue(FACING, context.getHorizontalDirection());
+	}
 	@Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Mpc100BlockEntity(pos, state); }
 	@Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 	@Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
