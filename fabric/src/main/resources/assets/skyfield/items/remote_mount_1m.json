@@ -1,6 +1,6 @@
 {
   "model": {
     "type": "minecraft:model",
-    "model": "skyfield:block/mount_stand"
+    "model": "skyfield:block/mount_item/remote_mount_1m"
   }
 }
