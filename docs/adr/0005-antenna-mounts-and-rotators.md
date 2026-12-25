@@ -65,8 +65,8 @@ TrackTarget trackTarget       // 坐标/实体/无线电源；见 §6
 
 | 型号 | 底座/升降范围 | 方位 | 俯仰 | 安装限制 | 本地 GUI | 远程 |
 |---|---|---|---|---|---|---|
-| tripod_127 | 0–1.27 m 可调 | 可调 | 可调（推荐 -20°..+85°） | 鞭状/八木 | 是 | 否 |
-| tripod_196 | 0–1.96 m 可调 | 可调 | 可调 | 鞭状/八木 | 是 | 否 |
+| tripod_127 | 0–1.27 m 可调（含中柱伸出） | 可调 | 可调（推荐 -20°..+85°） | 鞭状/八木 | 是 | 否 |
+| tripod_196 | 0–1.96 m 可调（含中柱伸出） | 可调 | 可调 | 鞭状/八木 | 是 | 否 |
 | antenna_mount_1m | 0–1 m 可调 | 可调 | 可调 | 鞭状/八木 | 是 | 否 |
 | antenna_mount_2m | 0–2 m 可调 | 可调 | 可调 | 鞭状/八木 | 是 | 否 |
 | remote_mount_1m | 0–1 m 可调 | 可调 | 可调 | 鞭状/八木 | 是 | 是 |
@@ -80,6 +80,8 @@ TrackTarget trackTarget       // 坐标/实体/无线电源；见 §6
 - 空支架可以拆下/换装天线，拆下时掉落天线物品
 - 破坏支架时同时返还天线和同轴馈线，避免吞物品
 - 创造模式不产出支架/天线方块物品，但已接的同轴/控制线仍需返还
+- 三脚架的腿架为静态底部，中央升降柱随高度伸出；可调支架/云台支架的立柱和
+  头部也按高度、yaw、pitch 改变几何。不是只旋转天线本身。
 
 ## 4. GUI 与平滑运动
 
@@ -111,14 +113,30 @@ TrackTarget trackTarget       // 坐标/实体/无线电源；见 §6
 
 ### 4.3 BER 渲染
 
-新增 `AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBlockEntity, State>`：
+所有可调支架、三脚架、云台支架及其已安装天线都通过 BER 渲染动态部分：
 
-- 读取已安装天线类型的完整模型（鞭状/八木；GP 不走 mount）
-- 从 mount BE 插值 yaw/pitch/height
-- 用 `PoseStack` 平移到支架安装基准点，再 `Axis.YP`/水平轴旋转与升降
-- 通过 `SubmitNodeCollector` 提交模型，使用 `BlockEntityRenderer` 的渲染状态；
-  服务端不参与渲染
-- 朝向 change 仅由姿态数值驱动，模型本身不需要拆成每 tick 新 block
+每类支架有 `MountVisualSpec`：
+
+```text
+staticBaseModel      // 三脚架的腿架、固定底座；或支架底部
+columnModel          // 可伸缩中柱/立柱（按高度沿 Y 伸展或分段滑动）
+headModel            // 方位旋转头/俯仰云台（按 yaw 和 pitch 旋转）
+antennaAnchor        // 天线馈电点/模型基座相对 head 的位置
+heightRange / yawRange / pitchRange
+```
+
+渲染流程：
+
+- 读取 mount BE 插值后的 yaw/pitch/height
+- 先画不动的底座/脚架
+- 中柱/可调支架模型按高度缩放或滑移，体现三脚架高度调节
+- 头部模型绕 Y 轴 yaw、绕水平轴 pitch
+- 已安装天线模型挂在头部 anchor 上一起随 yaw/pitch 转动
+- 通过 `SubmitNodeCollector` 提交模型；服务端不参与渲染
+- 静态碰撞和模型底线不随动画改变；可动部分的瞄准/交互由 mount GUI 完成
+
+**变化的不只是天线模型**：三脚架/可调支架/云台支架自己的中柱、头部和姿态
+都会在 BER 中随调参平滑变化；静态方块模型只保存不动的底部外形。
 
 这要求把当前各自作为方块模型的八木/鞭状模型抽出为“支架安装模型”，
 而 GP 保留自己的 block model/多格碰撞。
