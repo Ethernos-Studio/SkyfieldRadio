@@ -79,7 +79,19 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 		pose.translate(0.5f, 0.0f, 0.5f);
 		pose.mulPose(Axis.YP.rotationDegrees(-yaw));
 		pose.translate(-0.5f, 0.0f, -0.5f);
+		boolean wholeHeadTilts = s.kind == dev.groundwave.mount.MountKind.TRIPOD_127
+			|| s.kind == dev.groundwave.mount.MountKind.TRIPOD_196;
 		if (small) {
+			submitAntenna(s, models, pose, nodes);
+		} else if (wholeHeadTilts) {
+			// Camera tripod: the whole head pitches around its axle. After the
+			// rotation, offset it back so the bottom-centre mounting point stays
+			// on the column (parts are allowed to intersect the column top).
+			double rad = Math.toRadians(pitch);
+			float axleY = 0.3515625f;
+			pose.translate(0.0f, (float)(-axleY * (1.0 - Math.cos(rad))), (float)(axleY * Math.sin(rad)));
+			pitchPose(pose, pitch);
+			submitIndex(s, models, pose, nodes, 3, 0xF000F0);
 			submitAntenna(s, models, pose, nodes);
 		} else {
 			// Bearing / pan base / motor housing only yaws.
