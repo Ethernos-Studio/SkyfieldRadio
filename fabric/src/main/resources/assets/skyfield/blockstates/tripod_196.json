@@ -25,7 +25,7 @@
       "model": "skyfield:block/mount/antenna_yagi_u7v4_15"
     },
     "model_index=8": {
-      "model": "skyfield:block/mount_empty"
+      "model": "skyfield:block/mount/tripod_196_head_tilt"
     }
   }
 }
