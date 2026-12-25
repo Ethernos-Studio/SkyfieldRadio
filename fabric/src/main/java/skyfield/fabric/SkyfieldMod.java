@@ -241,14 +241,17 @@ public final class SkyfieldMod implements ModInitializer {
 	);
 	public static final java.util.Map<net.minecraft.world.level.block.Block, dev.groundwave.mount.MountKind> MOUNT_KINDS = new java.util.IdentityHashMap<>();
 	public static final java.util.List<Item> MOUNT_ITEMS = new java.util.ArrayList<>();
+	public static final java.util.Map<net.minecraft.world.level.block.Block, Item> MOUNT_ITEM_MAP = new java.util.IdentityHashMap<>();
 	private static AntennaMountBlock registerMount(String id, dev.groundwave.mount.MountKind kind) {
 		Identifier identifier = Identifier.fromNamespaceAndPath(MOD_ID, id);
 		AntennaMountBlock block = Registry.register(BuiltInRegistries.BLOCK, identifier,
 			new AntennaMountBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
 				.setId(ResourceKey.create(Registries.BLOCK, identifier))));
 		MOUNT_KINDS.put(block, kind);
-		MOUNT_ITEMS.add(Registry.register(BuiltInRegistries.ITEM, identifier,
-			new BlockItem(block, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, identifier)).stacksTo(16).useBlockDescriptionPrefix())));
+		Item mountItem = Registry.register(BuiltInRegistries.ITEM, identifier,
+			new BlockItem(block, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, identifier)).stacksTo(16).useBlockDescriptionPrefix()));
+		MOUNT_ITEMS.add(mountItem);
+		MOUNT_ITEM_MAP.put(block, mountItem);
 		return block;
 	}
 	public static final AntennaMountBlock TRIPOD_127 = registerMount("tripod_127", dev.groundwave.mount.MountKind.TRIPOD_127);
@@ -260,6 +263,9 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final AntennaMountBlock SMALL_ANTENNA_BASE = registerMount("small_antenna_base", dev.groundwave.mount.MountKind.SMALL_BASE);
 	static dev.groundwave.mount.MountKind mountKind(net.minecraft.world.level.block.Block block) {
 		return MOUNT_KINDS.getOrDefault(block, dev.groundwave.mount.MountKind.SMALL_BASE);
+	}
+	public static Item mountItem(net.minecraft.world.level.block.Block block) {
+		return MOUNT_ITEM_MAP.get(block);
 	}
 	public static final BlockEntityType<AntennaMountBlockEntity> MOUNT_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,

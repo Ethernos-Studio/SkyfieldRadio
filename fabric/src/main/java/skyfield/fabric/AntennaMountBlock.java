@@ -83,6 +83,10 @@ public final class AntennaMountBlock extends BaseEntityBlock {
 			if (!antenna.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, pos, antenna);
 		}
 		if (!level.isClientSide()) AntennaBlock.refundCoax(level, pos, true);
+		if (!level.isClientSide() && !player.isCreative()) {
+			net.minecraft.world.item.Item mountItem = SkyfieldMod.mountItem(state.getBlock());
+			if (mountItem != null) net.minecraft.world.level.block.Block.popResource(level, pos, new ItemStack(mountItem));
+		}
 		return super.playerWillDestroy(level, pos, state, player);
 	}
 
@@ -93,6 +97,8 @@ public final class AntennaMountBlock extends BaseEntityBlock {
 			if (!antenna.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, pos, antenna);
 		}
 		AntennaBlock.refundCoax(level, pos, true);
+		net.minecraft.world.item.Item mountItem = SkyfieldMod.mountItem(level.getBlockState(pos).getBlock());
+		if (mountItem != null) net.minecraft.world.level.block.Block.popResource(level, pos, new ItemStack(mountItem));
 		super.wasExploded(level, pos, explosion);
 	}
 }
