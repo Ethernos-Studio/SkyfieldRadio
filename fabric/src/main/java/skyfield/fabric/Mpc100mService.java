@@ -18,6 +18,7 @@ final class Mpc100mService {
 	private static final Gson GSON = new Gson();
 	private static final Set<UUID> TRACKING = new HashSet<>();
 	private static final Map<UUID, BlockPos> LINKS = new HashMap<>();
+	private static final Map<UUID, double[]> COORD_TARGETS = new HashMap<>();
 	private Mpc100mService() { }
 
 	static AntennaMountBlockEntity linked(ServerPlayer player) {
@@ -53,7 +54,8 @@ final class Mpc100mService {
 		json.addProperty("title", "Skyfield™ MPC-100M 手持支架远控器");
 		json.addProperty("pos", player.blockPosition().asLong());
 		json.addProperty("linked", m != null);
-		json.addProperty("tracking", TRACKING.contains(player.getUUID()));
+		json.addProperty("tracking", TRACKING.contains(player.getUUID()) || COORD_TARGETS.containsKey(player.getUUID()));
+		json.addProperty("coordinateTracking", COORD_TARGETS.containsKey(player.getUUID()));
 		if (m != null) Mpc100mService.fillMount(json, m);
 		ServerPlayNetworking.send(player, new SkyfieldPackets.OpenPanel(GSON.toJson(json)));
 	}
@@ -79,6 +81,15 @@ final class Mpc100mService {
 		} else if ("mpc_disconnect".equals(action)) {
 			LINKS.remove(player.getUUID());
 			TRACKING.remove(player.getUUID());
+			COORD_TARGETS.remove(player.getUUID());
+		} else if ("mpc_track_coord".equals(action)) {
+			String[] parts = arg == null ? new String[0] : arg.trim().split("[ ,]+");
+			if (parts.length == 3) {
+				try {
+					COORD_TARGETS.put(player.getUUID(), new double[]{Double.parseDouble(parts[0]), Double.parseDouble(parts[1]), Double.parseDouble(parts[2])});
+					TRACKING.remove(player.getUUID());
+				} catch (NumberFormatException ignored) { }
+			}
 		} else if (m != null) {
 			switch (action) {
 				case "mpc_yaw_down" -> m.adjustYaw(-5);
@@ -89,7 +100,9 @@ final class Mpc100mService {
 				case "mpc_height_up" -> m.adjustHeight(0.05f);
 				case "mpc_track" -> {
 					if (!TRACKING.remove(player.getUUID())) TRACKING.add(player.getUUID());
+					if (TRACKING.contains(player.getUUID())) COORD_TARGETS.remove(player.getUUID());
 				}
+				case "mpc_stop_tracking" -> { TRACKING.remove(player.getUUID()); COORD_TARGETS.remove(player.getUUID()); }
 				default -> { }
 			}
 		}
@@ -97,9 +110,10 @@ final class Mpc100mService {
 	}
 
 	static void tick(MinecraftServer server) {
-		if (TRACKING.isEmpty()) return;
+		if (TRACKING.isEmpty() && COORD_TARGETS.isEmpty()) return;
 		TRACKING.removeIf(u -> server.getPlayerList().getPlayer(u) == null);
-		for (UUID id : TRACKING) {
+		COORD_TARGETS.keySet().removeIf(u -> server.getPlayerList().getPlayer(u) == null);
+		for (UUID id : new java.util.ArrayList<>(TRACKING)) {
 			ServerPlayer p = server.getPlayerList().getPlayer(id);
 			if (p == null) continue;
 			AntennaMountBlockEntity m = linked(p);
@@ -107,6 +121,19 @@ final class Mpc100mService {
 			double dx = p.getX() - (m.getBlockPos().getX() + 0.5);
 			double dz = p.getZ() - (m.getBlockPos().getZ() + 0.5);
 			double dy = p.getEyeY() - (m.getBlockPos().getY() + 0.5 + m.slewer().heightMeters());
+			float yaw = (float)Math.toDegrees(Math.atan2(dx, -dz));
+			float pitch = (float)Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
+			m.slewer().setTarget(yaw, pitch, m.slewer().targetHeightMeters());
+		}
+		for (Map.Entry<UUID, double[]> e : COORD_TARGETS.entrySet()) {
+			ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
+			if (p == null) continue;
+			AntennaMountBlockEntity m = linked(p);
+			if (m == null) continue;
+			double[] t = e.getValue();
+			double dx = t[0] - (m.getBlockPos().getX() + 0.5);
+			double dz = t[2] - (m.getBlockPos().getZ() + 0.5);
+			double dy = t[1] - (m.getBlockPos().getY() + 0.5 + m.slewer().heightMeters());
 			float yaw = (float)Math.toDegrees(Math.atan2(dx, -dz));
 			float pitch = (float)Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
 			m.slewer().setTarget(yaw, pitch, m.slewer().targetHeightMeters());

@@ -216,6 +216,12 @@ final class PanelService {
 		if (level.getBlockEntity(pos) instanceof Mpc100BlockEntity mpc) {
 			if ("mpc_connect".equals(action.op())) mpc.connectBluetooth(action.arg());
 			else if ("mpc_disconnect".equals(action.op())) mpc.disconnectBluetooth();
+			else if ("mpc_track_coord".equals(action.op())) {
+				String[] p = action.arg().trim().split("[ ,]+");
+				if (p.length == 3) try { mpc.trackCoordinates(Double.parseDouble(p[0]), Double.parseDouble(p[1]), Double.parseDouble(p[2])); } catch (NumberFormatException ignored) { }
+			} else if ("mpc_stop_tracking".equals(action.op())) mpc.stopTracking();
+			else if ("mpc_refresh".equals(action.op())) {
+			}
 			else if ("mpc_track".equals(action.op())) mpc.toggleTracking(player);
 			else mpc.adjust(action.op());
 			MpcPanelService.sendState(player, mpc);

@@ -17,6 +17,7 @@ final class MpcPanelService {
 		AntennaMountBlockEntity m = be.remoteMount(player.level());
 		json.addProperty("linked", m != null);
 		json.addProperty("tracking", be.tracking());
+		json.addProperty("coordinateTracking", be.coordinateTracking());
 		if (m != null) {
 			json.addProperty("mountKind", m.kind().name());
 			json.addProperty("antenna", m.antenna() == null ? "空" : m.antenna().name());

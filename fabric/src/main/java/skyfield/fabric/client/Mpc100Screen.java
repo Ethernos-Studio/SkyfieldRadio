@@ -13,8 +13,9 @@ import skyfield.fabric.SkyfieldPackets;
 final class Mpc100Screen extends Screen {
 	private JsonObject data;
 	private String lastJson;
-	private int left, top, w = 330, h = 220;
+	private int left, top, w = 360, h = 280;
 	private EditBox idBox;
+	private EditBox xBox, yBox, zBox;
 	Mpc100Screen(JsonObject data) { super(Component.literal(data.get("title").getAsString())); this.data = data; this.lastJson = data.toString(); }
 	@Override protected void init() {
 		clearWidgets(); left = (width - w) / 2; top = (height - h) / 2;
@@ -31,6 +32,11 @@ final class Mpc100Screen extends Screen {
 		addRenderableWidget(idBox);
 		addRenderableWidget(Button.builder(Component.literal("搜索/连接"), b -> ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(data.get("pos").getAsLong(), prefix()+"mpc_connect", idBox.getValue().trim()))).bounds(left+128,top+169,68,20).build());
 		addRenderableWidget(Button.builder(Component.literal("断开"), b -> ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(data.get("pos").getAsLong(), prefix()+"mpc_disconnect", ""))).bounds(left+202,top+169,46,20).build());
+		xBox = new EditBox(this.font, left+12, top+207, 60, 18, Component.literal("X"));
+		yBox = new EditBox(this.font, left+78, top+207, 60, 18, Component.literal("Y"));
+		zBox = new EditBox(this.font, left+144, top+207, 60, 18, Component.literal("Z"));
+		addRenderableWidget(xBox); addRenderableWidget(yBox); addRenderableWidget(zBox);
+		addRenderableWidget(Button.builder(Component.literal("追踪坐标"), b -> ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(data.get("pos").getAsLong(), prefix()+"mpc_track_coord", xBox.getValue()+" "+yBox.getValue()+" "+zBox.getValue()))).bounds(left+214,top+206,88,20).build());
 	}
 	private String prefix(){return data.has("handheld")&&data.get("handheld").getAsBoolean()?"hm_":"";}
 	private void add(String text,int x,int y,String op){ addRenderableWidget(Button.builder(Component.literal(text),b->ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(data.get("pos").getAsLong(), prefix()+op, ""))).bounds(left+x,top+y,58,20).build()); }
@@ -44,6 +50,7 @@ final class Mpc100Screen extends Screen {
 		g.text(font,linked?"远端支架："+(data.has("mountKind")?data.get("mountKind").getAsString():"—"):"附近没有远程云台支架",left+12,top+36,linked?0xFF6FD1A8:0xFFE0A050,false);
 		if(linked) g.text(font,String.format(Locale.ROOT,"Yaw %.1f°  Pitch %.1f°  高度 %.2f m  天线 %s",data.get("yaw").getAsDouble(),data.get("pitch").getAsDouble(),data.get("height").getAsDouble(),data.has("antenna")?data.get("antenna").getAsString():"空"),left+12,top+54,0xFF9FB3C8,false);
 		g.text(font,"远程控制使用与本地云台相同的限位和平滑转向",left+12,top+142,0xFF9FB3C8,false);
+		g.text(font,"坐标追踪（X / Y / Z，方块/世界坐标）",left+12,top+190,0xFF9FB3C8,false);
 		super.extractRenderState(g,mx,my,d);
 	}
 }
