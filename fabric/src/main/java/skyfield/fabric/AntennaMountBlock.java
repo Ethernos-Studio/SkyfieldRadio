@@ -20,6 +20,8 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** A tripod, adjustable mount, remote pan-tilt mount or small whip base. */
 public final class AntennaMountBlock extends BaseEntityBlock {
+	public static final net.minecraft.world.level.block.state.properties.IntegerProperty MODEL_INDEX =
+		net.minecraft.world.level.block.state.properties.IntegerProperty.create("model_index", 0, 7);
 	private static final VoxelShape SHAPE = Shapes.or(
 		net.minecraft.world.level.block.Block.box(5.0, 0.0, 5.0, 11.0, 1.0, 11.0),
 		net.minecraft.world.level.block.Block.box(7.0, 1.0, 7.0, 9.0, 4.0, 9.0)
@@ -27,6 +29,12 @@ public final class AntennaMountBlock extends BaseEntityBlock {
 
 	public AntennaMountBlock(Properties properties) {
 		super(properties);
+		this.registerDefaultState(this.stateDefinition.any().setValue(MODEL_INDEX, 0));
+	}
+
+	@Override
+	protected void createBlockStateDefinition(net.minecraft.world.level.block.state.StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> builder) {
+		builder.add(MODEL_INDEX);
 	}
 
 	@Override
