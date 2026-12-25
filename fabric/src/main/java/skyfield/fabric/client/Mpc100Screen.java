@@ -24,7 +24,7 @@ final class Mpc100Screen extends Screen {
 		}
 		add("刷新", 210,110,"mpc_refresh");
 	}
-	private void add(String text,int x,int y,String op){ addRenderableWidget(Button.builder(Component.literal(text),b->ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(data.get("pos").getAsLong(), op, ""))).bounds(left+x,top+y,58,20).build()); }
+	private void add(String text,int x,int y,String op){ addRenderableWidget(Button.builder(Component.literal(text),b->ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(data.get("pos").getAsLong(), (data.has("handheld")&&data.get("handheld").getAsBoolean()?"hm_":"")+op, ""))).bounds(left+x,top+y,58,20).build()); }
 	void update(JsonObject next){ if(next.toString().equals(lastJson))return; data=next; lastJson=next.toString(); init(); }
 	@Override public boolean isPauseScreen(){return false;}
 	@Override public void extractBackground(GuiGraphicsExtractor g,int mx,int my,float d){g.fill(0,0,width,height,0xC0000000);}
@@ -32,7 +32,7 @@ final class Mpc100Screen extends Screen {
 		g.fill(left,top,left+w,top+h,0xFF0A0F14); g.fill(left+4,top+4,left+w-4,top+h-4,0xFF14232B);
 		g.text(font,getTitle().getString(),left+10,top+11,0xFFE8EEF2,false);
 		boolean linked=data.has("linked")&&data.get("linked").getAsBoolean();
-		g.text(font,linked?"远端支架："+(data.has("mountKind")?data.get("mountKind").getAsString():"—"):"未发现 16 格内的远程云台支架",left+12,top+36,linked?0xFF6FD1A8:0xFFE0A050,false);
+		g.text(font,linked?"远端支架："+(data.has("mountKind")?data.get("mountKind").getAsString():"—"):"附近没有远程云台支架",left+12,top+36,linked?0xFF6FD1A8:0xFFE0A050,false);
 		if(linked) g.text(font,String.format(Locale.ROOT,"Yaw %.1f°  Pitch %.1f°  高度 %.2f m  天线 %s",data.get("yaw").getAsDouble(),data.get("pitch").getAsDouble(),data.get("height").getAsDouble(),data.has("antenna")?data.get("antenna").getAsString():"空"),left+12,top+54,0xFF9FB3C8,false);
 		g.text(font,"远程控制使用与本地云台相同的限位和平滑转向",left+12,top+142,0xFF9FB3C8,false);
 		super.extractRenderState(g,mx,my,d);

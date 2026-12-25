@@ -115,6 +115,10 @@ final class PanelService {
 			HandheldStationService.handleAction(player, action.op());
 			return;
 		}
+		if (action.op().startsWith("hm_")) {
+			Mpc100mService.handle(player, action.op());
+			return;
+		}
 		ServerLevel level = player.level();
 		BlockPos pos = BlockPos.of(action.pos());
 		if (!level.hasChunkAt(pos)) {

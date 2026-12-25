@@ -54,5 +54,6 @@
 	"item.skyfield.antenna": "Skyfield™ A-I-0487 鞭状天线",
 	"item.skyfield.a_y_u4v7_15": "Skyfield™ A-Y-U4V7-15 U/V 固定八木天线",
 	"item.skyfield.a_y_u5v3_15": "Skyfield™ A-Y-U5V3-15 U/V 固定八木天线",
-	"item.skyfield.a_y_u7v4_15": "Skyfield™ A-Y-U7V4-15 U/V 固定八木天线"
+	"item.skyfield.a_y_u7v4_15": "Skyfield™ A-Y-U7V4-15 U/V 固定八木天线",
+	"item.skyfield.mpc_100m": "Skyfield™ MPC-100M 手持支架远控器"
 }

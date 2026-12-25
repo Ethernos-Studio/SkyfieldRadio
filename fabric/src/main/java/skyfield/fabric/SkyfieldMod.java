@@ -282,6 +282,9 @@ public final class SkyfieldMod implements ModInitializer {
 		new BlockEntityType<>(Mpc100BlockEntity::new, Set.of(MPC100)));
 	public static final Item MPC100_ITEM = Registry.register(BuiltInRegistries.ITEM, MPC100_ID,
 		new BlockItem(MPC100, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, MPC100_ID)).stacksTo(16).useBlockDescriptionPrefix()));
+	public static final Identifier MPC100M_ID = Identifier.fromNamespaceAndPath(MOD_ID, "mpc_100m");
+	public static final Item MPC100M_ITEM = Registry.register(BuiltInRegistries.ITEM, MPC100M_ID,
+		new Mpc100mItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, MPC100M_ID)).stacksTo(1)));
 	public static final Identifier L2A_BATTERY_ID = Identifier.fromNamespaceAndPath(MOD_ID, "l2a_battery");
 	public static final Item L2A_BATTERY_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
@@ -415,6 +418,7 @@ public final class SkyfieldMod implements ModInitializer {
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			HandheldStationService.tickStations(server);
 			AudioStreamService.tickHandhelds(server);
+			Mpc100mService.tick(server);
 		});
 		UseBlockCallback.EVENT.register((player, level, hand, hit) -> {
 			if (player.isShiftKeyDown() && player.getItemInHand(hand).getItem() instanceof CableToolItem tool) {
@@ -487,6 +491,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(A_Y_U7V4_15_ITEM);
 					for (Item mountItem : MOUNT_ITEMS) output.accept(mountItem);
 					output.accept(MPC100_ITEM);
+					output.accept(MPC100M_ITEM);
 					output.accept(AUDIO_CONSOLE_ITEM);
 					output.accept(POWER_WIRE_2M);
 					output.accept(POWER_WIRE_5M);
