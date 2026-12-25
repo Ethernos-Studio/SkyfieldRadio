@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "skyfield:block/mount_stand"
+      "model": "skyfield:block/mount_empty"
     }
   }
 }
