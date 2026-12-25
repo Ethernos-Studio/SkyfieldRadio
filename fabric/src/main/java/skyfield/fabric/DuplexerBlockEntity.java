@@ -29,17 +29,17 @@ public final class DuplexerBlockEntity extends BlockEntity {
 
 	boolean hasAntenna(Level level) {
 		return antennaPos != null && level.hasChunkAt(antennaPos)
-			&& level.getBlockEntity(antennaPos) instanceof AntennaBlockEntity;
+		&& level.getBlockEntity(antennaPos) instanceof AntennaEndpoint;
 	}
 
-	AntennaBlockEntity antenna(Level level) {
-		return hasAntenna(level) ? (AntennaBlockEntity)level.getBlockEntity(antennaPos) : null;
+	AntennaEndpoint antenna(Level level) {
+		return hasAntenna(level) ? (AntennaEndpoint)level.getBlockEntity(antennaPos) : null;
 	}
 
 	static void tick(Level level, BlockPos pos, BlockState state, DuplexerBlockEntity duplexer) {
 		if (level.isClientSide() || duplexer.antennaPos == null) return;
 		if (!level.hasChunkAt(duplexer.antennaPos)
-			|| !(level.getBlockEntity(duplexer.antennaPos) instanceof AntennaBlockEntity)) {
+			|| !(level.getBlockEntity(duplexer.antennaPos) instanceof AntennaEndpoint)) {
 			int meters = duplexer.coaxMeters;
 			duplexer.antennaPos = null;
 			duplexer.coaxMeters = 0;

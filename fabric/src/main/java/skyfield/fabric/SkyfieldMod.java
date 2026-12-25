@@ -212,10 +212,7 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Item ANTENNA_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
 		ANTENNA_ID,
-		new BlockItem(
-			ANTENNA,
-			new Item.Properties().setId(ResourceKey.create(Registries.ITEM, ANTENNA_ID)).stacksTo(64).useBlockDescriptionPrefix()
-		)
+		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, ANTENNA_ID)).stacksTo(64), AntennaKind.WHIP)
 	);
 	public static final Item RUBBER_DUCK_ANTENNA_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
@@ -232,15 +229,43 @@ public final class SkyfieldMod implements ModInitializer {
 	);
 	public static final Item A_Y_U4V7_15_ITEM = Registry.register(
 		BuiltInRegistries.ITEM, YAGI_U4V7_15_ID,
-		new BlockItem(A_Y_U4V7_15, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, YAGI_U4V7_15_ID)).stacksTo(64).useBlockDescriptionPrefix())
+		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, YAGI_U4V7_15_ID)).stacksTo(16), AntennaKind.YAGI_U4V7_15)
 	);
 	public static final Item A_Y_U5V3_15_ITEM = Registry.register(
 		BuiltInRegistries.ITEM, YAGI_U5V3_15_ID,
-		new BlockItem(A_Y_U5V3_15, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, YAGI_U5V3_15_ID)).stacksTo(64).useBlockDescriptionPrefix())
+		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, YAGI_U5V3_15_ID)).stacksTo(16), AntennaKind.YAGI_U5V3_15)
 	);
 	public static final Item A_Y_U7V4_15_ITEM = Registry.register(
 		BuiltInRegistries.ITEM, YAGI_U7V4_15_ID,
-		new BlockItem(A_Y_U7V4_15, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, YAGI_U7V4_15_ID)).stacksTo(64).useBlockDescriptionPrefix())
+		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, YAGI_U7V4_15_ID)).stacksTo(16), AntennaKind.YAGI_U7V4_15)
+	);
+	public static final java.util.Map<net.minecraft.world.level.block.Block, dev.groundwave.mount.MountKind> MOUNT_KINDS = new java.util.IdentityHashMap<>();
+	public static final java.util.List<Item> MOUNT_ITEMS = new java.util.ArrayList<>();
+	private static AntennaMountBlock registerMount(String id, dev.groundwave.mount.MountKind kind) {
+		Identifier identifier = Identifier.fromNamespaceAndPath(MOD_ID, id);
+		AntennaMountBlock block = Registry.register(BuiltInRegistries.BLOCK, identifier,
+			new AntennaMountBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
+				.setId(ResourceKey.create(Registries.BLOCK, identifier))));
+		MOUNT_KINDS.put(block, kind);
+		MOUNT_ITEMS.add(Registry.register(BuiltInRegistries.ITEM, identifier,
+			new BlockItem(block, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, identifier)).stacksTo(16).useBlockDescriptionPrefix())));
+		return block;
+	}
+	public static final AntennaMountBlock TRIPOD_127 = registerMount("tripod_127", dev.groundwave.mount.MountKind.TRIPOD_127);
+	public static final AntennaMountBlock TRIPOD_196 = registerMount("tripod_196", dev.groundwave.mount.MountKind.TRIPOD_196);
+	public static final AntennaMountBlock ANTENNA_MOUNT_1M = registerMount("antenna_mount_1m", dev.groundwave.mount.MountKind.MOUNT_1M);
+	public static final AntennaMountBlock ANTENNA_MOUNT_2M = registerMount("antenna_mount_2m", dev.groundwave.mount.MountKind.MOUNT_2M);
+	public static final AntennaMountBlock REMOTE_MOUNT_1M = registerMount("remote_mount_1m", dev.groundwave.mount.MountKind.REMOTE_1M);
+	public static final AntennaMountBlock REMOTE_MOUNT_2M = registerMount("remote_mount_2m", dev.groundwave.mount.MountKind.REMOTE_2M);
+	public static final AntennaMountBlock SMALL_ANTENNA_BASE = registerMount("small_antenna_base", dev.groundwave.mount.MountKind.SMALL_BASE);
+	static dev.groundwave.mount.MountKind mountKind(net.minecraft.world.level.block.Block block) {
+		return MOUNT_KINDS.getOrDefault(block, dev.groundwave.mount.MountKind.SMALL_BASE);
+	}
+	public static final BlockEntityType<AntennaMountBlockEntity> MOUNT_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(MOD_ID, "antenna_mount"),
+		new BlockEntityType<>(AntennaMountBlockEntity::new, Set.of(TRIPOD_127, TRIPOD_196, ANTENNA_MOUNT_1M, ANTENNA_MOUNT_2M,
+			REMOTE_MOUNT_1M, REMOTE_MOUNT_2M, SMALL_ANTENNA_BASE))
 	);
 	public static final Identifier L2A_BATTERY_ID = Identifier.fromNamespaceAndPath(MOD_ID, "l2a_battery");
 	public static final Item L2A_BATTERY_ITEM = Registry.register(
@@ -445,6 +470,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(A_Y_U4V7_15_ITEM);
 					output.accept(A_Y_U5V3_15_ITEM);
 					output.accept(A_Y_U7V4_15_ITEM);
+					for (Item mountItem : MOUNT_ITEMS) output.accept(mountItem);
 					output.accept(AUDIO_CONSOLE_ITEM);
 					output.accept(POWER_WIRE_2M);
 					output.accept(POWER_WIRE_5M);

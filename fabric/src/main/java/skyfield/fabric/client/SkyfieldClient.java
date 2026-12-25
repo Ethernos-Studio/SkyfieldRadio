@@ -50,6 +50,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 			boolean handheldInstall = data.has("kind") && "handheld_install".equals(data.get("kind").getAsString());
 			boolean batteryStorage = data.has("kind") && "battery_storage".equals(data.get("kind").getAsString());
 			boolean repeaterController = data.has("kind") && "repeater_controller".equals(data.get("kind").getAsString());
+			boolean antennaMount = data.has("kind") && "antenna_mount".equals(data.get("kind").getAsString());
 			if ("open".equals(op)) {
 				if (adapter) {
 					RadioAudio.stop();
@@ -70,6 +71,9 @@ public final class SkyfieldClient implements ClientModInitializer {
 				} else if (repeaterController) {
 					RadioAudio.stop();
 					client.gui.setScreen(new RepeaterControllerScreen(data));
+				} else if (antennaMount) {
+					RadioAudio.stop();
+					client.gui.setScreen(new MountScreen(data));
 				} else {
 					QuickPtt.setActivePos(data.has("pos") ? data.get("pos").getAsLong() : 0L);
 					RadioAudio.start();
@@ -84,6 +88,8 @@ public final class SkyfieldClient implements ClientModInitializer {
 			} else if ("update".equals(op) && batteryStorage && client.gui.screen() instanceof BatteryStorageScreen screen) {
 				screen.update(data);
 			} else if ("update".equals(op) && repeaterController && client.gui.screen() instanceof RepeaterControllerScreen screen) {
+				screen.update(data);
+			} else if ("update".equals(op) && antennaMount && client.gui.screen() instanceof MountScreen screen) {
 				screen.update(data);
 			} else if ("update".equals(op) && client.gui.screen() instanceof TransceiverScreen screen) {
 				screen.update(data);

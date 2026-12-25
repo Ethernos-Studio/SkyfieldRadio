@@ -1,0 +1,90 @@
+package skyfield.fabric;
+
+import dev.groundwave.mount.MountKind;
+import dev.groundwave.mount.MountSlewer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/** Server-authoritative antenna mount: stores the installed antenna item and smoothed pose. */
+public final class AntennaMountBlockEntity extends BlockEntity implements AntennaEndpoint {
+	private final MountKind kind;
+	private final MountSlewer slewer;
+	private AntennaKind antenna;
+
+	public AntennaMountBlockEntity(BlockPos pos, BlockState state) {
+		super(SkyfieldMod.MOUNT_ENTITY, pos, state);
+		this.kind = SkyfieldMod.mountKind(state.getBlock());
+		this.slewer = new MountSlewer(kind);
+	}
+
+	MountKind kind() { return kind; }
+	MountSlewer slewer() { return slewer; }
+	AntennaKind antenna() { return antenna; }
+	void adjustYaw(float delta) { slewer.setTarget(slewer.targetYaw() + delta, slewer.targetPitch(), slewer.targetHeightMeters()); }
+	void adjustPitch(float delta) { slewer.setTarget(slewer.targetYaw(), slewer.targetPitch() + delta, slewer.targetHeightMeters()); }
+	void adjustHeight(float delta) { slewer.setTarget(slewer.targetYaw(), slewer.targetPitch(), slewer.targetHeightMeters() + delta); }
+	void zeroPose() { slewer.setTarget(0, 0, 0); }
+
+	void tryInstall(AntennaKind next, ItemStack stack, Player player) {
+		if (antenna != null) {
+			if (player instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.literal("支架上已经安装了天线"));
+			return;
+		}
+		if (!next.acceptsMount(kind)) {
+			if (player instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.literal(
+				kind.whipOnly ? "这个小型底座只能安装鞭状天线" : "这个支架不能安装这种天线"));
+			return;
+		}
+		antenna = next;
+		if (!player.isCreative()) stack.shrink(1);
+		sync();
+	}
+
+	public void sync() {
+		setChanged();
+		if (level != null) level.sendBlockUpdated(worldPosition, getBlockState(), getBlockState(), 2);
+	}
+
+	static void tick(Level level, BlockPos pos, BlockState state, AntennaMountBlockEntity mount) {
+		if (level.isClientSide()) return;
+		mount.slewer.tick();
+		if (mount.antenna != null) mount.setChanged();
+	}
+
+	@Override
+	public double swrAtCurrentModel(long frequencyHz) {
+		return antenna == null ? 12.0 : antenna.swrAt(frequencyHz);
+	}
+
+	@Override
+	public double gainDbiToward(double dx, double dy, double dz, long frequencyHz) {
+		return antenna == null ? -120.0 : antenna.gainDbiToward(frequencyHz, dx, dy, dz,
+			slewer.yaw(), slewer.pitch());
+	}
+
+	@Override
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		String a = input.getStringOr("antenna", "");
+		try { antenna = a.isEmpty() ? null : AntennaKind.valueOf(a); } catch (IllegalArgumentException ignored) { antenna = null; }
+		slewer.snap((float)input.getDoubleOr("yaw", 0.0), (float)input.getDoubleOr("pitch", 0.0),
+			(float)input.getDoubleOr("height", 0.0));
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.putString("antenna", antenna == null ? "" : antenna.name());
+		output.putFloat("yaw", slewer.yaw());
+		output.putFloat("pitch", slewer.pitch());
+		output.putFloat("height", slewer.heightMeters());
+	}
+}

@@ -50,7 +50,7 @@ final class PanelService {
 		json.addProperty("energy", station.energyStorage.amount);
 		json.addProperty("capacity", station.energyStorage.capacity);
 
-		AntennaBlockEntity antenna = station.txAntenna();
+		AntennaEndpoint antenna = station.txAntenna();
 		boolean antennaConnected = antenna != null;
 		double swr = antennaConnected ? antenna.swrAtCurrentModel(station.frequencyHz) : 1.0;
 		// energyStorage.amount is the tiny per-tick E buffer, not a continuous
@@ -187,6 +187,24 @@ final class PanelService {
 				}
 			}
 			RepeaterPanelService.sendState(player, rc, "update");
+			return;
+		}
+		if (level.getBlockEntity(pos) instanceof AntennaMountBlockEntity mount) {
+			switch (action.op()) {
+				case "mount_yaw_down" -> mount.adjustYaw(-5);
+				case "mount_yaw_up" -> mount.adjustYaw(5);
+				case "mount_pitch_down" -> mount.adjustPitch(-5);
+				case "mount_pitch_up" -> mount.adjustPitch(5);
+				case "mount_height_down" -> mount.adjustHeight(-0.05f);
+				case "mount_height_up" -> mount.adjustHeight(0.05f);
+				case "mount_zero" -> mount.zeroPose();
+				case "mount_refresh" -> {
+				}
+				default -> {
+					return;
+				}
+			}
+			MountPanelService.sendState(player, mount, "update");
 			return;
 		}
 		if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity station)) {

@@ -216,7 +216,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		}
 		CoaxLinkIndex.track(level, pos);
 		if (station.antennaPos != null && level.hasChunkAt(station.antennaPos)
-			&& !(level.getBlockEntity(station.antennaPos) instanceof AntennaBlockEntity)
+		&& !(level.getBlockEntity(station.antennaPos) instanceof AntennaEndpoint)
 			&& !(level.getBlockEntity(station.antennaPos) instanceof DuplexerBlockEntity)) {
 			Vec3 drop = Vec3.atCenterOf(pos);
 			ItemEntity entity = new ItemEntity(level, drop.x, drop.y + 0.35, drop.z, new ItemStack(SkyfieldMod.coaxWire(station.coaxMeters)));
@@ -227,7 +227,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			station.sync();
 		}
 		if (station.rxAntennaPos != null && level.hasChunkAt(station.rxAntennaPos)
-			&& !(level.getBlockEntity(station.rxAntennaPos) instanceof AntennaBlockEntity)
+		&& !(level.getBlockEntity(station.rxAntennaPos) instanceof AntennaEndpoint)
 			&& !(level.getBlockEntity(station.rxAntennaPos) instanceof DuplexerBlockEntity)) {
 			Vec3 drop = Vec3.atCenterOf(pos);
 			ItemEntity entity = new ItemEntity(level, drop.x, drop.y + 0.35, drop.z, new ItemStack(SkyfieldMod.coaxWire(station.rxCoaxMeters)));
@@ -393,7 +393,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public double antennaSwr() {
-		AntennaBlockEntity antenna = this.txAntenna();
+		AntennaEndpoint antenna = this.txAntenna();
 		return antenna == null ? 1.0 : antenna.swrAtCurrentModel(this.frequencyHz);
 	}
 
@@ -406,17 +406,17 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	/** Resolve a direct antenna or the common antenna behind a wired DL-1. */
-	public AntennaBlockEntity txAntenna() {
+	public AntennaEndpoint txAntenna() {
 		return resolveAntenna(this.level, this.antennaPos);
 	}
 
-	public AntennaBlockEntity rxAntenna() {
+	public AntennaEndpoint rxAntenna() {
 		return resolveAntenna(this.level, this.isDuplex() ? this.rxAntennaPos : this.antennaPos);
 	}
 
-	private static AntennaBlockEntity resolveAntenna(Level level, BlockPos endpoint) {
+	private static AntennaEndpoint resolveAntenna(Level level, BlockPos endpoint) {
 		if (level == null || endpoint == null || !level.hasChunkAt(endpoint)) return null;
-		if (level.getBlockEntity(endpoint) instanceof AntennaBlockEntity antenna) return antenna;
+		if (level.getBlockEntity(endpoint) instanceof AntennaEndpoint antenna) return antenna;
 		if (level.getBlockEntity(endpoint) instanceof DuplexerBlockEntity dl) return dl.antenna(level);
 		return null;
 	}

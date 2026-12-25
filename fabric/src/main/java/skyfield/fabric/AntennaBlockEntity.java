@@ -9,7 +9,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 
-public final class AntennaBlockEntity extends BlockEntity {
+public final class AntennaBlockEntity extends BlockEntity implements AntennaEndpoint {
 	/** Nominal radiating-element length of A-I-0487 (48.7 cm); only this antenna uses this value. */
 	public static final double ELECTRICAL_ELEMENT_LENGTH_M = 0.487;
 	/** Physically shortened half-wave dipole tuned near the 2 m calling frequency. */

@@ -205,7 +205,7 @@ final class ReceptionService {
 	static Result receive(Level level, TransceiverBlockEntity receiver, int samples) {
 		if (receiver.transmitting && !receiver.receivesWhileTransmitting()) return null;
 		// A receiver needs a connected antenna and at least some energy.
-		AntennaBlockEntity rxAntenna = receiver.rxAntenna();
+		AntennaEndpoint rxAntenna = receiver.rxAntenna();
 		if (rxAntenna == null || receiver.energyStorage.amount <= 0L) {
 			return null;
 		}
@@ -250,7 +250,7 @@ final class ReceptionService {
 				|| tx.txAntenna() == null) {
 				continue;
 			}
-			AntennaBlockEntity txAnt = tx.txAntenna();
+			AntennaEndpoint txAnt = tx.txAntenna();
 			long offsetHz = tx.frequencyHz - receiverFrequencyHz;
 			if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) {
 				continue;
@@ -474,13 +474,13 @@ final class ReceptionService {
 	}
 
 	private static double antennaSwr(Level level, BlockPos antennaPos, long frequencyHz) {
-		return level.getBlockEntity(antennaPos) instanceof AntennaBlockEntity antenna
+		return level.getBlockEntity(antennaPos) instanceof AntennaEndpoint antenna
 			? antenna.swrAtCurrentModel(frequencyHz)
 			: AntennaBlockEntity.swrAt(frequencyHz);
 	}
 
 	private static double blockAntennaGainDbi(Level level, BlockPos antennaPos, double dx, double dy, double dz, long frequencyHz) {
-		if (antennaPos != null && level.getBlockEntity(antennaPos) instanceof AntennaBlockEntity antenna) {
+		if (antennaPos != null && level.getBlockEntity(antennaPos) instanceof AntennaEndpoint antenna) {
 			return antenna.gainDbiToward(dx, dy, dz, frequencyHz);
 		}
 		return HalfWaveDipole.gainDbi(dx, dy, dz);
@@ -490,7 +490,7 @@ final class ReceptionService {
 		if (receiverBlockPos != null
 			&& level.getBlockEntity(receiverBlockPos) instanceof TransceiverBlockEntity receiver
 			&& receiver.rxAntenna() != null) {
-			AntennaBlockEntity antenna = receiver.rxAntenna();
+			AntennaEndpoint antenna = receiver.rxAntenna();
 			return antenna.gainDbiToward(dx, dy, dz, frequencyHz);
 		}
 		return HalfWaveDipole.gainDbi(dx, dy, dz);

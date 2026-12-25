@@ -77,7 +77,7 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 			&& (minecraft.player.getMainHandItem().getItem() == SkyfieldMod.CABLE_TOOL_ITEM
 			|| minecraft.player.getOffhandItem().getItem() == SkyfieldMod.CABLE_TOOL_ITEM);
 		if (holding && minecraft.level != null) {
-			if (state.antennaPos != null && minecraft.level.getBlockEntity(state.antennaPos) instanceof AntennaBlockEntity) {
+			if (state.antennaPos != null && minecraft.level.getBlockEntity(state.antennaPos) instanceof skyfield.fabric.AntennaEndpoint) {
 				this.drawLinkLine(state, pose, nodes, state.antennaPos,
 					CableColors.lineColor(CableColors.Type.COAX, state.coaxMeters));
 			}

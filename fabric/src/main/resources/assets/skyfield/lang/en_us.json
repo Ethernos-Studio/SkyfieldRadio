@@ -42,5 +42,12 @@
 	"item.skyfield.control_cable_50m": "50m Control Cable",
 	"block.skyfield.a_y_u4v7_15": "Skyfield™ A-Y-U4V7-15 U/V Fixed Yagi Antenna",
 	"block.skyfield.a_y_u5v3_15": "Skyfield™ A-Y-U5V3-15 U/V Fixed Yagi Antenna",
-	"block.skyfield.a_y_u7v4_15": "Skyfield™ A-Y-U7V4-15 U/V Fixed Yagi Antenna"
+	"block.skyfield.a_y_u7v4_15": "Skyfield™ A-Y-U7V4-15 U/V Fixed Yagi Antenna",
+	"block.skyfield.tripod_127": "Skyfield™ 1.27m 三脚架",
+	"block.skyfield.tripod_196": "Skyfield™ 1.96m 三脚架",
+	"block.skyfield.antenna_mount_1m": "Skyfield™ 1m 固定可调天线支架",
+	"block.skyfield.antenna_mount_2m": "Skyfield™ 2m 固定可调天线支架",
+	"block.skyfield.remote_mount_1m": "Skyfield™ 1m 远程云台支架",
+	"block.skyfield.remote_mount_2m": "Skyfield™ 2m 远程云台支架",
+	"block.skyfield.small_antenna_base": "Skyfield™ 小型天线底座"
 }

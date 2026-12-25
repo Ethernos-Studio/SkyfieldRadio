@@ -104,7 +104,7 @@ public final class CoaxWireItem extends Item {
 				serverPlayer.sendOverlayMessage(Component.literal("所选 DL-1 已不存在"));
 				return InteractionResult.SUCCESS;
 			}
-			if (!(clickedEntity instanceof AntennaBlockEntity) || !"ANT".equals(pending.port)) {
+			if (!(clickedEntity instanceof AntennaEndpoint) || !"ANT".equals(pending.port)) {
 				serverPlayer.sendOverlayMessage(Component.literal("DL-1 只有 ANT 接口可以连接天线；当前接口：" + pending.port));
 				return InteractionResult.SUCCESS;
 			}
@@ -117,14 +117,14 @@ public final class CoaxWireItem extends Item {
 				serverPlayer.sendOverlayMessage(Component.literal("所选收发信机已不存在"));
 				return InteractionResult.SUCCESS;
 			}
-			if (clickedEntity instanceof AntennaBlockEntity) {
+			if (clickedEntity instanceof AntennaEndpoint) {
 				if (!pending.port.equals("ANT") && !pending.port.equals("TX") && !pending.port.equals("RX")) {
 					serverPlayer.sendOverlayMessage(Component.literal("未知同轴接口"));
 					return InteractionResult.SUCCESS;
 				}
 				connected = pending.port.equals("RX") ? radio.connectRxAntenna(clicked, pending.meters)
 					: radio.connectAntenna(clicked, pending.meters);
-				targetPort = clickedEntity instanceof AntennaBlockEntity ? "ANT" : pending.port;
+				targetPort = clickedEntity instanceof AntennaEndpoint ? "ANT" : pending.port;
 			} else if (clickedEntity instanceof DuplexerBlockEntity) {
 				connected = pending.port.equals("RX") ? radio.connectRxAntenna(clicked, pending.meters)
 					: radio.connectAntenna(clicked, pending.meters);

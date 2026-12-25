@@ -37,7 +37,7 @@ public final class SkyfieldBridge {
 		for (BlockPos pos : CoaxLinkIndex.radios(level)) {
 			if (!level.hasChunkAt(pos)) continue;
 			if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity tx) || !tx.transmitting) continue;
-			AntennaBlockEntity txAntenna = tx.txAntenna();
+			AntennaEndpoint txAntenna = tx.txAntenna();
 			if (txAntenna == null) continue;
 			double[] audio = tx.transmitAudio(FRAME_SAMPLES);
 			if (audio == null) audio = new double[FRAME_SAMPLES];
