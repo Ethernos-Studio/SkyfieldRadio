@@ -27,7 +27,7 @@ public final class AntennaMountBlock extends BaseEntityBlock {
 	private static final VoxelShape FIXED_SHAPE =
 		net.minecraft.world.level.block.Block.box(4.0, 0.0, 4.0, 12.0, 16.0, 12.0);
 	private static final VoxelShape TRIPOD_SHAPE =
-		net.minecraft.world.level.block.Block.box(4.0, 0.0, 4.0, 12.0, 16.0, 12.0);
+		net.minecraft.world.level.block.Block.box(3.5, 0.0, 3.5, 12.5, 16.0, 12.5);
 
 	public AntennaMountBlock(Properties properties) {
 		super(properties);
