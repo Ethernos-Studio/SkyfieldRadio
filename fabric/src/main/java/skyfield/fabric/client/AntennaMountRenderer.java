@@ -75,27 +75,49 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 
 		pose.pushPose();
 		pose.translate(0.0f, small ? 0.25f : 0.42f + height, 0.0f);
-		// Rotate the head around the block centre, then pitch around its axle.
+		// Yaw rotates the whole head assembly around the block centre.
 		pose.translate(0.5f, 0.0f, 0.5f);
 		pose.mulPose(Axis.YP.rotationDegrees(-yaw));
 		pose.translate(-0.5f, 0.0f, -0.5f);
+		boolean wholeHeadTilts = s.kind == dev.groundwave.mount.MountKind.TRIPOD_127
+			|| s.kind == dev.groundwave.mount.MountKind.TRIPOD_196;
+		if (small) {
+			submitAntenna(s, models, pose, nodes);
+		} else if (wholeHeadTilts) {
+			// Camera-style tripod heads tilt as one platform.
+			pitchPose(pose, pitch);
+			submitIndex(s, models, pose, nodes, 3, 0xF000F0);
+			submitAntenna(s, models, pose, nodes);
+		} else {
+			// Pan-tilt mounts: bearing/yoke/motor housing only yaws.
+			submitIndex(s, models, pose, nodes, 3, 0xF000F0);
+			pose.pushPose();
+			pitchPose(pose, pitch);
+			submitIndex(s, models, pose, nodes, 8, 0xF000F0);
+			submitAntenna(s, models, pose, nodes);
+			pose.popPose();
+		}
+		pose.popPose();
+	}
+
+	private static void pitchPose(PoseStack pose, float pitch) {
 		pose.translate(0.0f, 0.0f, 0.5f);
 		pose.mulPose(Axis.XP.rotationDegrees(pitch));
 		pose.translate(0.0f, 0.0f, -0.5f);
-		if (!small) submitIndex(s, models, pose, nodes, 3, 0xF000F0);
-		if (s.antenna != null) {
-			int antennaIndex = switch (s.antenna) {
-				case WHIP -> 4;
-				case YAGI_U4V7_15 -> 5;
-				case YAGI_U5V3_15 -> 6;
-				case YAGI_U7V4_15 -> 7;
-			};
-			pose.pushPose();
-			// Our generated head model's antenna seat is at Y=8.5/16=0.53125.
-			pose.translate(0.5f, 0.53125f, 0.5f);
-			submitIndex(s, models, pose, nodes, antennaIndex, 0xF000F0);
-			pose.popPose();
-		}
+	}
+
+	private static void submitAntenna(State s, BlockStateModelSet models, PoseStack pose, SubmitNodeCollector nodes) {
+		if (s.antenna == null) return;
+		int antennaIndex = switch (s.antenna) {
+			case WHIP -> 4;
+			case YAGI_U4V7_15 -> 5;
+			case YAGI_U5V3_15 -> 6;
+			case YAGI_U7V4_15 -> 7;
+		};
+		pose.pushPose();
+		// Our generated head model's antenna seat is at Y=8.5/16=0.53125.
+		pose.translate(0.5f, 0.53125f, 0.5f);
+		submitIndex(s, models, pose, nodes, antennaIndex, 0xF000F0);
 		pose.popPose();
 	}
 
