@@ -3,7 +3,8 @@
   "credit": "Skyfield Radio · detailed remote mount base",
   "parent": "minecraft:block/block",
   "textures": {
-    "2": "skyfield:block/mount_base"
+    "2": "skyfield:block/mount_base",
+    "4": "skyfield:block/mount_hardware"
   },
   "elements": [
     {
@@ -21,36 +22,36 @@
       "faces": {
         "north": {
           "uv": [
-            0,
-            0,
             4,
+            0,
+            8,
             4
           ],
           "texture": "#2"
         },
         "east": {
           "uv": [
-            0,
-            0,
             4,
+            0,
+            8,
             4
           ],
           "texture": "#2"
         },
         "south": {
           "uv": [
-            0,
-            0,
             4,
+            0,
+            8,
             4
           ],
           "texture": "#2"
         },
         "west": {
           "uv": [
-            0,
-            0,
             4,
+            0,
+            8,
             4
           ],
           "texture": "#2"
@@ -66,10 +67,10 @@
         },
         "down": {
           "uv": [
-            0,
-            0,
-            4,
-            4
+            12,
+            8,
+            16,
+            12
           ],
           "texture": "#2"
         }
@@ -90,36 +91,36 @@
       "faces": {
         "north": {
           "uv": [
+            8,
             0,
-            0,
-            4,
+            12,
             4
           ],
           "texture": "#2"
         },
         "east": {
           "uv": [
+            8,
             0,
-            0,
-            4,
+            12,
             4
           ],
           "texture": "#2"
         },
         "south": {
           "uv": [
+            8,
             0,
-            0,
-            4,
+            12,
             4
           ],
           "texture": "#2"
         },
         "west": {
           "uv": [
+            8,
             0,
-            0,
-            4,
+            12,
             4
           ],
           "texture": "#2"
@@ -135,10 +136,10 @@
         },
         "down": {
           "uv": [
-            0,
-            0,
-            4,
-            4
+            12,
+            8,
+            16,
+            12
           ],
           "texture": "#2"
         }
@@ -195,19 +196,19 @@
         },
         "up": {
           "uv": [
-            8,
-            8,
-            12,
-            12
+            0,
+            0,
+            4,
+            4
           ],
           "texture": "#2"
         },
         "down": {
           "uv": [
+            4,
+            0,
             8,
-            8,
-            12,
-            12
+            4
           ],
           "texture": "#2"
         }
@@ -264,19 +265,19 @@
         },
         "up": {
           "uv": [
-            8,
-            8,
-            12,
-            12
+            0,
+            0,
+            4,
+            4
           ],
           "texture": "#2"
         },
         "down": {
           "uv": [
+            4,
+            0,
             8,
-            8,
-            12,
-            12
+            4
           ],
           "texture": "#2"
         }
@@ -297,39 +298,39 @@
       "faces": {
         "north": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "east": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "south": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "west": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "up": {
           "uv": [
@@ -366,39 +367,39 @@
       "faces": {
         "north": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "east": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "south": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "west": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "up": {
           "uv": [
@@ -435,39 +436,39 @@
       "faces": {
         "north": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "east": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "south": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "west": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "up": {
           "uv": [
@@ -504,39 +505,39 @@
       "faces": {
         "north": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "east": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "south": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "west": {
           "uv": [
+            8,
             0,
-            4,
-            4,
-            8
+            12,
+            4
           ],
-          "texture": "#2"
+          "texture": "#4"
         },
         "up": {
           "uv": [
@@ -610,9 +611,9 @@
         "up": {
           "uv": [
             0,
-            8,
+            0,
             4,
-            12
+            4
           ],
           "texture": "#2"
         },
@@ -679,9 +680,9 @@
         "up": {
           "uv": [
             0,
-            8,
+            0,
             4,
-            12
+            4
           ],
           "texture": "#2"
         },
