@@ -31,6 +31,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 			}
 		});
 		BlockEntityRendererRegistry.register(SkyfieldMod.TRANSCEIVER_ENTITY, TransceiverRenderer::new);
+		BlockEntityRendererRegistry.register(SkyfieldMod.MOUNT_ENTITY, AntennaMountRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.ADVANCED_POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_HUB_ENTITY, PowerLinkRenderer::new);

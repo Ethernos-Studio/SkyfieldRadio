@@ -31,12 +31,13 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 		this.slewer = new MountSlewer(kind);
 	}
 
-	MountKind kind() { return kind; }
-	MountSlewer slewer() { return slewer; }
-	AntennaKind antenna() { return antenna; }
-	float previousYaw() { return previousYaw; }
-	float previousPitch() { return previousPitch; }
-	float previousHeight() { return previousHeight; }
+	public MountKind kind() { return kind; }
+	public MountSlewer slewer() { return slewer; }
+	public AntennaKind antenna() { return antenna; }
+	public float previousYaw() { return previousYaw; }
+	public float previousPitch() { return previousPitch; }
+	public float previousHeight() { return previousHeight; }
+	public boolean fixedFacingFromPlacement() { return false; }
 	void adjustYaw(float delta) { slewer.setTarget(slewer.targetYaw() + delta, slewer.targetPitch(), slewer.targetHeightMeters()); }
 	void adjustPitch(float delta) { slewer.setTarget(slewer.targetYaw(), slewer.targetPitch() + delta, slewer.targetHeightMeters()); }
 	void adjustHeight(float delta) { slewer.setTarget(slewer.targetYaw(), slewer.targetPitch(), slewer.targetHeightMeters() + delta); }
