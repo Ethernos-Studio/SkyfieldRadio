@@ -20,6 +20,10 @@ import net.minecraft.world.phys.BlockHitResult;
 
 public final class Mpc100Block extends BaseEntityBlock {
 	public static final EnumProperty<Direction> FACING = BlockStateProperties.HORIZONTAL_FACING;
+	private static final net.minecraft.world.phys.shapes.VoxelShape SHAPE = net.minecraft.world.phys.shapes.Shapes.or(
+		net.minecraft.world.level.block.Block.box(3.0, 0.0, 3.0, 13.0, 1.6, 13.0),
+		net.minecraft.world.level.block.Block.box(3.5, 1.6, 4.6, 12.5, 8.8, 11.5)
+	);
 	public Mpc100Block(Properties properties) { super(properties); registerDefaultState(stateDefinition.any().setValue(FACING, Direction.NORTH)); }
 	@Override protected void createBlockStateDefinition(StateDefinition.Builder<net.minecraft.world.level.block.Block, BlockState> b) { b.add(FACING); }
 	@Override protected MapCodec<? extends BaseEntityBlock> codec() { return simpleCodec(Mpc100Block::new); }
@@ -28,6 +32,10 @@ public final class Mpc100Block extends BaseEntityBlock {
 	}
 	@Override public BlockEntity newBlockEntity(BlockPos pos, BlockState state) { return new Mpc100BlockEntity(pos, state); }
 	@Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
+	@Override protected net.minecraft.world.phys.shapes.VoxelShape getShape(BlockState state, net.minecraft.world.level.BlockGetter level,
+			BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) { return SHAPE; }
+	@Override protected net.minecraft.world.phys.shapes.VoxelShape getCollisionShape(BlockState state, net.minecraft.world.level.BlockGetter level,
+			BlockPos pos, net.minecraft.world.phys.shapes.CollisionContext context) { return SHAPE; }
 	@Override public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
 		return level.isClientSide() ? null : createTickerHelper(type, SkyfieldMod.MPC100_ENTITY, Mpc100BlockEntity::tick);
 	}
