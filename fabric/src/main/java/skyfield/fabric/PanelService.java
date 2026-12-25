@@ -204,6 +204,10 @@ final class PanelService {
 				case "mount_zero" -> mount.zeroPose();
 				case "mount_remove" -> mount.removeAntenna(player);
 				case "mount_set_id" -> mount.setBluetoothId(action.arg());
+				case "mount_set_angle" -> {
+					String[] p = action.arg().trim().split("[ ,]+");
+					if (p.length == 2) try { mount.setAngles(Float.parseFloat(p[0]), Float.parseFloat(p[1])); } catch (NumberFormatException ignored) { }
+				}
 				case "mount_refresh" -> {
 				}
 				default -> {
@@ -220,6 +224,10 @@ final class PanelService {
 				String[] p = action.arg().trim().split("[ ,]+");
 				if (p.length == 3) try { mpc.trackCoordinates(Double.parseDouble(p[0]), Double.parseDouble(p[1]), Double.parseDouble(p[2])); } catch (NumberFormatException ignored) { }
 			} else if ("mpc_stop_tracking".equals(action.op())) mpc.stopTracking();
+			else if ("mpc_set_angle".equals(action.op())) {
+				String[] p = action.arg().trim().split("[ ,]+");
+				if (p.length == 2) try { mpc.setAngles(Float.parseFloat(p[0]), Float.parseFloat(p[1])); } catch (NumberFormatException ignored) { }
+			}
 			else if ("mpc_refresh".equals(action.op())) {
 			}
 			else if ("mpc_track".equals(action.op())) mpc.toggleTracking(player);

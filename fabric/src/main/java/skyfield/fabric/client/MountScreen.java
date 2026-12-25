@@ -15,6 +15,7 @@ final class MountScreen extends Screen {
 	private String lastJson;
 	private int left, top, w, h;
 	private EditBox idBox;
+	private EditBox yawBox, pitchBox;
 
 	MountScreen(JsonObject data) {
 		super(Component.literal(data.has("title") ? data.get("title").getAsString() : "Antenna Mount"));
@@ -32,7 +33,13 @@ final class MountScreen extends Screen {
 		add("Pitch −", 150, 68, "mount_pitch_down"); add("Pitch +", 216, 68, "mount_pitch_up");
 		add("高度 −", 12, 96, "mount_height_down"); add("高度 +", 78, 96, "mount_height_up");
 		add("归零", 150, 96, "mount_zero"); add("刷新", 216, 96, "mount_refresh");
-		add("取下天线", 150, 126, "mount_remove");
+		yawBox = new EditBox(this.font, left+12, top+126, 48, 18, Component.literal("Yaw"));
+		pitchBox = new EditBox(this.font, left+66, top+126, 48, 18, Component.literal("Pitch"));
+		yawBox.setValue(String.format(Locale.ROOT, "%.1f", n("targetYaw")));
+		pitchBox.setValue(String.format(Locale.ROOT, "%.1f", n("targetPitch")));
+		this.addRenderableWidget(yawBox); this.addRenderableWidget(pitchBox);
+		this.addRenderableWidget(Button.builder(Component.literal("设定角度"), b -> send("mount_set_angle", yawBox.getValue()+" "+pitchBox.getValue())).bounds(left+118,top+125,64,20).build());
+		add("取下天线", 202, 126, "mount_remove");
 		if (data.has("remote") && data.get("remote").getAsBoolean()) {
 			idBox = new EditBox(this.font, left + 12, top + 160, 110, 18, Component.literal("蓝牙 ID"));
 			idBox.setMaxLength(16);
@@ -66,7 +73,7 @@ final class MountScreen extends Screen {
 		g.text(font, "天线：" + s("antenna"), left + 12, top + 32, 0xFF9FB3C8, false);
 		g.text(font, String.format(Locale.ROOT, "Yaw %.1f°   Pitch %.1f°   高度 %.2f / %.2f m",
 			n("yaw"), n("pitch"), n("height"), n("maxHeight")), left + 12, top + 46, 0xFF6FD1A8, false);
-		g.text(font, "右键调节目标姿态，服务端按机械限位平滑转动", left + 12, top + 126, 0xFF9FB3C8, false);
+		g.text(font, "目标角度（绝对，°）", left + 12, top + 115, 0xFF9FB3C8, false);
 		if (data.has("remote") && data.get("remote").getAsBoolean()) g.text(font,
 			(data.has("powered") && data.get("powered").getAsBoolean() ? "供电正常  " : "未供电，无法控制  ") + String.format(Locale.ROOT, "%.0f / %.0f E", n("energy"), n("maxEnergy")),
 			left + 12, top + 142, data.has("powered") && data.get("powered").getAsBoolean() ? 0xFF6FD1A8 : 0xFFFF8A65, false);

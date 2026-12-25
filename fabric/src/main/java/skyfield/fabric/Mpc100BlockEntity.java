@@ -66,6 +66,7 @@ public final class Mpc100BlockEntity extends BlockEntity {
 		coordinateTracking = true; tracking = false; trackingPlayer = null; setChanged();
 	}
 	void stopTracking() { tracking = false; trackingPlayer = null; coordinateTracking = false; setChanged(); }
+	void setAngles(float yaw, float pitch) { AntennaMountBlockEntity m = remoteMount(level); if (m != null) m.setAngles(yaw, pitch); }
 
 	void adjust(String op) {
 		AntennaMountBlockEntity m = remoteMount(level);

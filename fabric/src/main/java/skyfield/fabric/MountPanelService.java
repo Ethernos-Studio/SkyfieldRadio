@@ -21,6 +21,8 @@ final class MountPanelService {
 		json.addProperty("yaw", mount.slewer().yaw());
 		json.addProperty("pitch", mount.slewer().pitch());
 		json.addProperty("height", mount.slewer().heightMeters());
+		json.addProperty("targetYaw", mount.slewer().targetYaw());
+		json.addProperty("targetPitch", mount.slewer().targetPitch());
 		json.addProperty("maxHeight", mount.kind().maxHeightMeters);
 		json.addProperty("remote", mount.kind().remotelyControlled);
 		json.addProperty("bluetoothId", mount.bluetoothId());

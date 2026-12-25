@@ -1,6 +1,6 @@
 allprojects {
 	group = 'dev.skyfield'
-	version = '0.4.3'
+	version = '0.4.4'
 }
 
 subprojects {
@@ -23,6 +23,7 @@ subprojects {
 		options.encoding = 'UTF-8'
 	}
 }
+
 
 
 

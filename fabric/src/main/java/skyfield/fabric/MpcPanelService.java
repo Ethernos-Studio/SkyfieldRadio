@@ -24,6 +24,8 @@ final class MpcPanelService {
 			json.addProperty("yaw", m.slewer().yaw());
 			json.addProperty("pitch", m.slewer().pitch());
 			json.addProperty("height", m.slewer().heightMeters());
+			json.addProperty("targetYaw", m.slewer().targetYaw());
+			json.addProperty("targetPitch", m.slewer().targetPitch());
 			json.addProperty("bluetoothId", m.bluetoothId());
 			json.addProperty("powered", m.powered());
 			json.addProperty("remote", true);

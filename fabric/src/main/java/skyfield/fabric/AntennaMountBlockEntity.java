@@ -53,6 +53,7 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 	void adjustPitch(float delta) { slewer.setTarget(slewer.targetYaw(), slewer.targetPitch() + delta, slewer.targetHeightMeters()); }
 	void adjustHeight(float delta) { slewer.setTarget(slewer.targetYaw(), slewer.targetPitch(), slewer.targetHeightMeters() + delta); }
 	void zeroPose() { slewer.setTarget(0, 0, 0); }
+	void setAngles(float yaw, float pitch) { slewer.setTarget(yaw, pitch, slewer.targetHeightMeters()); }
 
 	void tryInstall(AntennaKind next, ItemStack stack, Player player) {
 		if (antenna != null) {

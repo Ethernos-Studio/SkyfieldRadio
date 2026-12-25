@@ -66,6 +66,8 @@ final class Mpc100mService {
 		json.addProperty("yaw", m.slewer().yaw());
 		json.addProperty("pitch", m.slewer().pitch());
 		json.addProperty("height", m.slewer().heightMeters());
+		json.addProperty("targetYaw", m.slewer().targetYaw());
+		json.addProperty("targetPitch", m.slewer().targetPitch());
 		json.addProperty("bluetoothId", m.bluetoothId());
 		json.addProperty("remote", m.kind().remotelyControlled);
 		json.addProperty("powered", m.powered());
@@ -98,6 +100,10 @@ final class Mpc100mService {
 				case "mpc_pitch_up" -> m.adjustPitch(5);
 				case "mpc_height_down" -> m.adjustHeight(-0.05f);
 				case "mpc_height_up" -> m.adjustHeight(0.05f);
+				case "mpc_set_angle" -> {
+					String[] p = arg.trim().split("[ ,]+");
+					if (p.length == 2) try { m.setAngles(Float.parseFloat(p[0]), Float.parseFloat(p[1])); } catch (NumberFormatException ignored) { }
+				}
 				case "mpc_track" -> {
 					if (!TRACKING.remove(player.getUUID())) TRACKING.add(player.getUUID());
 					if (TRACKING.contains(player.getUUID())) COORD_TARGETS.remove(player.getUUID());
