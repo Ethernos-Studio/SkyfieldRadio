@@ -12,6 +12,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -22,6 +23,7 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 	private final MountKind kind;
 	private final MountSlewer slewer;
 	private AntennaKind antenna;
+	private float previousYaw, previousPitch, previousHeight;
 
 	public AntennaMountBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.MOUNT_ENTITY, pos, state);
@@ -32,6 +34,9 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 	MountKind kind() { return kind; }
 	MountSlewer slewer() { return slewer; }
 	AntennaKind antenna() { return antenna; }
+	float previousYaw() { return previousYaw; }
+	float previousPitch() { return previousPitch; }
+	float previousHeight() { return previousHeight; }
 	void adjustYaw(float delta) { slewer.setTarget(slewer.targetYaw() + delta, slewer.targetPitch(), slewer.targetHeightMeters()); }
 	void adjustPitch(float delta) { slewer.setTarget(slewer.targetYaw(), slewer.targetPitch() + delta, slewer.targetHeightMeters()); }
 	void adjustHeight(float delta) { slewer.setTarget(slewer.targetYaw(), slewer.targetPitch(), slewer.targetHeightMeters() + delta); }
@@ -91,8 +96,16 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 
 	static void tick(Level level, BlockPos pos, BlockState state, AntennaMountBlockEntity mount) {
 		if (level.isClientSide()) return;
+		mount.previousYaw = mount.slewer.yaw();
+		mount.previousPitch = mount.slewer.pitch();
+		mount.previousHeight = mount.slewer.heightMeters();
 		mount.slewer.tick();
-		if (mount.antenna != null) mount.setChanged();
+		boolean moved = mount.previousYaw != mount.slewer.yaw() || mount.previousPitch != mount.slewer.pitch()
+			|| mount.previousHeight != mount.slewer.heightMeters();
+		if (moved && level instanceof ServerLevel sl) {
+			mount.setChanged();
+			sl.sendBlockUpdated(pos, state, state, 2);
+		}
 	}
 
 	@Override
@@ -113,6 +126,9 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 		try { antenna = a.isEmpty() ? null : AntennaKind.valueOf(a); } catch (IllegalArgumentException ignored) { antenna = null; }
 		slewer.snap((float)input.getDoubleOr("yaw", 0.0), (float)input.getDoubleOr("pitch", 0.0),
 			(float)input.getDoubleOr("height", 0.0));
+		previousYaw = (float)input.getDoubleOr("previous_yaw", slewer.yaw());
+		previousPitch = (float)input.getDoubleOr("previous_pitch", slewer.pitch());
+		previousHeight = (float)input.getDoubleOr("previous_height", slewer.heightMeters());
 	}
 
 	@Override
@@ -122,5 +138,8 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 		output.putFloat("yaw", slewer.yaw());
 		output.putFloat("pitch", slewer.pitch());
 		output.putFloat("height", slewer.heightMeters());
+		output.putFloat("previous_yaw", previousYaw);
+		output.putFloat("previous_pitch", previousPitch);
+		output.putFloat("previous_height", previousHeight);
 	}
 }
