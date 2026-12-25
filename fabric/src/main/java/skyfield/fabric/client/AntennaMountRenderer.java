@@ -101,9 +101,11 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 	}
 
 	private static void pitchPose(PoseStack pose, float pitch) {
-		pose.translate(0.0f, 0.0f, 0.5f);
+		// Rotate around the actual axle centre (model Y 5.1..6.15, centre 5.625
+		// => 0.3515625 blocks), not around the bottom of the block.
+		pose.translate(0.0f, 0.3515625f, 0.5f);
 		pose.mulPose(Axis.XP.rotationDegrees(pitch));
-		pose.translate(0.0f, 0.0f, -0.5f);
+		pose.translate(0.0f, -0.3515625f, -0.5f);
 	}
 
 	private static void submitAntenna(State s, BlockStateModelSet models, PoseStack pose, SubmitNodeCollector nodes) {
