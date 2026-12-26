@@ -38,6 +38,7 @@ import dev.groundwave.core.signal.FmModulator;
 import dev.groundwave.core.signal.SsbBaseband;
 import dev.groundwave.core.signal.CwBaseband;
 import dev.groundwave.core.signal.AmBaseband;
+import dev.groundwave.core.signal.ComplexLowPass;
 import dev.groundwave.audio.AudioResampler;
 import skyfield.rig.Mode;
 import java.lang.reflect.Method;
@@ -404,14 +405,16 @@ final class ReceptionService {
 		// HF narrowband modes: SSB product detection, CW BFO product detection,
 		// or AM envelope detection. The receiver mode was already checked against
 		// every transmitter before they were added to the baseband sum.
+		ComplexLowPass ifFilter = new ComplexLowPass(receiverMode.ifBandwidthHz() / 2.0, SAMPLE_RATE, 3);
+		Complex[] filtered = ifFilter.process(baseband);
 		double[] demod = switch (receiverMode) {
-			case USB, LSB -> SsbBaseband.demodulate(baseband, SAMPLE_RATE, 0.0);
-			case CW -> CwBaseband.demodulate(baseband, SAMPLE_RATE, CwBaseband.SIDETONE_HZ);
-			case AM -> AmBaseband.demodulate(baseband, 0.8);
+			case USB, LSB -> SsbBaseband.demodulate(filtered, SAMPLE_RATE, 0.0);
+			case CW -> CwBaseband.demodulate(filtered, SAMPLE_RATE, CwBaseband.SIDETONE_HZ);
+			case AM -> AmBaseband.demodulate(filtered, 0.8);
 			default -> new double[samples];
 		};
 		double power = 0.0;
-		for (int i = 0; i < samples; i++) power += baseband[i].abs() * baseband[i].abs();
+		for (int i = 0; i < samples; i++) power += filtered[i].abs() * filtered[i].abs();
 		double powerDbm = 10.0 * Math.log10(Math.max(1.0e-20, power / Math.max(1, samples)));
 		double snrDb = Math.max(0.0, powerDbm - noiseFloorDbm);
 		double smoothedDbm = agc.update(powerDbm);
