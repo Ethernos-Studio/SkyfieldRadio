@@ -35,7 +35,11 @@ import dev.groundwave.core.signal.Awgn;
 import dev.groundwave.core.signal.Complex;
 import dev.groundwave.core.signal.FmBaseband;
 import dev.groundwave.core.signal.FmModulator;
+import dev.groundwave.core.signal.SsbBaseband;
+import dev.groundwave.core.signal.CwBaseband;
+import dev.groundwave.core.signal.AmBaseband;
 import dev.groundwave.audio.AudioResampler;
+import skyfield.rig.Mode;
 import java.lang.reflect.Method;
 
 /**
@@ -210,7 +214,7 @@ final class ReceptionService {
 			return null;
 		}
 		return receiveAt(level, rxAntenna.feedPoint(), receiver.getBlockPos(), receiver.getBlockPos(),
-			receiver.receiveFrequencyHz(), receiver.rxCoaxMeters(), samples, null, receiver.getBlockPos().asLong());
+			receiver.receiveFrequencyHz(), receiver.rxCoaxMeters(), samples, null, receiver.getBlockPos().asLong(), receiver.mode);
 	}
 
 	static Result receiveHandheld(ServerPlayer player, ItemStack stack, int samples) {
@@ -220,17 +224,17 @@ final class ReceptionService {
 		}
 		return receiveAt(player.level(), player.getEyePosition(), player.blockPosition(), null,
 			HandheldStationService.frequency(stack), 0, samples, player.getUUID(),
-			0x48414E44L + player.getUUID().getLeastSignificantBits());
+		0x48414E44L + player.getUUID().getLeastSignificantBits(), Mode.FM);
 	}
 
 	private static Result receiveAt(Level level, Vec3 rxAntenna, BlockPos rxHeightPos, BlockPos receiverBlockPos,
-			long receiverFrequencyHz, int receiverCoaxMeters, int samples, UUID excludePlayer, long noiseSeed) {
+	long receiverFrequencyHz, int receiverCoaxMeters, int samples, UUID excludePlayer, long noiseSeed, Mode receiverMode) {
 		int environmentIndex = switch (noiseEnvironment(level, rxHeightPos)) {
 			case RURAL -> 1;
 			case SUBURBAN -> 2;
 			case CITY -> 3;
 		};
-		double noiseFloorDbm = ReceiverNoise.floor(receiverFrequencyHz, (int)IF_BANDWIDTH_HZ,
+		double noiseFloorDbm = ReceiverNoise.floor(receiverFrequencyHz, (int)receiverMode.ifBandwidthHz(),
 			environmentIndex, level.getSkyDarken() < 4 ? 1.0 : 0.0, 0.0,
 			level.isThundering() ? 1.0 : 0.0);
 		double receiverCoaxLossDb = Coax.matchedLossDb(receiverCoaxMeters, receiverFrequencyHz);
@@ -287,7 +291,8 @@ final class ReceptionService {
 				// PTT without microphone/WAV data is an unmodulated carrier, not a hidden beep.
 				audio = new double[samples];
 			}
-			transmitters.add(new Transmitter(offsetHz, receivedDbm, audio, tx.getBlockPos().asLong()));
+			if (!modesCompatible(receiverMode, tx.mode)) continue;
+			transmitters.add(new Transmitter(offsetHz, receivedDbm, audio, tx.getBlockPos().asLong(), tx.mode));
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			for (ServerPlayer player : serverLevel.getServer().getPlayerList().getPlayers()) {
@@ -334,8 +339,9 @@ final class ReceptionService {
 				if (audio == null) {
 					audio = new double[samples];
 				}
+				if (!modesCompatible(receiverMode, Mode.FM)) continue;
 				transmitters.add(new Transmitter(offsetHz, receivedDbm, audio,
-					player.getUUID().getMostSignificantBits() ^ player.getUUID().getLeastSignificantBits()));
+					player.getUUID().getMostSignificantBits() ^ player.getUUID().getLeastSignificantBits(), Mode.FM));
 			}
 		}
 		if (level instanceof ServerLevel serverLevel) {
@@ -345,7 +351,9 @@ final class ReceptionService {
 		if (transmitters.isEmpty()) {
 			return null;
 		}
-		transmitters = applyFmCapture(transmitters, level.getGameTime());
+		if (transmitters.stream().allMatch(t -> t.mode() == Mode.FM || t.mode() == Mode.NFM)) {
+			transmitters = applyFmCapture(transmitters, level.getGameTime());
+		}
 
 		Complex[] baseband = new Complex[samples];
 		Arrays.fill(baseband, Complex.ZERO);
@@ -355,14 +363,24 @@ final class ReceptionService {
 			long phaseKey = noiseSeed ^ Long.rotateLeft(transmitter.key(), 23);
 			FmState state = FM_STATES.computeIfAbsent(phaseKey, ignored -> new FmState());
 			Complex[] signal;
-			if (state.tick == gameTick && state.frame != null && state.offsetHz == transmitter.offsetHz()
-				&& state.frame.length == transmitter.audio().length) {
-				signal = state.frame;
+			if (transmitter.mode() == Mode.FM || transmitter.mode() == Mode.NFM) {
+				if (state.tick == gameTick && state.frame != null && state.offsetHz == transmitter.offsetHz()
+					&& state.frame.length == transmitter.audio().length) {
+					signal = state.frame;
+				} else {
+					signal = state.modulator.modulate(transmitter.audio(), SAMPLE_RATE, DEVIATION_HZ, transmitter.offsetHz());
+					state.tick = gameTick;
+					state.offsetHz = transmitter.offsetHz();
+					state.frame = signal;
+				}
 			} else {
-				signal = state.modulator.modulate(transmitter.audio(), SAMPLE_RATE, DEVIATION_HZ, transmitter.offsetHz());
-				state.tick = gameTick;
-				state.offsetHz = transmitter.offsetHz();
-				state.frame = signal;
+				signal = switch (transmitter.mode()) {
+					case USB -> SsbBaseband.modulate(transmitter.audio(), SAMPLE_RATE, transmitter.offsetHz(), true);
+					case LSB -> SsbBaseband.modulate(transmitter.audio(), SAMPLE_RATE, transmitter.offsetHz(), false);
+					case CW -> CwBaseband.modulate(transmitter.audio(), SAMPLE_RATE, transmitter.offsetHz());
+					case AM -> AmBaseband.modulate(transmitter.audio(), SAMPLE_RATE, transmitter.offsetHz(), 0.8);
+					default -> new Complex[samples];
+				};
 			}
 			double amplitude = Math.pow(10.0, transmitter.receivedDbm() / 20.0);
 			for (int i = 0; i < samples; i++) {
@@ -373,14 +391,33 @@ final class ReceptionService {
 		// Audio/IF path must pass the full 5 kHz deviation plus SSTV/data sidebands.
 		// The legacy 15 kHz setting was a 7.5 kHz three-pole ComplexLowPass and
 		// removed several dB of 5-7 kHz sidebands, breaking SSTV decoding.
-		FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ,
-			FM_AUDIO_IF_HZ, 8.0, 2.0, 1024).receive(baseband, noiseFloorDbm);
 		SMeterAgc agc = receiverBlockPos != null
 			? BLOCK_METERS.computeIfAbsent(receiverBlockPos.asLong(), ignored -> new SMeterAgc())
 			: HANDHELD_METERS.computeIfAbsent(excludePlayer, ignored -> new SMeterAgc());
-		double smoothedDbm = agc.update(result.signalPowerDbm());
+		if (receiverMode == Mode.FM || receiverMode == Mode.NFM) {
+			FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ,
+				FM_AUDIO_IF_HZ, 8.0, 2.0, 1024).receive(baseband, noiseFloorDbm);
+			double smoothedDbm = agc.update(result.signalPowerDbm());
+			SMeter meter = SMeter.of(smoothedDbm, true);
+			return new Result(true, smoothedDbm, result.snrDb(), meter.sUnits(), meter.display(), result.squelched(), result.audio());
+		}
+		// HF narrowband modes: SSB product detection, CW BFO product detection,
+		// or AM envelope detection. The receiver mode was already checked against
+		// every transmitter before they were added to the baseband sum.
+		double[] demod = switch (receiverMode) {
+			case USB, LSB -> SsbBaseband.demodulate(baseband, SAMPLE_RATE, 0.0);
+			case CW -> CwBaseband.demodulate(baseband, SAMPLE_RATE, CwBaseband.SIDETONE_HZ);
+			case AM -> AmBaseband.demodulate(baseband, 0.8);
+			default -> new double[samples];
+		};
+		double power = 0.0;
+		for (int i = 0; i < samples; i++) power += baseband[i].abs() * baseband[i].abs();
+		double powerDbm = 10.0 * Math.log10(Math.max(1.0e-20, power / Math.max(1, samples)));
+		double snrDb = Math.max(0.0, powerDbm - noiseFloorDbm);
+		double smoothedDbm = agc.update(powerDbm);
 		SMeter meter = SMeter.of(smoothedDbm, true);
-		return new Result(true, smoothedDbm, result.snrDb(), meter.sUnits(), meter.display(), result.squelched(), result.audio());
+		for (int i = 0; i < demod.length; i++) demod[i] = Math.clamp(demod[i], -1.0, 1.0);
+		return new Result(true, smoothedDbm, snrDb, meter.sUnits(), meter.display(), snrDb < 6.0, demod);
 	}
 
 	/**
@@ -416,7 +453,7 @@ final class ReceptionService {
 		for (Transmitter transmitter : all) {
 			long oscillatorOffset = Math.floorMod(transmitter.key(), 5L) - 2L;
 			interfered.add(new Transmitter(transmitter.offsetHz() + oscillatorOffset,
-				transmitter.receivedDbm(), transmitter.audio(), transmitter.key()));
+				transmitter.receivedDbm(), transmitter.audio(), transmitter.key(), transmitter.mode()));
 		}
 		return interfered;
 	}
@@ -467,7 +504,7 @@ final class ReceptionService {
 				double[] audio = ((double[])row[7]).clone();
 				if (audio.length != samples) audio = AudioResampler.linear(audio, samples);
 				out.add(new Transmitter(offsetHz, receivedDbm, audio,
-					((UUID)row[0]).getMostSignificantBits() ^ ((UUID)row[0]).getLeastSignificantBits()));
+					((UUID)row[0]).getMostSignificantBits() ^ ((UUID)row[0]).getLeastSignificantBits(), Mode.FM));
 			} catch (RuntimeException ignored) {
 			}
 		}
@@ -516,7 +553,12 @@ final class ReceptionService {
 	record Result(boolean hasSignal, double signalDbm, double snrDb, double sUnits, String sMeterText, boolean squelched, double[] audio) {
 	}
 
-	private record Transmitter(long offsetHz, double receivedDbm, double[] audio, long key) {
+	private static boolean modesCompatible(Mode receiver, Mode transmitter) {
+		if (receiver == Mode.FM || receiver == Mode.NFM) return transmitter == Mode.FM || transmitter == Mode.NFM;
+		return receiver == transmitter;
+	}
+
+	private record Transmitter(long offsetHz, double receivedDbm, double[] audio, long key, Mode mode) {
 	}
 
 	private static final double FM_AUDIO_IF_HZ = 46_000.0;
