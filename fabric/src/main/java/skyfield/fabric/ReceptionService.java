@@ -371,8 +371,8 @@ final class ReceptionService {
 				}
 			} else {
 				signal = switch (transmitter.mode()) {
-					case USB -> SsbBaseband.modulate(transmitter.audio(), SAMPLE_RATE, transmitter.offsetHz(), true);
-					case LSB -> SsbBaseband.modulate(transmitter.audio(), SAMPLE_RATE, transmitter.offsetHz(), false);
+					case USB -> SsbBaseband.modulate(voiceBandLimitTx(transmitter.audio()), SAMPLE_RATE, transmitter.offsetHz(), true);
+					case LSB -> SsbBaseband.modulate(voiceBandLimitTx(transmitter.audio()), SAMPLE_RATE, transmitter.offsetHz(), false);
 					case CW -> CwBaseband.modulate(transmitter.audio(), SAMPLE_RATE, transmitter.offsetHz());
 					case AM -> AmBaseband.modulate(transmitter.audio(), SAMPLE_RATE, transmitter.offsetHz(), 0.8);
 					default -> new Complex[samples];
@@ -400,7 +400,13 @@ final class ReceptionService {
 		// HF narrowband modes: SSB product detection, CW BFO product detection,
 		// or AM envelope detection. The receiver mode was already checked against
 		// every transmitter before they were added to the baseband sum.
-		ComplexLowPass ifFilter = new ComplexLowPass(receiverMode.ifBandwidthHz() / 2.0, SAMPLE_RATE, 3);
+		double ifCutoff = switch (receiverMode) {
+			case USB, LSB -> 2_400.0;
+			case CW -> 1_000.0;      // passes the 700 Hz BFO sidetone and keying sidebands
+			case AM -> 4_500.0;
+			default -> receiverMode.ifBandwidthHz() / 2.0;
+		};
+		ComplexLowPass ifFilter = new ComplexLowPass(ifCutoff, SAMPLE_RATE, 4);
 		Complex[] filtered = ifFilter.process(baseband);
 		// AM envelope detection is defined for a unit-amplitude carrier. The
 		// received baseband is scaled to real dBm power, so normalise by its
@@ -426,6 +432,7 @@ final class ReceptionService {
 		double snrDb = Math.max(0.0, powerDbm - noiseFloorDbm);
 		double smoothedDbm = agc.update(powerDbm);
 		SMeter meter = SMeter.of(smoothedDbm, true);
+		if (receiverMode != Mode.CW) demod = conditionHfAudio(demod);
 		for (int i = 0; i < demod.length; i++) demod[i] = Math.clamp(demod[i], -1.0, 1.0);
 		return new Result(true, smoothedDbm, snrDb, meter.sUnits(), meter.display(), snrDb < 6.0, demod);
 	}
@@ -589,6 +596,36 @@ final class ReceptionService {
 	private static boolean modesCompatible(Mode receiver, Mode transmitter) {
 		if (receiver == Mode.FM || receiver == Mode.NFM) return transmitter == Mode.FM || transmitter == Mode.NFM;
 		return receiver == transmitter;
+	}
+
+	/** Transmit-side 300–2400 Hz voice band limit, removing DC before the Hilbert SSB modulator. */
+	private static double[] voiceBandLimitTx(double[] input) {
+		double[] out = new double[input.length];
+		double hp = 0.0, lp = 0.0;
+		double hpAlpha = 1.0 / (1.0 + 2.0 * Math.PI * 300.0 / SAMPLE_RATE);
+		double lpAlpha = 1.0 - Math.exp(-2.0 * Math.PI * 2_400.0 / SAMPLE_RATE);
+		for (int i = 0; i < input.length; i++) {
+			hp = hpAlpha * (hp + input[i] - (i > 0 ? input[i - 1] : 0.0));
+			lp += (hp - lp) * lpAlpha;
+			out[i] = lp;
+		}
+		return out;
+	}
+
+	/** Voice-band DC block + RMS normalisation for SSB/AM after product detection. */
+	private static double[] conditionHfAudio(double[] input) {
+		double[] out = new double[input.length];
+		double prevIn = 0.0, prevOut = 0.0;
+		double sum = 0.0;
+		for (int i = 0; i < input.length; i++) {
+			double y = input[i] - prevIn + 0.997 * prevOut;
+			prevIn = input[i]; prevOut = y; out[i] = y; sum += y * y;
+		}
+		double rms = Math.sqrt(sum / Math.max(1, input.length));
+		if (rms < 1.0e-8) return new double[input.length];
+		double gain = Math.min(1.0e6, 0.18 / rms);
+		for (int i = 0; i < out.length; i++) out[i] *= gain;
+		return out;
 	}
 
 	private record Transmitter(long offsetHz, double receivedDbm, double[] audio, long key, Mode mode) {
