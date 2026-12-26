@@ -27,7 +27,8 @@ final class SkyfieldRadios {
 			2,
 			16,
 			List.of("VFO-", "VFO+", "MODE", "PWR", "PTT")
-		)
+		),
+		List.of(5.0, 10.0)
 	);
 	static final RadioDefinition VHF_HANDHELD_MO = new RadioDefinition(
 		"skyfield:vhf_handheld_mo",
@@ -41,7 +42,8 @@ final class SkyfieldRadios {
 			2,
 			16,
 			List.of("VFO-", "VFO+", "MODE", "PWR", "PTT")
-		)
+		),
+		List.of(5.0, 10.0)
 	);
 	static final RadioDefinition F3_151 = new RadioDefinition(
 		"skyfield:f3_151",
@@ -50,7 +52,8 @@ final class SkyfieldRadios {
 		Set.of(Mode.FM, Mode.NFM),
 		50.0,
 		new PanelSpec("f3-151", PanelSpec.Archetype.BASE, 4, 16,
-			List.of("RX-", "RX+", "TX-", "TX+", "MODE", "PWR", "PTT", "MIC"))
+			List.of("RX-", "RX+", "TX-", "TX+", "MODE", "PWR", "PTT", "MIC")),
+		List.of(5.0, 10.0, 25.0, 50.0)
 	);
 	static final RadioDefinition F3_151_E = new RadioDefinition(
 		"skyfield:f3_151e",
@@ -59,14 +62,14 @@ final class SkyfieldRadios {
 		Set.of(Mode.FM, Mode.NFM),
 		50.0,
 		new PanelSpec("f3-151e", PanelSpec.Archetype.BASE, 4, 16,
-			List.of("RX-", "RX+", "TX-", "TX+", "MODE", "PWR", "PTT", "MIC"))
+			List.of("RX-", "RX+", "TX-", "TX+", "MODE", "PWR", "PTT", "MIC")),
+		List.of(5.0, 10.0, 25.0, 50.0)
 	);
 
 	private SkyfieldRadios() {
 	}
 
 	static double[] powers(RadioDefinition definition) {
-		return F3_151.id().equals(definition.id()) || F3_151_E.id().equals(definition.id())
-			? F3_POWERS : POWERS;
+		return definition.powerLevelsWatts().stream().mapToDouble(Double::doubleValue).toArray();
 	}
 }
