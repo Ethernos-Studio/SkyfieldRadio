@@ -8,6 +8,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
+import skyfield.rig.Mode;
 
 /**
  * Stable, reflection-friendly bridge surface for a co-installed radio mod
@@ -44,7 +45,7 @@ public final class SkyfieldBridge {
 			UUID id = new UUID(SKYFIELD_BLOCK_NAMESPACE, pos.asLong());
 			var center = net.minecraft.world.phys.Vec3.atCenterOf(txAntenna.getBlockPos());
 			result.add(new Object[]{id, "SKY-BLOCK-" + pos.getX() + "_" + pos.getZ(), center.x, center.y, center.z,
-				tx.frequencyHz, tx.foldedPowerWatts(), audio});
+				tx.frequencyHz, tx.foldedPowerWatts(), audio, tx.mode.name()});
 		}
 		for (ServerPlayer player : level.getServer().getPlayerList().getPlayers()) {
 			if (player.level() != level) continue;
@@ -57,7 +58,7 @@ public final class SkyfieldBridge {
 				player.getUUID().getMostSignificantBits() ^ player.getUUID().getLeastSignificantBits());
 			var eye = player.getEyePosition();
 			result.add(new Object[]{id, "SKY-HANDHELD-" + player.getGameProfile().name(), eye.x, eye.y, eye.z,
-				HandheldStationService.frequency(stack), HandheldStationService.foldedPowerWatts(stack), audio});
+				HandheldStationService.frequency(stack), HandheldStationService.foldedPowerWatts(stack), audio, Mode.FM.name()});
 		}
 		return result;
 	}

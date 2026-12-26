@@ -422,13 +422,14 @@ final class ReceptionService {
 			case AM -> {
 				// Slow carrier reference per sample avoids frame-boundary gain jumps
 				// (which sounded like periodic clicks) and still follows real fading.
-				double carrier = carrierMagnitude;
 				double[] am = new double[filtered.length];
 				for (int i = 0; i < filtered.length; i++) {
 					double env = filtered[i].abs();
-					// ~0.15 Hz reference: tracks slow fading only, not the voice envelope.
-					carrier += (env - carrier) * 0.00002;
-					am[i] = Math.clamp((env / Math.max(1.0e-12, carrier) - 1.0) / 0.8, -1.0, 1.0);
+					// Use the frame's measured carrier average; do not run an
+					// envelope tracker here, because it would remove the voice
+					// envelope itself. Frame-boundary clicks came from the old
+					// RMS/DC-block stage, which AM no longer goes through.
+					am[i] = Math.clamp((env / Math.max(1.0e-12, carrierMagnitude) - 1.0) / 0.8, -1.0, 1.0);
 				}
 				yield am;
 			}
@@ -515,9 +516,7 @@ final class ReceptionService {
 				double watts = ((Number)row[6]).doubleValue();
 				double pathLossDb;
 				if (txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ) {
-					Skywave.Result sky = Skywave.evaluate(txFrequency, Math.sqrt(dx * dx + dz * dz), Skywave.Profile.DAY);
-					if (!sky.supported()) continue;
-					pathLossDb = sky.lossDb();
+					pathLossDb = hfPathLoss(level, txAntenna, rxAntenna, BlockPos.containing(txAntenna), rxHeightPos, txFrequency, watts);
 				} else {
 					Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos, txFrequency, watts);
 					pathLossDb = gatewayLoss != null ? gatewayLoss
@@ -528,8 +527,12 @@ final class ReceptionService {
 				double receivedDbm = RfMath.wattsToDbm(watts) + txGainDbi - pathLossDb + rxGainDbi - receiverCoaxLossDb;
 				double[] audio = ((double[])row[7]).clone();
 				if (audio.length != samples) audio = AudioResampler.linear(audio, samples);
+				Mode txMode = Mode.FM;
+				if (row.length > 8 && row[8] instanceof String modeName) {
+					try { txMode = Mode.valueOf(modeName); } catch (IllegalArgumentException ignored) { }
+				}
 				out.add(new Transmitter(offsetHz, receivedDbm, audio,
-					((UUID)row[0]).getMostSignificantBits() ^ ((UUID)row[0]).getLeastSignificantBits(), Mode.FM));
+					((UUID)row[0]).getMostSignificantBits() ^ ((UUID)row[0]).getLeastSignificantBits(), txMode));
 			} catch (RuntimeException ignored) {
 			}
 		}
