@@ -241,6 +241,14 @@ final class PanelService {
 		switch (action.op()) {
 				case "vfo_down" -> station.tune(-station.tuneStepHz());
 				case "vfo_up" -> station.tune(station.tuneStepHz());
+				case "set_frequency" -> {
+					try {
+						long hz = Math.round(Double.parseDouble(action.arg().trim()) * 1_000_000.0);
+						if (!station.setFrequencyHz(hz) && player instanceof ServerPlayer sp) {
+							sp.sendOverlayMessage(net.minecraft.network.chat.Component.literal("频率不在该机型的允许波段内"));
+						}
+					} catch (NumberFormatException ignored) { }
+				}
 				case "rx_down" -> station.tuneRx(-station.tuneStepHz());
 				case "rx_up" -> station.tuneRx(station.tuneStepHz());
 			case "mode" -> station.cycleMode();

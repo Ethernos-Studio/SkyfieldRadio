@@ -4,6 +4,7 @@ import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import skyfield.fabric.SkyfieldMod;
@@ -21,6 +22,7 @@ final class TransceiverScreen extends Screen {
 	private int top;
 	private int w;
 	private int h;
+	private EditBox frequencyBox;
 
 	TransceiverScreen(JsonObject data) {
 		super(Component.literal(data.has("model") ? data.get("model").getAsString() : "Skyfield™ F1-111"));
@@ -81,6 +83,14 @@ final class TransceiverScreen extends Screen {
 			this.button("RX −", this.left + 10, rxY, 48, 18, "rx_down");
 			this.button("RX +", this.left + 62, rxY, 48, 18, "rx_up");
 		}
+		if (!handheld && !this.bool("duplex")) {
+			frequencyBox = new EditBox(this.font, this.left + 10, this.top + 132, 116, 18, Component.literal("频率 MHz"));
+			frequencyBox.setMaxLength(12);
+			frequencyBox.setValue(String.format(java.util.Locale.ROOT, "%.3f", this.num("frequencyHz") / 1_000_000.0));
+			this.addRenderableWidget(frequencyBox);
+			this.addRenderableWidget(Button.builder(Component.literal("设定频率"), b -> this.send("set_frequency", frequencyBox.getValue().trim()))
+				.bounds(this.left + 130, this.top + 131, 64, 20).build());
+		}
 		RadioMic.update(this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L,
 			this.bool("transmitting") && this.bool("microphoneEnabled"));
 	}
@@ -96,6 +106,10 @@ final class TransceiverScreen extends Screen {
 	private void send(String op) {
 		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
 		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, op, ""));
+	}
+	private void send(String op, String arg) {
+		long pos = this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L;
+		ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(pos, op, arg));
 	}
 
 	@Override

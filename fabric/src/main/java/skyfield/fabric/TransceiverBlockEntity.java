@@ -448,6 +448,14 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		this.frequencyHz = tuneWithin(this.definition(), this.frequencyHz, deltaHz);
 		this.sync();
 	}
+	/** Direct entry in MHz; rejects frequencies outside this radio's bands. */
+	public boolean setFrequencyHz(long hz) {
+		if (this.definition().bands().stream().noneMatch(b -> b.contains(hz))) return false;
+		this.frequencyHz = hz;
+		if (!this.isDuplex()) this.rxFrequencyHz = hz;
+		this.sync();
+		return true;
+	}
 
 	public void tuneRx(long deltaHz) {
 		if (!this.isDuplex()) return;
