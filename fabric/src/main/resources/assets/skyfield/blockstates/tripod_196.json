@@ -26,6 +26,9 @@
     },
     "model_index=8": {
       "model": "skyfield:block/mount/tripod_196_head_tilt"
+    },
+    "model_index=9": {
+      "model": "skyfield:block/mount/antenna_hf_dp_070"
     }
   }
 }

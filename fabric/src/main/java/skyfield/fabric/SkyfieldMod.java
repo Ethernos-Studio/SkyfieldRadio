@@ -251,6 +251,9 @@ public final class SkyfieldMod implements ModInitializer {
 		BuiltInRegistries.ITEM, YAGI_U7V4_15_ID,
 		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, YAGI_U7V4_15_ID)).stacksTo(16), AntennaKind.YAGI_U7V4_15)
 	);
+	public static final Identifier A_DP_070_ID = Identifier.fromNamespaceAndPath(MOD_ID, "a_dp_070");
+	public static final Item A_DP_070_ITEM = Registry.register(BuiltInRegistries.ITEM, A_DP_070_ID,
+		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, A_DP_070_ID)).stacksTo(16), AntennaKind.HF_DP_070));
 	public static final java.util.Map<net.minecraft.world.level.block.Block, dev.groundwave.mount.MountKind> MOUNT_KINDS = new java.util.IdentityHashMap<>();
 	public static final java.util.List<Item> MOUNT_ITEMS = new java.util.ArrayList<>();
 	public static final java.util.Map<net.minecraft.world.level.block.Block, Item> MOUNT_ITEM_MAP = new java.util.IdentityHashMap<>();
@@ -504,6 +507,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(A_Y_U4V7_15_ITEM);
 					output.accept(A_Y_U5V3_15_ITEM);
 					output.accept(A_Y_U7V4_15_ITEM);
+					output.accept(A_DP_070_ITEM);
 					for (Item mountItem : MOUNT_ITEMS) output.accept(mountItem);
 					output.accept(MPC100_ITEM);
 					output.accept(MPC100M_ITEM);

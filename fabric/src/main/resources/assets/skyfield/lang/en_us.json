@@ -57,5 +57,6 @@
 	"item.skyfield.a_y_u7v4_15": "Skyfield™ A-Y-U7V4-15 U/V Fixed Yagi Antenna",
 	"item.skyfield.mpc_100m": "Skyfield™ MPC-100M Handheld Mount Remote Controller",
 	"block.skyfield.f4_150": "Skyfield™ F4-150 Portable HF Transceiver",
-	"block.skyfield.f4_112": "Skyfield™ F4-112 HF Transceiver"
+	"block.skyfield.f4_112": "Skyfield™ F4-112 HF Transceiver",
+	"item.skyfield.a_dp_070": "Skyfield™ A-DP-070 7.05 MHz Horizontal Dipole"
 }

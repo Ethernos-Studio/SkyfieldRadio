@@ -120,6 +120,7 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 			case YAGI_U4V7_15 -> 5;
 			case YAGI_U5V3_15 -> 6;
 			case YAGI_U7V4_15 -> 7;
+			case HF_DP_070 -> 9;
 		};
 		pose.pushPose();
 		// Our generated head model's antenna seat is at Y=8.5/16=0.53125.

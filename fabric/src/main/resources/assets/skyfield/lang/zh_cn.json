@@ -57,5 +57,6 @@
 	"item.skyfield.a_y_u7v4_15": "Skyfield™ A-Y-U7V4-15 U/V 固定八木天线",
 	"item.skyfield.mpc_100m": "Skyfield™ MPC-100M 手持支架远控器",
 	"block.skyfield.f4_150": "Skyfield™ F4-150 便携短波收发信机",
-	"block.skyfield.f4_112": "Skyfield™ F4-112 短波收发信机"
+	"block.skyfield.f4_112": "Skyfield™ F4-112 短波收发信机",
+	"item.skyfield.a_dp_070": "Skyfield™ A-DP-070 7.05 MHz 水平偶极天线"
 }

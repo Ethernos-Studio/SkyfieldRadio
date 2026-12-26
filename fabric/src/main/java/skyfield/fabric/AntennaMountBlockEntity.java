@@ -77,6 +77,7 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 			case YAGI_U4V7_15 -> SkyfieldMod.A_Y_U4V7_15_ITEM;
 			case YAGI_U5V3_15 -> SkyfieldMod.A_Y_U5V3_15_ITEM;
 			case YAGI_U7V4_15 -> SkyfieldMod.A_Y_U7V4_15_ITEM;
+			case HF_DP_070 -> SkyfieldMod.A_DP_070_ITEM;
 		};
 		return new ItemStack(item);
 	}
