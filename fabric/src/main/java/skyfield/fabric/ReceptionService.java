@@ -420,9 +420,16 @@ final class ReceptionService {
 			case USB, LSB -> SsbBaseband.demodulate(filtered, SAMPLE_RATE, 0.0);
 			case CW -> CwBaseband.demodulate(filtered, SAMPLE_RATE, CwBaseband.SIDETONE_HZ);
 			case AM -> {
-				Complex[] normalized = new Complex[filtered.length];
-				for (int i = 0; i < filtered.length; i++) normalized[i] = filtered[i].scale(1.0 / carrierMagnitude);
-				yield AmBaseband.demodulate(normalized, 0.8);
+				// Slow carrier reference per sample avoids frame-boundary gain jumps
+				// (which sounded like periodic clicks) and still follows real fading.
+				double carrier = carrierMagnitude;
+				double[] am = new double[filtered.length];
+				for (int i = 0; i < filtered.length; i++) {
+					double env = filtered[i].abs();
+					carrier += (env - carrier) * 0.002;
+					am[i] = Math.clamp((env / Math.max(1.0e-12, carrier) - 1.0) / 0.8, -1.0, 1.0);
+				}
+				yield am;
 			}
 			default -> new double[samples];
 		};
@@ -432,7 +439,7 @@ final class ReceptionService {
 		double snrDb = Math.max(0.0, powerDbm - noiseFloorDbm);
 		double smoothedDbm = agc.update(powerDbm);
 		SMeter meter = SMeter.of(smoothedDbm, true);
-		if (receiverMode != Mode.CW) demod = conditionHfAudio(demod);
+		if (receiverMode == Mode.USB || receiverMode == Mode.LSB) demod = conditionHfAudio(demod);
 		for (int i = 0; i < demod.length; i++) demod[i] = Math.clamp(demod[i], -1.0, 1.0);
 		return new Result(true, smoothedDbm, snrDb, meter.sUnits(), meter.display(), snrDb < 6.0, demod);
 	}
