@@ -67,6 +67,12 @@ public final class TransceiverBlockEntity extends BlockEntity {
 
 	public TransceiverBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.TRANSCEIVER_ENTITY, pos, state);
+		if (state.getBlock() == SkyfieldMod.F4_150 || state.getBlock() == SkyfieldMod.F4_112) {
+			// Start HF sets in the 40 m band instead of inheriting the VHF default.
+			this.frequencyHz = 7_100_000L;
+			this.rxFrequencyHz = 7_100_000L;
+			this.powerIndex = 0;
+		}
 	}
 
 	@Override
@@ -291,8 +297,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
 		this.energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
-		this.frequencyHz = Math.clamp(input.getLongOr("frequency_hz", this.frequencyHz), 144_000_000L, 440_000_000L);
-		this.rxFrequencyHz = Math.clamp(input.getLongOr("rx_frequency_hz", this.frequencyHz), 144_000_000L, 440_000_000L);
+		this.frequencyHz = Math.clamp(input.getLongOr("frequency_hz", this.frequencyHz), 1_500_000L, 440_000_000L);
+		this.rxFrequencyHz = Math.clamp(input.getLongOr("rx_frequency_hz", this.frequencyHz), 1_500_000L, 440_000_000L);
 		this.powerIndex = Math.clamp(input.getIntOr("power_index", this.powerIndex), 0,
 			SkyfieldRadios.powers(this.definition()).length - 1);
 		long packedAntenna = input.getLongOr("antenna_pos", 0L);
@@ -353,6 +359,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public RadioDefinition definition() {
 		if (this.getBlockState().getBlock() == SkyfieldMod.F3_151) return SkyfieldRadios.F3_151;
 		if (this.getBlockState().getBlock() == SkyfieldMod.F3_151_E) return SkyfieldRadios.F3_151_E;
+		if (this.getBlockState().getBlock() == SkyfieldMod.F4_150) return SkyfieldRadios.F4_150;
+		if (this.getBlockState().getBlock() == SkyfieldMod.F4_112) return SkyfieldRadios.F4_112;
 		return SkyfieldRadios.VHF_HANDHELD;
 	}
 

@@ -61,10 +61,18 @@ public final class SkyfieldMod implements ModInitializer {
 		new TransceiverBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
 			.setId(ResourceKey.create(Registries.BLOCK, F3_151_E_ID)))
 	);
+	public static final Identifier F4_150_ID = Identifier.fromNamespaceAndPath(MOD_ID, "f4_150");
+	public static final TransceiverBlock F4_150 = Registry.register(BuiltInRegistries.BLOCK, F4_150_ID,
+		new TransceiverBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, F4_150_ID))));
+	public static final Identifier F4_112_ID = Identifier.fromNamespaceAndPath(MOD_ID, "f4_112");
+	public static final TransceiverBlock F4_112 = Registry.register(BuiltInRegistries.BLOCK, F4_112_ID,
+		new TransceiverBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, F4_112_ID))));
 	public static final BlockEntityType<TransceiverBlockEntity> TRANSCEIVER_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		TRANSCEIVER_ID,
-		new BlockEntityType<>(TransceiverBlockEntity::new, Set.of(TRANSCEIVER, F3_151, F3_151_E))
+		new BlockEntityType<>(TransceiverBlockEntity::new, Set.of(TRANSCEIVER, F3_151, F3_151_E, F4_150, F4_112))
 	);
 	public static final Item TRANSCEIVER_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
@@ -89,6 +97,10 @@ public final class SkyfieldMod implements ModInitializer {
 		F3_151_E_ID,
 		new BlockItem(F3_151_E, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, F3_151_E_ID)).stacksTo(64).useBlockDescriptionPrefix())
 	);
+	public static final Item F4_150_ITEM = Registry.register(BuiltInRegistries.ITEM, F4_150_ID,
+		new BlockItem(F4_150, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, F4_150_ID)).stacksTo(16).useBlockDescriptionPrefix()));
+	public static final Item F4_112_ITEM = Registry.register(BuiltInRegistries.ITEM, F4_112_ID,
+		new BlockItem(F4_112, new Item.Properties().setId(ResourceKey.create(Registries.ITEM, F4_112_ID)).stacksTo(16).useBlockDescriptionPrefix()));
 	public static final Identifier POWER_ADAPTER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "power_adapter");
 	public static final PowerAdapterBlock POWER_ADAPTER = Registry.register(
 		BuiltInRegistries.BLOCK,
@@ -476,6 +488,8 @@ public final class SkyfieldMod implements ModInitializer {
 				.displayItems((parameters, output) -> {
 					output.accept(TRANSCEIVER_ITEM);
 					output.accept(F3_151_ITEM);
+					output.accept(F4_150_ITEM);
+					output.accept(F4_112_ITEM);
 					output.accept(F3_151_E_ITEM);
 					output.accept(F145MO_ITEM);
 					output.accept(L2A_BATTERY_ITEM);
