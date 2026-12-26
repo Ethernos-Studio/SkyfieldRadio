@@ -20,6 +20,8 @@ import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.phys.Vec3;
 import skyfield.fabric.AntennaKind;
 import skyfield.fabric.AntennaMountBlock;
@@ -36,6 +38,8 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 		dev.groundwave.mount.MountKind kind;
 		float yaw, pitch, height, prevYaw, prevPitch, prevHeight, partialTick;
 		BlockState mountState;
+		BlockPos mountPos;
+		int packedLight = 0xF000F0;
 	}
 
 	AntennaMountRenderer(BlockEntityRendererProvider.Context context) { }
@@ -49,7 +53,11 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 		s.prevYaw = be.previousYaw(); s.prevPitch = be.previousPitch(); s.prevHeight = be.previousHeight();
 		s.partialTick = tickDelta;
 		s.mountState = be.getBlockState();
+		s.mountPos = be.getBlockPos();
 	}
+
+	@Override public boolean shouldRenderOffScreen() { return true; }
+	@Override public int getViewDistance() { return 256; }
 
 	@Override public void submit(State s, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera) {
 		// Server snapshots are 20 Hz and arrive between client ticks; interpolating
@@ -59,16 +67,22 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 		float pitch = s.pitch;
 		float height = s.height;
 		BlockStateModelSet models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
+		var clientLevel = Minecraft.getInstance().level;
+		if (clientLevel != null && s.mountPos != null) {
+			int sky = Math.max(0, clientLevel.getBrightness(LightLayer.SKY, s.mountPos) - clientLevel.getSkyDarken());
+			int block = clientLevel.getBrightness(LightLayer.BLOCK, s.mountPos);
+			s.packedLight = (block << 4) | (sky << 20);
+		}
 		boolean small = s.kind == dev.groundwave.mount.MountKind.SMALL_BASE;
 
-		submitIndex(s, models, pose, nodes, 1, 0xF000F0);
+		submitIndex(s, models, pose, nodes, 1, s.packedLight);
 		if (!small) {
 			float scale = s.kind.maxHeightMeters > 0 ? height / (float)s.kind.maxHeightMeters : 0.0f;
 			if (scale > 0.001f) {
 				pose.pushPose();
 				pose.translate(0.0f, 0.42f, 0.0f);
 				pose.scale(1.0f, scale, 1.0f);
-				submitIndex(s, models, pose, nodes, 2, 0xF000F0);
+				submitIndex(s, models, pose, nodes, 2, s.packedLight);
 				pose.popPose();
 			}
 		}
@@ -91,14 +105,14 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 			float axleY = 0.3515625f;
 			pose.translate(0.0f, (float)(-axleY * (1.0 - Math.cos(rad))), (float)(axleY * Math.sin(rad)));
 			pitchPose(pose, pitch);
-			submitIndex(s, models, pose, nodes, 3, 0xF000F0);
+			submitIndex(s, models, pose, nodes, 3, s.packedLight);
 			submitAntenna(s, models, pose, nodes);
 		} else {
 			// Bearing / pan base / motor housing only yaws.
-			submitIndex(s, models, pose, nodes, 3, 0xF000F0);
+			submitIndex(s, models, pose, nodes, 3, s.packedLight);
 			pose.pushPose();
 			pitchPose(pose, pitch);
-			submitIndex(s, models, pose, nodes, 8, 0xF000F0);
+			submitIndex(s, models, pose, nodes, 8, s.packedLight);
 			submitAntenna(s, models, pose, nodes);
 			pose.popPose();
 		}
@@ -125,7 +139,7 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 		pose.pushPose();
 		// Our generated head model's antenna seat is at Y=8.5/16=0.53125.
 		pose.translate(0.5f, 0.53125f, 0.5f);
-		submitIndex(s, models, pose, nodes, antennaIndex, 0xF000F0);
+		submitIndex(s, models, pose, nodes, antennaIndex, s.packedLight);
 		pose.popPose();
 	}
 
