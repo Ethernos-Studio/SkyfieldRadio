@@ -239,10 +239,10 @@ final class PanelService {
 			return;
 		}
 		switch (action.op()) {
-			case "vfo_down" -> station.tune(-SkyfieldRadios.TUNE_STEP_HZ);
-			case "vfo_up" -> station.tune(SkyfieldRadios.TUNE_STEP_HZ);
-			case "rx_down" -> station.tuneRx(-SkyfieldRadios.TUNE_STEP_HZ);
-			case "rx_up" -> station.tuneRx(SkyfieldRadios.TUNE_STEP_HZ);
+				case "vfo_down" -> station.tune(-station.tuneStepHz());
+				case "vfo_up" -> station.tune(station.tuneStepHz());
+				case "rx_down" -> station.tuneRx(-station.tuneStepHz());
+				case "rx_up" -> station.tuneRx(station.tuneStepHz());
 			case "mode" -> station.cycleMode();
 			case "power" -> station.cyclePower();
 			case "ptt" -> station.toggleTransmitting();

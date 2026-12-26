@@ -474,8 +474,22 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public void cycleMode() {
-		this.mode = this.mode == Mode.FM ? Mode.NFM : Mode.FM;
+		// Follow the radio definition's supported mode set in enum order instead
+		// of the old FM<->NFM hard-code. Existing VHF models still cycle FM/NFM;
+		// HF models with USB/LSB/CW/AM definitions work without further UI changes.
+		Mode[] all = Mode.values();
+		for (int step = 1; step <= all.length; step++) {
+			Mode candidate = all[(this.mode.ordinal() + step) % all.length];
+			if (this.definition().modes().contains(candidate)) {
+				this.mode = candidate;
+				break;
+			}
+		}
 		this.sync();
+	}
+
+	public long tuneStepHz() {
+		return this.mode.tuneStepHz();
 	}
 
 	public void toggleTransmitting() {
