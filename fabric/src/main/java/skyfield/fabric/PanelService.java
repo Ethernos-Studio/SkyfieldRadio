@@ -20,6 +20,10 @@ import skyfield.rig.TxRules;
 import team.reborn.energy.api.base.SimpleEnergyItem;
 
 final class PanelService {
+	static String mhzGroups(long hz) {
+		return String.format(java.util.Locale.ROOT, "%03d.%03d.%03d MHz",
+			hz / 1_000_000L, (hz / 1_000L) % 1_000L, hz % 1_000L);
+	}
 	private static final Gson GSON = new Gson();
 
 	private PanelService() {
@@ -39,11 +43,10 @@ final class PanelService {
 		panel.controls().forEach(controls::add);
 		json.add("controls", controls);
 		json.addProperty("frequencyHz", station.frequencyHz);
-		json.addProperty("frequencyText", String.format(Locale.ROOT, "%.4f MHz", station.frequencyHz / 1_000_000.0));
+		json.addProperty("frequencyText", mhzGroups(station.frequencyHz));
 		json.addProperty("duplex", station.isDuplex());
 		json.addProperty("rxFrequencyHz", station.receiveFrequencyHz());
-		json.addProperty("rxFrequencyText", String.format(Locale.ROOT, "RX %.4f MHz",
-			station.receiveFrequencyHz() / 1_000_000.0));
+		json.addProperty("rxFrequencyText", "RX " + mhzGroups(station.receiveFrequencyHz()));
 		json.addProperty("mode", station.mode.name());
 		json.addProperty("power", station.powerWatts());
 		json.addProperty("maxPower", definition.maxPowerWatts());

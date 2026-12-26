@@ -426,7 +426,8 @@ final class ReceptionService {
 				double[] am = new double[filtered.length];
 				for (int i = 0; i < filtered.length; i++) {
 					double env = filtered[i].abs();
-					carrier += (env - carrier) * 0.002;
+					// ~0.15 Hz reference: tracks slow fading only, not the voice envelope.
+					carrier += (env - carrier) * 0.00002;
 					am[i] = Math.clamp((env / Math.max(1.0e-12, carrier) - 1.0) / 0.8, -1.0, 1.0);
 				}
 				yield am;

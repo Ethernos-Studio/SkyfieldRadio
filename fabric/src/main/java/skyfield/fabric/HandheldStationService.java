@@ -330,7 +330,7 @@ final class HandheldStationService {
 		panel.controls().forEach(controls::add);
 		json.add("controls", controls);
 		json.addProperty("frequencyHz", freq);
-		json.addProperty("frequencyText", String.format(java.util.Locale.ROOT, "%.4f MHz", freq / 1_000_000.0));
+		json.addProperty("frequencyText", PanelService.mhzGroups(freq));
 		json.addProperty("mode", mode.name());
 		json.addProperty("power", power);
 		json.addProperty("maxPower", definition.maxPowerWatts());
