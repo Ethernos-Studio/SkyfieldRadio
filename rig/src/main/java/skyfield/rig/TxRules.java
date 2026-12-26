@@ -5,7 +5,12 @@ package skyfield.rig;
  * reason and measured/limit values; UI and servers must both call this class.
  */
 public final class TxRules {
-	public static final double HF_MAX_SWR = 1.5;
+	/**
+	 * Above this the PA is hard-cut; below it a mismatch is allowed and the
+	 * transmitter folds output back via RfMath.swrFoldbackFactor. 1.5 remains
+	 * the point where foldback starts, not a transmit veto.
+	 */
+	public static final double HF_MAX_SWR = 5.0;
 	public static final long HF_UPPER_LIMIT_HZ = 30_000_000L;
 
 	private TxRules() {

@@ -46,11 +46,20 @@ class TxRulesTest {
 				"hf-test", "HF Test", List.of(new Band("20 m", 14_000_000L, 14_350_000L)), Set.of(Mode.USB), 100.0,
 				new PanelSpec("hf-panel", PanelSpec.Archetype.BASE, 4, 20, List.of("ptt", "vfo", "tuner"))
 			),
-			14_200_000L, Mode.USB, 50.0, true, 3.2, false, 1000.0, 0.5
+			14_200_000L, Mode.USB, 50.0, true, 6.0, false, 1000.0, 0.5
 		));
 		assertEquals(TxEvaluation.Code.SWR_TOO_HIGH, swr.code());
-		assertEquals(3.2, swr.measured(), 1e-9);
-		assertEquals(1.5, swr.limit(), 1e-9);
+		assertEquals(6.0, swr.measured(), 1e-9);
+		assertEquals(5.0, swr.limit(), 1e-9);
+	}
+
+	@Test
+	void mismatchBelowHardLimitIsAllowedForFoldback() {
+		TxEvaluation e = TxRules.evaluate(new TxRequest(
+			new RadioDefinition("hf-foldback", "HF Foldback", List.of(new Band("20 m", 14_000_000L, 14_350_000L)),
+				Set.of(Mode.USB), 100.0, new PanelSpec("hf-panel", PanelSpec.Archetype.BASE, 4, 20, List.of("ptt"))),
+			14_200_000L, Mode.USB, 100.0, true, 4.0, false, 1000.0, 0.5));
+		assertTrue(e.allowed());
 	}
 
 	@Test
