@@ -106,4 +106,17 @@ final class SkyfieldRadios {
 	static double[] powers(RadioDefinition definition) {
 		return definition.powerLevelsWatts().stream().mapToDouble(Double::doubleValue).toArray();
 	}
+
+	/** Team Reborn energy is an abstract E/t unit, not SI watts. This is our TRE calibration. */
+	static final double PA_ENERGY_E_PER_RF_WATT_TICK = 1.5;
+
+	static long paEnergyPerTick(RadioDefinition definition, double foldedPowerWatts) {
+		return Math.max(1L, (long)Math.ceil(foldedPowerWatts * PA_ENERGY_E_PER_RF_WATT_TICK));
+	}
+
+	/** Sized from the radio's own maximum PA draw (two-tick usable buffer, at least 32 E). */
+	static long bufferCapacity(RadioDefinition definition) {
+		long maxDraw = paEnergyPerTick(definition, definition.maxPowerWatts());
+		return Math.max(32L, maxDraw * 2L);
+	}
 }

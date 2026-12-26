@@ -305,7 +305,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 	}
 
 	private static long feed(PowerAdapterBlockEntity adapter, TransceiverBlockEntity transceiver, long budget, int lossBlocks) {
-		long room = TransceiverBlockEntity.CAPACITY - transceiver.energyStorage.amount;
+		long room = transceiver.energyCapacity - transceiver.energyStorage.amount;
 		if (room <= 0L) {
 			return budget;
 		}

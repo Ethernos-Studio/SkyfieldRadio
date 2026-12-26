@@ -26,8 +26,8 @@ import team.reborn.energy.api.base.SimpleEnergyItem;
  * storage is exposed. The transmitter will later withdraw from this storage.
  */
 public final class TransceiverBlockEntity extends BlockEntity {
-	// Deliberately tiny onboard buffer: 1.5x the max per-tick PA draw (10 W / 0.5 efficiency = 20 E/t).
-	public static final long CAPACITY = 30L;
+	/** Per-radio dynamic buffer; filled by the owning RadioDefinition's maximum PA draw. */
+	public final long energyCapacity;
 	public static final long MAX_INSERT = 1_000L;
 	public static final long MAX_EXTRACT = 1_000L;
 	public long frequencyHz = 145_500_000L;
@@ -53,12 +53,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public String audioCableLabel = "";
 	public ItemStack battery = ItemStack.EMPTY;
 
-	public final SimpleEnergyStorage energyStorage = new SimpleEnergyStorage(CAPACITY, MAX_INSERT, MAX_EXTRACT) {
-		@Override
-		protected void onFinalCommit() {
-			TransceiverBlockEntity.this.sync();
-		}
-	};
+	public final SimpleEnergyStorage energyStorage;
 	private static final int MIC_BUFFER_SAMPLES = 4_800;
 	private final dev.groundwave.audio.MicFramer micFramer =
 		new dev.groundwave.audio.MicFramer(MIC_BUFFER_SAMPLES / 2, 4);
@@ -67,6 +62,13 @@ public final class TransceiverBlockEntity extends BlockEntity {
 
 	public TransceiverBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.TRANSCEIVER_ENTITY, pos, state);
+		this.energyCapacity = SkyfieldRadios.bufferCapacity(this.definition());
+		this.energyStorage = new SimpleEnergyStorage(this.energyCapacity, MAX_INSERT, MAX_EXTRACT) {
+			@Override
+			protected void onFinalCommit() {
+				TransceiverBlockEntity.this.sync();
+			}
+		};
 		if (state.getBlock() == SkyfieldMod.F4_150 || state.getBlock() == SkyfieldMod.F4_112) {
 			// Start HF sets in the 40 m band instead of inheriting the VHF default.
 			this.frequencyHz = 7_100_000L;
@@ -258,7 +260,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		}
 		if (station.transmitting && station.antennaPos != null
 			&& station.txAntenna() != null) {
-			long required = (long)Math.ceil(station.foldedPowerWatts() / 0.5);
+			long required = SkyfieldRadios.paEnergyPerTick(station.definition(), station.foldedPowerWatts());
 			if (station.energyStorage.amount >= required) {
 				station.energyStorage.amount -= required;
 				station.setChanged();
@@ -296,7 +298,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		this.energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
+		this.energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, this.energyCapacity);
 		this.frequencyHz = Math.clamp(input.getLongOr("frequency_hz", this.frequencyHz), 1_500_000L, 440_000_000L);
 		this.rxFrequencyHz = Math.clamp(input.getLongOr("rx_frequency_hz", this.frequencyHz), 1_500_000L, 440_000_000L);
 		this.powerIndex = Math.clamp(input.getIntOr("power_index", this.powerIndex), 0,
