@@ -104,8 +104,7 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		Font font = minecraft.font;
 		String lineOne = String.format(Locale.ROOT, "%03d.%03d.%03d MHz",
 			state.frequencyHz / 1_000_000L, (state.frequencyHz / 1_000L) % 1_000L, state.frequencyHz % 1_000L);
-		String lineTwo = state.mode.name() + " " + Math.round(state.powerWatts) + "W  "
-			+ String.format(Locale.ROOT, "%07.3f kHz", state.frequencyHz / 1_000.0);
+		String lineTwo = state.mode.name() + " " + Math.round(state.powerWatts) + "W";
 		float textWidth = Math.max(font.width(lineOne), font.width(lineTwo));
 		float maxWidth = (state.lcdRight - state.lcdLeft) * 0.86F;
 		float scale = Math.min(maxWidth / Math.max(1, textWidth), (state.lcdTop - state.lcdBottom) * 0.42F / font.lineHeight);
