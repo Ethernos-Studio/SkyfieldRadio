@@ -391,6 +391,10 @@ final class ReceptionService {
 			? BLOCK_METERS.computeIfAbsent(receiverBlockPos.asLong(), ignored -> new SMeterAgc())
 			: HANDHELD_METERS.computeIfAbsent(excludePlayer, ignored -> new SMeterAgc());
 		if (receiverMode == Mode.FM || receiverMode == Mode.NFM) {
+			if (level.getGameTime() % 20L == 0L) org.slf4j.LoggerFactory.getLogger("Skyfield Radio").info(
+				"Skyfield dsp path=FM receiverMode={} frequencyHz={} txCount={} txModes={}",
+				receiverMode, receiverFrequencyHz, transmitters.size(),
+				transmitters.stream().map(t -> t.mode().name() + "@" + t.offsetHz() + "Hz/" + String.format(java.util.Locale.ROOT, "%.1fdBm", t.receivedDbm())).toList());
 			FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ,
 				FM_AUDIO_IF_HZ, 8.0, 2.0, 1024).receive(baseband, noiseFloorDbm);
 			double smoothedDbm = agc.update(result.signalPowerDbm());
@@ -442,6 +446,16 @@ final class ReceptionService {
 		double smoothedDbm = agc.update(powerDbm);
 		SMeter meter = SMeter.of(smoothedDbm, true);
 		if (receiverMode == Mode.USB || receiverMode == Mode.LSB) demod = conditionHfAudio(demod);
+		if (level.getGameTime() % 20L == 0L) {
+			double demodRms = 0.0;
+			for (double v : demod) demodRms += v * v;
+			demodRms = Math.sqrt(demodRms / Math.max(1, demod.length));
+			org.slf4j.LoggerFactory.getLogger("Skyfield Radio").info(
+				"Skyfield dsp path=HF receiverMode={} frequencyHz={} txCount={} txModes={} carrier={} demodRms={} powerDbm={} snrDb={}",
+				receiverMode, receiverFrequencyHz, transmitters.size(),
+				transmitters.stream().map(t -> t.mode().name() + "@" + t.offsetHz() + "Hz/" + String.format(java.util.Locale.ROOT, "%.1fdBm", t.receivedDbm())).toList(),
+				carrierMagnitude, demodRms, powerDbm, snrDb);
+		}
 		for (int i = 0; i < demod.length; i++) demod[i] = Math.clamp(demod[i], -1.0, 1.0);
 		return new Result(true, smoothedDbm, snrDb, meter.sUnits(), meter.display(), snrDb < 6.0, demod);
 	}
