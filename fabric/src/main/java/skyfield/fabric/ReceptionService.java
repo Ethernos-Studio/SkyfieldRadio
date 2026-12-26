@@ -56,6 +56,7 @@ final class ReceptionService {
 	private static final int SAMPLES = 4_800;
 	private static final double DEVIATION_HZ = 5_000.0;
 	private static final double IF_BANDWIDTH_HZ = 15_000.0;
+	private static final double HF_VIRTUAL_SCALE = 500.0;
 	private static final double NOISE_FIGURE_DB = 6.0;
 	private static final double EXTERNAL_NOISE_DB = 0.0;
 	private static final double PA_EFFICIENCY = 0.5;
@@ -269,11 +270,8 @@ final class ReceptionService {
 			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
 			double pathLossDb;
 			if (tx.frequencyHz >= Skywave.MIN_HF_HZ && tx.frequencyHz <= Skywave.MAX_HF_HZ) {
-				Skywave.Result sky = Skywave.evaluate(tx.frequencyHz, Math.sqrt(dx * dx + dz * dz), Skywave.Profile.DAY);
-				if (!sky.supported()) {
-					continue;
-				}
-				pathLossDb = sky.lossDb();
+				pathLossDb = hfPathLoss(level, txAntenna, rxAntenna, txAnt.getBlockPos(), rxHeightPos,
+					tx.frequencyHz, tx.foldedPowerWatts());
 			} else {
 				Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos,
 					tx.frequencyHz, tx.foldedPowerWatts());
@@ -320,11 +318,8 @@ final class ReceptionService {
 			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
 				double pathLossDb;
 				if (txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ) {
-					Skywave.Result sky = Skywave.evaluate(txFrequency, Math.sqrt(dx * dx + dz * dz), Skywave.Profile.DAY);
-					if (!sky.supported()) {
-						continue;
-					}
-					pathLossDb = sky.lossDb();
+					pathLossDb = hfPathLoss(level, txAntenna, rxAntenna, player.blockPosition(), rxHeightPos,
+						txFrequency, HandheldStationService.foldedPowerWatts(handheld));
 				} else {
 					Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos,
 						txFrequency, HandheldStationService.foldedPowerWatts(handheld));
@@ -517,6 +512,29 @@ final class ReceptionService {
 		return level.getBlockEntity(antennaPos) instanceof AntennaEndpoint antenna
 			? antenna.swrAtCurrentModel(frequencyHz)
 			: AntennaBlockEntity.swrAt(frequencyHz);
+	}
+
+	/**
+	 * HF: skywave uses a virtual globe scale so ordinary map distances are not
+	 * interpreted as hundreds of kilometres. Day/night ionosphere comes from
+	 * the world clock. When no skywave hop is supported (the near range or an
+	 * above-MUF frequency), fall back to the groundwave/terrain path instead of
+	 * silencing the whole band.
+	 */
+	private static double hfPathLoss(Level level, Vec3 tx, Vec3 rx, BlockPos txPos, BlockPos rxPos,
+			long frequencyHz, double foldedPowerWatts) {
+		double dx = rx.x - tx.x;
+		double dy = rx.y - tx.y;
+		double dz = rx.z - tx.z;
+		double horizontalDistance = Math.hypot(dx, dz);
+		Skywave.Profile profile = level.getSkyDarken() < 4 ? Skywave.Profile.DAY : Skywave.Profile.NIGHT;
+		Skywave.Result sky = Skywave.evaluate(frequencyHz, horizontalDistance * HF_VIRTUAL_SCALE, profile);
+		if (sky.supported()) return sky.lossDb();
+		Double gatewayLoss = groundwaveVhfLoss(level, tx, rx, rxPos, frequencyHz, foldedPowerWatts);
+		if (gatewayLoss != null) return gatewayLoss;
+		double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
+		return FresnelDiffraction.freeSpaceLossDb(distance, frequencyHz)
+			+ terrainDiffractionLossDb(level, tx, rx, txPos, rxPos, frequencyHz);
 	}
 
 	private static double blockAntennaGainDbi(Level level, BlockPos antennaPos, double dx, double dy, double dz, long frequencyHz) {
