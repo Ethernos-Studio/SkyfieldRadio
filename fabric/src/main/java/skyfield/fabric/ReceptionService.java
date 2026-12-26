@@ -402,10 +402,22 @@ final class ReceptionService {
 		// every transmitter before they were added to the baseband sum.
 		ComplexLowPass ifFilter = new ComplexLowPass(receiverMode.ifBandwidthHz() / 2.0, SAMPLE_RATE, 3);
 		Complex[] filtered = ifFilter.process(baseband);
+		// AM envelope detection is defined for a unit-amplitude carrier. The
+		// received baseband is scaled to real dBm power, so normalise by its
+		// mean carrier magnitude before calling AmBaseband.demodulate.
+		double carrierMagnitude = 0.0;
+		if (receiverMode == Mode.AM) {
+			for (Complex sample : filtered) carrierMagnitude += sample.abs();
+			carrierMagnitude = Math.max(1.0e-12, carrierMagnitude / Math.max(1, filtered.length));
+		}
 		double[] demod = switch (receiverMode) {
 			case USB, LSB -> SsbBaseband.demodulate(filtered, SAMPLE_RATE, 0.0);
 			case CW -> CwBaseband.demodulate(filtered, SAMPLE_RATE, CwBaseband.SIDETONE_HZ);
-			case AM -> AmBaseband.demodulate(filtered, 0.8);
+			case AM -> {
+				Complex[] normalized = new Complex[filtered.length];
+				for (int i = 0; i < filtered.length; i++) normalized[i] = filtered[i].scale(1.0 / carrierMagnitude);
+				yield AmBaseband.demodulate(normalized, 0.8);
+			}
 			default -> new double[samples];
 		};
 		double power = 0.0;
