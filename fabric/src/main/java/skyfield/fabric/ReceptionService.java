@@ -410,7 +410,14 @@ final class ReceptionService {
 			case AM -> 4_500.0;
 			default -> receiverMode.ifBandwidthHz() / 2.0;
 		};
-		ComplexLowPass ifFilter = new ComplexLowPass(ifCutoff, SAMPLE_RATE, 4);
+		// AM is envelope-detected around its carrier. The steep 4-pole low-pass
+		// used for SSB/CW has strong phase shift between carrier and audio
+		// sidebands (0..4.5 kHz), which distorts the envelope at zero beat.
+		// Keep the pre-envelope AM path nearly flat; reject adjacent channels
+		// gently after envelope detection instead.
+		ComplexLowPass ifFilter = receiverMode == Mode.AM
+			? new ComplexLowPass(8_000.0, SAMPLE_RATE, 1)
+			: new ComplexLowPass(ifCutoff, SAMPLE_RATE, 4);
 		Complex[] filtered = ifFilter.process(baseband);
 		// AM envelope detection is defined for a unit-amplitude carrier. The
 		// received baseband is scaled to real dBm power, so normalise by its
@@ -446,6 +453,7 @@ final class ReceptionService {
 		double smoothedDbm = agc.update(powerDbm);
 		SMeter meter = SMeter.of(smoothedDbm, true);
 		if (receiverMode == Mode.USB || receiverMode == Mode.LSB) demod = conditionHfAudio(demod);
+		if (receiverMode == Mode.AM) demod = lowPassAudio(demod, 4_500.0, 1);
 		if (level.getGameTime() % 20L == 0L) {
 			double demodRms = 0.0;
 			for (double v : demod) demodRms += v * v;
@@ -621,6 +629,21 @@ final class ReceptionService {
 	private static boolean modesCompatible(Mode receiver, Mode transmitter) {
 		if (receiver == Mode.FM || receiver == Mode.NFM) return transmitter == Mode.FM || transmitter == Mode.NFM;
 		return receiver == transmitter;
+	}
+
+	private static double[] lowPassAudio(double[] input, double cutoffHz, int stages) {
+		double alpha = 1.0 - Math.exp(-2.0 * Math.PI * cutoffHz / SAMPLE_RATE);
+		double[] state = new double[Math.max(1, stages)];
+		double[] out = new double[input.length];
+		for (int i = 0; i < input.length; i++) {
+			double x = input[i];
+			for (int s = 0; s < state.length; s++) {
+				state[s] += (x - state[s]) * alpha;
+				x = state[s];
+			}
+			out[i] = x;
+		}
+		return out;
 	}
 
 	/** Transmit-side 300–2400 Hz voice band limit, removing DC before the Hilbert SSB modulator. */
