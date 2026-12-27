@@ -1,6 +1,6 @@
 {
   "format_version": "26.3",
-  "credit": "Skyfield Radio · A-GP-070 full-size BER rods (HamRadio method: telescoping radiator + 4 radials)",
+  "credit": "Skyfield Radio · A-GP-070 elevated ground plane: 2m feed, 4 radials 45deg down to ground, full-size radiator",
   "parent": "minecraft:block/block",
   "textures": {
     "w": "skyfield:block/antenna_hf_dipole",
@@ -13,12 +13,12 @@
       "name": "element-lower",
       "from": [
         -0.018,
-        0.22,
+        1.95,
         -0.018
       ],
       "to": [
         0.018,
-        6.0,
+        8.0,
         0.018
       ],
       "faces": {
@@ -82,12 +82,12 @@
       "name": "element-upper",
       "from": [
         -0.012,
-        6.0,
+        8.0,
         -0.012
       ],
       "to": [
         0.012,
-        10.7,
+        12.6,
         0.012
       ],
       "faces": {
@@ -151,12 +151,12 @@
       "name": "element-tip",
       "from": [
         -0.02,
-        10.7,
+        12.6,
         -0.02
       ],
       "to": [
         0.02,
-        10.78,
+        12.68,
         0.02
       ],
       "faces": {
@@ -220,12 +220,12 @@
       "name": "radial-east",
       "from": [
         0,
-        0.241,
+        1.975,
         -0.017
       ],
       "to": [
-        10.5,
-        0.253,
+        2.83,
+        0.02,
         0.017
       ],
       "faces": {
@@ -287,23 +287,101 @@
       "rotation": {
         "origin": [
           0,
-          0.247,
+          2,
           0
         ],
         "axis": "z",
-        "angle": -2
+        "angle": -45
+      }
+    },
+    {
+      "name": "radial-east-tip",
+      "from": [
+        2.71,
+        0.14,
+        -0.03
+      ],
+      "to": [
+        2.83,
+        0.03,
+        0.03
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        }
+      },
+      "rotation": {
+        "origin": [
+          0,
+          2,
+          0
+        ],
+        "axis": "z",
+        "angle": -45
       }
     },
     {
       "name": "radial-west",
       "from": [
         0,
-        0.241,
+        1.975,
         -0.017
       ],
       "to": [
-        -10.5,
-        0.253,
+        -2.83,
+        0.02,
         0.017
       ],
       "faces": {
@@ -365,24 +443,102 @@
       "rotation": {
         "origin": [
           0,
-          0.247,
+          2,
           0
         ],
         "axis": "z",
-        "angle": 2
+        "angle": 45
+      }
+    },
+    {
+      "name": "radial-west-tip",
+      "from": [
+        -2.71,
+        0.14,
+        -0.03
+      ],
+      "to": [
+        -2.83,
+        0.03,
+        0.03
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        }
+      },
+      "rotation": {
+        "origin": [
+          0,
+          2,
+          0
+        ],
+        "axis": "z",
+        "angle": 45
       }
     },
     {
       "name": "radial-south",
       "from": [
         -0.017,
-        0.241,
+        1.975,
         0
       ],
       "to": [
         0.017,
-        0.253,
-        10.5
+        0.02,
+        2.83
       ],
       "faces": {
         "north": {
@@ -443,24 +599,102 @@
       "rotation": {
         "origin": [
           0,
-          0.247,
+          2,
           0
         ],
         "axis": "x",
-        "angle": 2
+        "angle": 45
+      }
+    },
+    {
+      "name": "radial-south-tip",
+      "from": [
+        -0.03,
+        0.14,
+        2.71
+      ],
+      "to": [
+        0.03,
+        0.03,
+        2.83
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#d"
+        }
+      },
+      "rotation": {
+        "origin": [
+          0,
+          2,
+          0
+        ],
+        "axis": "x",
+        "angle": 45
       }
     },
     {
       "name": "radial-north",
       "from": [
         -0.017,
-        0.241,
+        1.975,
         0
       ],
       "to": [
         0.017,
-        0.253,
-        -10.5
+        0.02,
+        -2.83
       ],
       "faces": {
         "north": {
@@ -521,258 +755,24 @@
       "rotation": {
         "origin": [
           0,
-          0.247,
+          2,
           0
         ],
         "axis": "x",
-        "angle": -2
+        "angle": -45
       }
     },
     {
-      "name": "radial-tip-e",
-      "from": [
-        10.36,
-        0.05,
-        -0.03
-      ],
-      "to": [
-        10.5,
-        0.17,
-        0.03
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          0.247,
-          0
-        ],
-        "axis": "z",
-        "angle": -2
-      }
-    },
-    {
-      "name": "radial-tip-w",
-      "from": [
-        -10.5,
-        0.05,
-        -0.03
-      ],
-      "to": [
-        -10.36,
-        0.17,
-        0.03
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          0.247,
-          0
-        ],
-        "axis": "z",
-        "angle": 2
-      }
-    },
-    {
-      "name": "radial-tip-s",
+      "name": "radial-north-tip",
       "from": [
         -0.03,
-        0.05,
-        10.36
+        0.14,
+        -2.71
       ],
       "to": [
         0.03,
-        0.17,
-        10.5
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#d"
-        }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          0.247,
-          0
-        ],
-        "axis": "x",
-        "angle": 2
-      }
-    },
-    {
-      "name": "radial-tip-n",
-      "from": [
-        -0.03,
-        0.05,
-        -10.5
-      ],
-      "to": [
         0.03,
-        0.17,
-        -10.36
+        -2.83
       ],
       "faces": {
         "north": {
@@ -833,11 +833,11 @@
       "rotation": {
         "origin": [
           0,
-          0.247,
+          2,
           0
         ],
         "axis": "x",
-        "angle": -2
+        "angle": -45
       }
     }
   ]
