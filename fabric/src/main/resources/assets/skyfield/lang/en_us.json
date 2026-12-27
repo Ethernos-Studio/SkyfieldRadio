@@ -69,5 +69,9 @@
 	"block.skyfield.tower_anchor": "Skyfield™ Tower Ground Anchor",
 	"item.skyfield.tower_section_2m": "Skyfield™ 2 m Lattice Tower Pack",
 	"item.skyfield.tower_section_5m": "Skyfield™ 5 m Lattice Tower Pack",
-	"key.skyfield.cw_key": "CW Straight Key (hold)"
+	"key.skyfield.cw_key": "CW Straight Key (hold)",
+	"item.skyfield.a_gp_070": "Skyfield™ A-GP-070 7.05 MHz Full-Size Ground Plane",
+	"block.skyfield.a_gp_070": "A-GP-070 Full-Size Ground Plane",
+	"block.skyfield.a_lv_070": "A-LV-070 Loaded Short Vertical",
+	"block.skyfield.a_ef_100": "A-EF-100 End-Fed Long Wire"
 }

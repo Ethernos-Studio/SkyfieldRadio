@@ -33,11 +33,7 @@ public final class CwBeaconBlock extends BaseEntityBlock {
 	@Override
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
 		if (!level.isClientSide() && level.getBlockEntity(pos) instanceof CwBeaconBlockEntity beacon) {
-			beacon.enabled = !beacon.enabled;
-			beacon.setChanged();
-			level.sendBlockUpdated(pos, state, state, 2);
-			if (player instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.literal(
-				"Skyfield CW 信标 7.030 MHz：" + (beacon.enabled ? "开始发送 CQ CQ DE SKYFIELD BEACON" : "停止发送")));
+			if (player instanceof ServerPlayer sp) BeaconPanelService.open(sp, beacon);
 		}
 		return InteractionResult.SUCCESS;
 	}

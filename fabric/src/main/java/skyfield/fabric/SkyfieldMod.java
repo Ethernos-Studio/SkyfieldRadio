@@ -266,6 +266,37 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Identifier A_LV_070_ID = Identifier.fromNamespaceAndPath(MOD_ID, "a_lv_070");
 	public static final Item A_LV_070_ITEM = Registry.register(BuiltInRegistries.ITEM, A_LV_070_ID,
 		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, A_LV_070_ID)).stacksTo(16), AntennaKind.HF_LV_070));
+	public static final Identifier A_GP_070_ID = Identifier.fromNamespaceAndPath(MOD_ID, "a_gp_070");
+	public static final Item A_GP_070_ITEM = Registry.register(BuiltInRegistries.ITEM, A_GP_070_ID,
+		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, A_GP_070_ID)).stacksTo(16), AntennaKind.HF_GP_070));
+	public static final GroundHfAntennaBlock A_GP_070_BLOCK = Registry.register(BuiltInRegistries.BLOCK, A_GP_070_ID,
+		new GroundHfAntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, A_GP_070_ID)), AntennaKind.HF_GP_070));
+	public static final GroundHfAntennaBlock A_LV_070_BLOCK = Registry.register(BuiltInRegistries.BLOCK, A_LV_070_ID,
+		new GroundHfAntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, A_LV_070_ID)), AntennaKind.HF_LV_070));
+	public static final GroundHfAntennaBlock A_EF_100_BLOCK = Registry.register(BuiltInRegistries.BLOCK, A_EF_100_ID,
+		new GroundHfAntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, A_EF_100_ID)), AntennaKind.HF_EF_100));
+	public static final BlockEntityType<GroundHfAntennaBlockEntity> GROUND_HF_ANTENNA_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(MOD_ID, "ground_hf_antenna"),
+		new BlockEntityType<>(GroundHfAntennaBlockEntity::new, Set.of(A_GP_070_BLOCK, A_LV_070_BLOCK, A_EF_100_BLOCK))
+	);
+	public static AntennaKind groundHfKind(net.minecraft.world.level.block.Block block) {
+		if (block == A_GP_070_BLOCK) return AntennaKind.HF_GP_070;
+		if (block == A_LV_070_BLOCK) return AntennaKind.HF_LV_070;
+		if (block == A_EF_100_BLOCK) return AntennaKind.HF_EF_100;
+		return AntennaKind.HF_LV_070;
+	}
+	public static GroundHfAntennaBlock groundBlockFor(AntennaKind kind) {
+		return switch (kind) {
+			case HF_GP_070 -> A_GP_070_BLOCK;
+			case HF_LV_070 -> A_LV_070_BLOCK;
+			case HF_EF_100 -> A_EF_100_BLOCK;
+			default -> null;
+		};
+	}
 	public static final java.util.Map<net.minecraft.world.level.block.Block, dev.groundwave.mount.MountKind> MOUNT_KINDS = new java.util.IdentityHashMap<>();
 	public static final java.util.List<Item> MOUNT_ITEMS = new java.util.ArrayList<>();
 	public static final java.util.Map<net.minecraft.world.level.block.Block, Item> MOUNT_ITEM_MAP = new java.util.IdentityHashMap<>();
@@ -581,6 +612,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(A_FD_3B_ITEM);
 					output.accept(A_EF_100_ITEM);
 					output.accept(A_LV_070_ITEM);
+					output.accept(A_GP_070_ITEM);
 					for (Item mountItem : MOUNT_ITEMS) output.accept(mountItem);
 					output.accept(MPC100_ITEM);
 					output.accept(MPC100M_ITEM);

@@ -5,7 +5,7 @@ import dev.groundwave.antenna.HalfWaveDipole;
 /** Types that can be placed on an antenna mount. GP antennas remain direct blocks. */
 public enum AntennaKind {
 	WHIP, YAGI_U4V7_15, YAGI_U5V3_15, YAGI_U7V4_15,
-	HF_DP_070, HF_IV_070, HF_FD_3B, HF_EF_100, HF_LV_070;
+	HF_DP_070, HF_IV_070, HF_FD_3B, HF_EF_100, HF_LV_070, HF_GP_070;
 
 	public boolean acceptsMount(dev.groundwave.mount.MountKind mount) {
 		return this == WHIP ? mount.acceptsWhip() : mount.acceptsYagi();
@@ -29,6 +29,7 @@ public enum AntennaKind {
 					resonantSwr(frequencyHz, 28_500_000.0, 55.0, 40.0)));
 			case HF_EF_100 -> 4.0 + 16.0 * (0.5 + 0.5 * Math.sin(frequencyHz / 3_500_000.0 * Math.PI * 1.7));
 			case HF_LV_070 -> resonantSwr(frequencyHz, 7_050_000.0, 38.0, 180.0);
+			case HF_GP_070 -> resonantSwr(frequencyHz, 7_050_000.0, 36.0, 42.0);
 		};
 	}
 
@@ -65,6 +66,11 @@ public enum AntennaKind {
 			return 0.5 + 1.2 * Math.cos(el * 2.0);
 		}
 		if (this == HF_LV_070) return -3.0;
+		if (this == HF_GP_070) {
+			double horizontal = Math.hypot(dx, dz);
+			double el = Math.atan2(Math.abs(dy), Math.max(1.0e-9, horizontal));
+			return 2.1 - 5.0 * Math.pow(el / (Math.PI / 2.0), 2.0);
+		}
 		// Rotate the world-to-target displacement into the mount's yaw/pitch frame.
 		double yaw = Math.toRadians(-yawDeg);
 		double rx = Math.cos(yaw) * dx - Math.sin(yaw) * dz;

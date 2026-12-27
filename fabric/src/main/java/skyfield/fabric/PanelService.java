@@ -247,6 +247,10 @@ final class PanelService {
 			AtuPanelService.handle(player, atu, action);
 			return;
 		}
+		if (level.getBlockEntity(pos) instanceof CwBeaconBlockEntity beacon) {
+			BeaconPanelService.handle(player, beacon, action);
+			return;
+		}
 		if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity station)) {
 			return;
 		}

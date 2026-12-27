@@ -139,16 +139,18 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 			case HF_FD_3B -> 11;
 			case HF_EF_100 -> 12;
 			case HF_LV_070 -> 13;
+			case HF_GP_070 -> 14;
 		};
 		pose.pushPose();
 		// Our generated head model's antenna seat is at Y=8.5/16=0.53125.
 		pose.translate(0.5f, 0.53125f, 0.5f);
 		switch (s.antenna) {
 			case HF_DP_070 -> pose.scale(15.84f, 1.0f, 1.5f);
-			case HF_IV_070 -> pose.scale(15.84f, 2.2f, 1.5f);
+			case HF_IV_070 -> pose.scale(15.84f, 1.0f, 1.5f);
 			case HF_FD_3B -> pose.scale(15.84f, 1.0f, 1.5f);
 			case HF_EF_100 -> pose.scale(32.0f, 1.0f, 1.5f);
 			case HF_LV_070 -> pose.scale(3.0f, 2.5f, 3.0f);
+			case HF_GP_070 -> pose.scale(8.0f, 8.0f, 8.0f);
 			default -> { }
 		}
 		submitIndex(s, models, pose, nodes, antennaIndex, s.packedLight);

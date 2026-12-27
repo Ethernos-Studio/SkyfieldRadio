@@ -69,5 +69,9 @@
 	"block.skyfield.tower_anchor": "Skyfield™ 塔基地锚",
 	"item.skyfield.tower_section_2m": "Skyfield™ 2 m 格构塔节",
 	"item.skyfield.tower_section_5m": "Skyfield™ 5 m 格构塔节",
-	"key.skyfield.cw_key": "CW 电键（按住）"
+	"key.skyfield.cw_key": "CW 电键（按住）",
+	"item.skyfield.a_gp_070": "Skyfield™ A-GP-070 7.05 MHz 全尺寸地网天线",
+	"block.skyfield.a_gp_070": "A-GP-070 全尺寸地网天线",
+	"block.skyfield.a_lv_070": "A-LV-070 加感短垂直天线",
+	"block.skyfield.a_ef_100": "A-EF-100 端馈长线天线"
 }

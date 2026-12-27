@@ -41,6 +41,9 @@
     },
     "model_index=13": {
       "model": "skyfield:block/mount/antenna_hf_lv_070"
+    },
+    "model_index=14": {
+      "model": "skyfield:block/mount/antenna_hf_gp_070"
     }
   }
 }

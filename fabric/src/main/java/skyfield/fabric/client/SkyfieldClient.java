@@ -32,6 +32,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 		});
 		BlockEntityRendererRegistry.register(SkyfieldMod.TRANSCEIVER_ENTITY, TransceiverRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.MOUNT_ENTITY, AntennaMountRenderer::new);
+		BlockEntityRendererRegistry.register(SkyfieldMod.GROUND_HF_ANTENNA_ENTITY, GroundHfAntennaRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.ADVANCED_POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_HUB_ENTITY, PowerLinkRenderer::new);
@@ -55,6 +56,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 			boolean mpc100 = data.has("kind") && "mpc_100".equals(data.get("kind").getAsString());
 			boolean mpc100m = data.has("kind") && "mpc_100m".equals(data.get("kind").getAsString());
 			boolean atu = data.has("kind") && "atu".equals(data.get("kind").getAsString());
+			boolean cwBeacon = data.has("kind") && "cw_beacon".equals(data.get("kind").getAsString());
 			if ("open".equals(op)) {
 				if (adapter) {
 					RadioAudio.stop();
@@ -87,6 +89,9 @@ public final class SkyfieldClient implements ClientModInitializer {
 				} else if (atu) {
 					RadioAudio.stop();
 					client.gui.setScreen(new AtuScreen(data));
+				} else if (cwBeacon) {
+					RadioAudio.stop();
+					client.gui.setScreen(new BeaconScreen(data));
 				} else {
 					QuickPtt.setActivePos(data.has("pos") ? data.get("pos").getAsLong() : 0L);
 					RadioAudio.start();
@@ -107,6 +112,8 @@ public final class SkyfieldClient implements ClientModInitializer {
 			} else if ((mpc100 || mpc100m) && client.gui.screen() instanceof Mpc100Screen screen) {
 				screen.update(data);
 			} else if (atu && client.gui.screen() instanceof AtuScreen screen) {
+				screen.update(data);
+			} else if (cwBeacon && client.gui.screen() instanceof BeaconScreen screen) {
 				screen.update(data);
 			} else if ("update".equals(op) && client.gui.screen() instanceof TransceiverScreen screen) {
 				screen.update(data);

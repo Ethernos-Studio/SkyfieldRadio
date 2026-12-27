@@ -1,6 +1,6 @@
 {
   "format_version": "26.3",
-  "credit": "Skyfield Radio · A-IV-070 inverted-V 7.05MHz HF antenna",
+  "credit": "Skyfield Radio · A-IV-070 7.05MHz inverted-V dipole with 1m apex mast",
   "parent": "minecraft:block/block",
   "textures": {
     "2": "skyfield:block/antenna_hf_dipole",
@@ -8,15 +8,153 @@
   },
   "elements": [
     {
+      "name": "stub-mast",
+      "from": [
+        -0.22,
+        -8,
+        -0.22
+      ],
+      "to": [
+        0.22,
+        8,
+        0.22
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        }
+      }
+    },
+    {
+      "name": "mast-sleeve",
+      "from": [
+        -0.38,
+        -8,
+        -0.38
+      ],
+      "to": [
+        0.38,
+        -5,
+        0.38
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        },
+        "east": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        },
+        "south": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        },
+        "west": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        },
+        "up": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        },
+        "down": {
+          "uv": [
+            0,
+            0,
+            16,
+            16
+          ],
+          "texture": "#y"
+        }
+      }
+    },
+    {
       "name": "arm-left",
       "from": [
         -10,
-        -2.3,
+        -8,
         -0.18
       ],
       "to": [
         -0.16,
-        0.28,
+        8,
         0.18
       ],
       "faces": {
@@ -80,12 +218,12 @@
       "name": "arm-right",
       "from": [
         0.16,
-        0.28,
+        8,
         -0.18
       ],
       "to": [
         10,
-        -2.3,
+        -8,
         0.18
       ],
       "faces": {
@@ -148,13 +286,13 @@
     {
       "name": "apex-feed",
       "from": [
-        -0.28,
-        -0.25,
+        -0.34,
+        7.2,
         -0.85
       ],
       "to": [
-        0.28,
-        0.62,
+        0.34,
+        8.5,
         0.85
       ],
       "faces": {
@@ -215,15 +353,15 @@
       }
     },
     {
-      "name": "center-insulator",
+      "name": "center-insulator-left",
       "from": [
         -0.16,
-        0.18,
+        7.3,
         -0.3
       ],
       "to": [
         -0.06,
-        0.56,
+        8.1,
         0.3
       ],
       "faces": {
@@ -284,15 +422,15 @@
       }
     },
     {
-      "name": "insulator-right",
+      "name": "center-insulator-right",
       "from": [
         0.06,
-        0.18,
+        7.3,
         -0.3
       ],
       "to": [
         0.16,
-        0.56,
+        8.1,
         0.3
       ],
       "faces": {
@@ -356,13 +494,13 @@
       "name": "end-insulator-left",
       "from": [
         -10.1,
-        -2.55,
-        -0.3
+        -8.25,
+        -0.32
       ],
       "to": [
-        -9.8,
-        -1.65,
-        0.3
+        -9.75,
+        -7.1,
+        0.32
       ],
       "faces": {
         "north": {
@@ -424,14 +562,14 @@
     {
       "name": "end-insulator-right",
       "from": [
-        9.8,
-        -2.55,
-        -0.3
+        9.75,
+        -8.25,
+        -0.32
       ],
       "to": [
         10.1,
-        -1.65,
-        0.3
+        -7.1,
+        0.32
       ],
       "faces": {
         "north": {
@@ -493,14 +631,14 @@
     {
       "name": "coax-tail",
       "from": [
-        -0.18,
-        -1.2,
-        -0.3
+        -0.2,
+        -8.2,
+        -0.28
       ],
       "to": [
-        0.18,
-        -0.25,
-        0.3
+        0.2,
+        -7.2,
+        0.28
       ],
       "faces": {
         "north": {

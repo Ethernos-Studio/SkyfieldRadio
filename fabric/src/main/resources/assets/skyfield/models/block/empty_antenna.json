@@ -1,0 +1,7 @@
+{
+  "format_version": "26.3",
+  "textures": {
+    "particle": "skyfield:block/tower_steel"
+  },
+  "elements": []
+}
