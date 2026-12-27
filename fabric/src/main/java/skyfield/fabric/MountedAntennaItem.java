@@ -28,12 +28,12 @@ public final class MountedAntennaItem extends Item {
 	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
 			Consumer<Component> consumer, TooltipFlag flag) {
 		java.util.List<String> lines = switch (kind) {
-			case HF_DP_070 -> java.util.List.of("全尺寸 7.05 MHz 半波偶极，约 19.8 m 端到端", "安装：右键三脚架/固定可调支架/塔顶支架");
-			case HF_IV_070 -> java.util.List.of("7.05 MHz 倒 V，约 19.8 m 跨度，高仰角分量", "安装：右键支架；建议用塔节架高");
-			case HF_FD_3B -> java.util.List.of("7.05 / 14.2 / 28.5 MHz 三波段扇形偶极", "安装：右键支架");
-			case HF_EF_100 -> java.util.List.of("3.5–30 MHz 端馈长线，必须用 AT-100 天调匹配", "放置：直接右键地面落地，或右键支架安装");
-			case HF_LV_070 -> java.util.List.of("2.5 m 加感短垂直，高 Q 窄带，-3 dBi 低效垂直", "放置：直接右键地面落地，或右键支架安装");
-			case HF_GP_070 -> java.util.List.of("全尺寸 7.05 MHz 地网：约 5 m 振子 + 4×5 m 地网，低仰角", "放置：直接右键地面落地，或右键支架安装");
+			case HF_DP_070 -> java.util.List.of("全尺寸 7.05 MHz 半波偶极，约 20.2 m，架高约 10 m 的 NEC 数据", "SWR 7.05 MHz 1.66；最大增益约 6.0 dBi@68°；安装：右键支架");
+			case HF_IV_070 -> java.util.List.of("7.05 MHz 倒 V：单臂 10.1 m、夹角 36°、顶点 6.5 m", "NEC 平均地面：7.05 MHz 57.5+j4.4 Ω、SWR 1.18、最大 2.0 dBi", "安装：右键支架；建议用塔节架到 6 m 以上");
+			case HF_FD_3B -> java.util.List.of("7.05 / 14.2 / 28.5 MHz 三波段扇形偶极（独立调谐振子）", "NEC 谐振：20.47 / 10.32 / 5.11 m；SWR≈1.6 / 1.4 / 1.4", "安装：右键支架");
+			case HF_EF_100 -> java.util.List.of("20.2 m 端馈半波 EFHW，49:1 unun；7/14/21/28-30 MHz 可用，其他需天调", "NEC 平均地面：7.05 MHz SWR 1.29、14.1 MHz 2.61、28.5 MHz 6.95", "放置：直接右键地面落地，或右键支架安装");
+			case HF_LV_070 -> java.util.List.of("2.5 m 加感短垂直：加载线圈 28.2 µH、Q200、4×2.5 m 地网", "NEC：7.05 MHz 10.5 Ω、SWR 4.75、效率 40.7%、最大约 -8.6 dBi", "必须用 AT-100 天调匹配；放置：直接落地或装支架");
+			case HF_GP_070 -> java.util.List.of("全尺寸 7.05 MHz 地网：10.5 m 振子 + 4×10.5 m 地网", "NEC 平均地面：7.05 MHz 39.3+j9.6 Ω、SWR 1.38、最大约 -0.45 dBi@26°", "放置：直接右键地面落地，或右键支架安装");
 			default -> java.util.List.of();
 		};
 		for (String line : lines) consumer.accept(Component.literal("§7" + line));
