@@ -1,7 +1,10 @@
 {
   "variants": {
-    "": {
+    "connected=false": {
       "model": "skyfield:block/tower_section"
+    },
+    "connected=true": {
+      "model": "skyfield:block/tower_section_connected"
     }
   }
 }

@@ -49,7 +49,14 @@ public final class TowerItem extends Item {
 			}
 		}
 		if (!level.isClientSide()) {
-			for (int i = 0; i < sections; i++) level.setBlock(base.above(i), SkyfieldMod.TOWER_SECTION.defaultBlockState(), 3);
+			for (int i = 0; i < sections; i++) {
+				level.setBlock(base.above(i), SkyfieldMod.TOWER_SECTION.defaultBlockState()
+					.setValue(TowerSectionBlock.CONNECTED, i + 1 < sections), 3);
+			}
+			if (level.getBlockState(base.below()).is(SkyfieldMod.TOWER_ANCHOR)) {
+				var below = level.getBlockState(base.below());
+				level.setBlock(base.below(), below.setValue(TowerAnchorBlock.CONNECTED, true), 3);
+			}
 			if (!player.getAbilities().instabuild) context.getItemInHand().shrink(1);
 			level.playSound(null, base, net.minecraft.sounds.SoundEvents.NETHERITE_BLOCK_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 0.7f);
 			if (player instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.literal(
