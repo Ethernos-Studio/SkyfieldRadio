@@ -41,10 +41,10 @@
 - 支架 blockstates（`blockstates/tripod_127.json`, `tripod_196`, `antenna_mount_1m`, `antenna_mount_2m`, `remote_mount_1m`, `remote_mount_2m`, `small_antenna_base`）里 `model_index=9..14` 映射到六款 HF 天线模型。
 - 落地设备 blockstates：`blockstates/a_gp_070.json`, `a_lv_070.json`, `a_ef_100.json`（指向空模型，实际由 `GroundHfAntennaRenderer` 绘制）。
 
-## ⚠️ BER 缩放
+## ⚠️ BER 缩放与坐标原点\n**所有挂架天线和落地天线模型必须以安装座 (0,0,0) 为原点（x/z 居中，y=0 在座面/地面）**；BER 会平移到支架/方块中心，不要再使用 x=8,z=8 的方块中心坐标。DP 用户版已按此规则。
 六个天线不是 1:1 方块：游戏渲染时还会按下面缩放（模型坐标单位是 1/16 m）。保留现在的坐标结构就不用改：
 - A-DP-070：X 16.16 / Y 1.0 / Z 1.5
-- A-IV-070：X 16.16 / Y 3.0 / Z 1.5（局部 y -0.5..32 → 世界顶点约 6.5 m）
+- A-IV-070：X/Y/Z 统一 16.16（局部坐标≈米；顶点 y=5.9 → 世界约 6.5 m；JSON 角度就是世界角度 36°）
 - A-FD-3B：X 16.38 / Y 6.0 / Z 1.5（局部振子 y0.6..1.58，20m/10m 振子上翘）
 - A-EF-100：X 33.15 / Y 1.0 / Z 1.5
 - A-LV-070：X 3.3 / Y 2.5 / Z 3.3
@@ -61,4 +61,5 @@ AT-100、BC-7030、塔节、地锚是正常 1:1 方块模型（16 单位 = 1 m�
 - 如果 BB 自动把 texture 路径重写成别的名字，请改回 `skyfield:block/...` 或告诉我。
 - 保留 `"parent": "minecraft:block/block"` 与 `"format_version": "26.3"`。
 - 改完直接覆盖原路径；不要另存到 Downloads 后忘记覆盖。
+
 
