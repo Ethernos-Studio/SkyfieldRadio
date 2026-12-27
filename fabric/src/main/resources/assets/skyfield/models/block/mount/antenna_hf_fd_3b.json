@@ -3,11 +3,10 @@
   "credit": "Skyfield Radio · A-FD-3B three-band fan dipole with fanned tuned elements",
   "parent": "minecraft:block/block",
   "textures": {
+    "particle": "skyfield:block/antenna_hf_dipole",
     "w": "skyfield:block/antenna_hf_dipole",
     "d": "skyfield:block/gpa_d_standard",
-    "g": "skyfield:block/gpa_g_standard",
-    "m": "skyfield:block/gpa_d_standard",
-    "particle": "skyfield:block/antenna_hf_dipole"
+    "g": "skyfield:block/gpa_g_standard"
   },
   "elements": [
     {
@@ -574,6 +573,15 @@
         0.68,
         0.16
       ],
+      "rotation": {
+        "angle": 40,
+        "axis": "z",
+        "origin": [
+          0,
+          0.64,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -629,15 +637,6 @@
           ],
           "texture": "#w"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          0.64,
-          0
-        ],
-        "axis": "z",
-        "angle": -40
       }
     },
     {
@@ -652,6 +651,15 @@
         0.68,
         0.16
       ],
+      "rotation": {
+        "angle": -40,
+        "axis": "z",
+        "origin": [
+          0,
+          0.64,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -707,15 +715,6 @@
           ],
           "texture": "#w"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          0.64,
-          0
-        ],
-        "axis": "z",
-        "angle": 40
       }
     },
     {
@@ -727,9 +726,18 @@
       ],
       "to": [
         5.95,
-        1.0,
+        1,
         0.32
       ],
+      "rotation": {
+        "angle": 40,
+        "axis": "z",
+        "origin": [
+          0,
+          0.64,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -785,15 +793,6 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          0.64,
-          0
-        ],
-        "axis": "z",
-        "angle": -40
       }
     },
     {
@@ -805,9 +804,18 @@
       ],
       "to": [
         -5.1,
-        1.0,
+        1,
         0.32
       ],
+      "rotation": {
+        "angle": -40,
+        "axis": "z",
+        "origin": [
+          0,
+          0.64,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -863,15 +871,6 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          0.64,
-          0
-        ],
-        "axis": "z",
-        "angle": 40
       }
     },
     {
@@ -886,6 +885,15 @@
         0.68,
         0.16
       ],
+      "rotation": {
+        "angle": 40,
+        "axis": "z",
+        "origin": [
+          0,
+          0.64,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -941,15 +949,6 @@
           ],
           "texture": "#w"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          0.64,
-          0
-        ],
-        "axis": "z",
-        "angle": -40
       }
     },
     {
@@ -964,6 +963,15 @@
         0.68,
         0.16
       ],
+      "rotation": {
+        "angle": -40,
+        "axis": "z",
+        "origin": [
+          0,
+          0.64,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1019,15 +1027,6 @@
           ],
           "texture": "#w"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          0.64,
-          0
-        ],
-        "axis": "z",
-        "angle": 40
       }
     },
     {
@@ -1039,9 +1038,18 @@
       ],
       "to": [
         2.95,
-        1.0,
+        1,
         0.32
       ],
+      "rotation": {
+        "angle": 40,
+        "axis": "z",
+        "origin": [
+          0,
+          0.64,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1097,15 +1105,6 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          0.64,
-          0
-        ],
-        "axis": "z",
-        "angle": -40
       }
     },
     {
@@ -1117,9 +1116,18 @@
       ],
       "to": [
         -2.15,
-        1.0,
+        1,
         0.32
       ],
+      "rotation": {
+        "angle": -40,
+        "axis": "z",
+        "origin": [
+          0,
+          0.64,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1175,15 +1183,6 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          0.64,
-          0
-        ],
-        "axis": "z",
-        "angle": 40
       }
     },
     {
@@ -1326,4 +1325,3 @@
     }
   ]
 }
-
