@@ -424,6 +424,24 @@ public final class SkyfieldMod implements ModInitializer {
 		Identifier.fromNamespaceAndPath(MOD_ID, "dl_1"),
 		new BlockEntityType<>(DuplexerBlockEntity::new, Set.of(DUPLEXER))
 	);
+	public static final Identifier AT_100_ID = Identifier.fromNamespaceAndPath(MOD_ID, "at_100");
+	public static final At100Block AT_100 = Registry.register(
+		BuiltInRegistries.BLOCK,
+		AT_100_ID,
+		new At100Block(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, AT_100_ID)))
+	);
+	public static final Item AT_100_ITEM = Registry.register(
+		BuiltInRegistries.ITEM,
+		AT_100_ID,
+		new BlockItem(AT_100, new Item.Properties()
+			.setId(ResourceKey.create(Registries.ITEM, AT_100_ID)).stacksTo(64).useBlockDescriptionPrefix())
+	);
+	public static final BlockEntityType<At100BlockEntity> AT_100_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(MOD_ID, "at_100"),
+		new BlockEntityType<>(At100BlockEntity::new, Set.of(AT_100))
+	);
 
 	@Override
 	public void onInitialize() {
@@ -537,6 +555,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(REPEATER_CONTROLLER_ITEM);
 					output.accept(BATTERY_STORAGE_ITEM);
 					output.accept(DUPLEXER_ITEM);
+					output.accept(AT_100_ITEM);
 				})
 				.build()
 		);

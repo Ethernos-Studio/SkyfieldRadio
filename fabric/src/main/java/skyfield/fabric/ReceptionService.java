@@ -282,9 +282,10 @@ final class ReceptionService {
 						+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, txAnt.getBlockPos(), rxHeightPos, tx.frequencyHz);
 			}
 			double txSwr = txAnt.swrAtCurrentModel(tx.frequencyHz);
+			double tunerLossDb = txAnt instanceof At100BlockEntity atu ? atu.insertionLossDb(tx.frequencyHz) : 0.0;
 			double eirpDbm = RfMath.wattsToDbm(tx.foldedPowerWatts())
 				- Coax.matchedLossDb(tx.txCoaxMeters(), tx.frequencyHz) - RfMath.mismatchLossDb(txSwr)
-				- tx.duplexerLossDb()
+				- tx.duplexerLossDb() - tunerLossDb
 				+ txGainDbi;
 			double receivedDbm = eirpDbm - pathLossDb + rxGainDbi - receiverCoaxLossDb;
 			double[] audio = tx.transmitAudio(samples);

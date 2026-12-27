@@ -81,6 +81,11 @@ public final class CoaxWireItem extends Item {
 				+ " 右键切换，潜行+右键连接"));
 			return InteractionResult.SUCCESS;
 		}
+		if (clickedEntity instanceof At100BlockEntity atu && pending == null) {
+			SELECTED_TRANSCEIVER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, false, "OUT"));
+			serverPlayer.sendOverlayMessage(Component.literal("已选择 AT-100 天调 ANT OUT；请用同长度同轴馈线潜行+右键连接天线"));
+			return InteractionResult.SUCCESS;
+		}
 		if (pending == null) {
 			serverPlayer.sendOverlayMessage(Component.literal("先用同轴馈线右键收发信机或 DL-1 选择端口；再潜行+右键连接"));
 			return InteractionResult.SUCCESS;
@@ -97,6 +102,22 @@ public final class CoaxWireItem extends Item {
 		}
 		boolean connected = false;
 		String targetPort = "";
+		if (serverLevel.getBlockEntity(pending.source) instanceof At100BlockEntity atu) {
+			if (!"OUT".equals(pending.port) || !(clickedEntity instanceof AntennaEndpoint)
+				|| clickedEntity instanceof At100BlockEntity) {
+				serverPlayer.sendOverlayMessage(Component.literal("AT-100 只有 ANT OUT 可以连接实际天线（需要 HT/GP/偶极等天线端点）"));
+				return InteractionResult.SUCCESS;
+			}
+			connected = atu.connectAntenna(clicked, pending.meters);
+			if (connected) {
+				SELECTED_TRANSCEIVER.remove(serverPlayer.getUUID());
+				coaxStack.shrink(1);
+				serverPlayer.sendOverlayMessage(Component.literal("已连接 " + pending.meters + " 米同轴馈线 → AT-100 ANT OUT；请把电台 ANT 接到 AT-100 ANT IN"));
+			} else {
+				serverPlayer.sendOverlayMessage(Component.literal("AT-100 的 ANT OUT 已经连接了天线"));
+			}
+			return InteractionResult.SUCCESS;
+		}
 		if (pending.duplexer) {
 			BlockEntity src = serverLevel.getBlockEntity(pending.source);
 			if (!(src instanceof DuplexerBlockEntity dl)) {

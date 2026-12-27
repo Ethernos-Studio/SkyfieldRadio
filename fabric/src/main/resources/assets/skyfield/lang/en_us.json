@@ -58,5 +58,6 @@
 	"item.skyfield.mpc_100m": "Skyfield™ MPC-100M Handheld Mount Remote Controller",
 	"block.skyfield.f4_150": "Skyfield™ F4-150 Portable HF Transceiver",
 	"block.skyfield.f4_112": "Skyfield™ F4-112 HF Transceiver",
-	"item.skyfield.a_dp_070": "Skyfield™ A-DP-070 7.05 MHz Horizontal Dipole"
+	"item.skyfield.a_dp_070": "Skyfield™ A-DP-070 7.05 MHz Horizontal Dipole",
+	"block.skyfield.at_100": "Skyfield™ AT-100 Automatic Antenna Tuner"
 }

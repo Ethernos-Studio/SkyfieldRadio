@@ -223,6 +223,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			return;
 		}
 		CoaxLinkIndex.track(level, pos);
+		if (station.txAntenna() instanceof At100BlockEntity atu) atu.observeFrequency(station.frequencyHz);
 		if (station.antennaPos != null && level.hasChunkAt(station.antennaPos)
 		&& !(level.getBlockEntity(station.antennaPos) instanceof AntennaEndpoint)
 			&& !(level.getBlockEntity(station.antennaPos) instanceof DuplexerBlockEntity)) {
@@ -426,21 +427,29 @@ public final class TransceiverBlockEntity extends BlockEntity {
 
 	private static AntennaEndpoint resolveAntenna(Level level, BlockPos endpoint) {
 		if (level == null || endpoint == null || !level.hasChunkAt(endpoint)) return null;
+		if (level.getBlockEntity(endpoint) instanceof At100BlockEntity atu) return atu.antenna() == null ? null : atu;
 		if (level.getBlockEntity(endpoint) instanceof AntennaEndpoint antenna) return antenna;
 		if (level.getBlockEntity(endpoint) instanceof DuplexerBlockEntity dl) return dl.antenna(level);
 		return null;
 	}
 
 	public int txCoaxMeters() {
-		if (this.antennaPos != null && this.level != null
-			&& this.level.getBlockEntity(this.antennaPos) instanceof DuplexerBlockEntity dl) return this.coaxMeters + dl.coaxMeters;
+		if (this.antennaPos != null && this.level != null) {
+			var ep = this.level.getBlockEntity(this.antennaPos);
+			if (ep instanceof DuplexerBlockEntity dl) return this.coaxMeters + dl.coaxMeters;
+			if (ep instanceof At100BlockEntity atu) return this.coaxMeters + atu.coaxMeters;
+		}
 		return this.coaxMeters;
 	}
 
 	public int rxCoaxMeters() {
 		BlockPos pos = this.isDuplex() ? this.rxAntennaPos : this.antennaPos;
 		int meters = this.isDuplex() ? this.rxCoaxMeters : this.coaxMeters;
-		if (pos != null && this.level != null && this.level.getBlockEntity(pos) instanceof DuplexerBlockEntity dl) return meters + dl.coaxMeters;
+		if (pos != null && this.level != null) {
+			var ep = this.level.getBlockEntity(pos);
+			if (ep instanceof DuplexerBlockEntity dl) return meters + dl.coaxMeters;
+			if (ep instanceof At100BlockEntity atu) return meters + atu.coaxMeters;
+		}
 		return meters;
 	}
 

@@ -238,6 +238,10 @@ final class PanelService {
 			MpcPanelService.sendState(player, mpc);
 			return;
 		}
+		if (level.getBlockEntity(pos) instanceof At100BlockEntity atu) {
+			AtuPanelService.handle(player, atu, action);
+			return;
+		}
 		if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity station)) {
 			return;
 		}
