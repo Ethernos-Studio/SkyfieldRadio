@@ -6,7 +6,7 @@
     "w": "skyfield:block/antenna_hf_dipole",
     "d": "skyfield:block/gpa_d_standard",
     "g": "skyfield:block/gpa_g_standard",
-    "m": "skyfield:block/gpa_t_standard",
+    "m": "skyfield:block/gpa_g_standard",
     "particle": "skyfield:block/antenna_hf_dipole"
   },
   "elements": [
