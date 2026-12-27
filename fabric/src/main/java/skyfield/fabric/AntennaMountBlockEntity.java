@@ -62,7 +62,8 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 		}
 		if (!next.acceptsMount(kind)) {
 			if (player instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.literal(
-				kind.whipOnly ? "这个小型底座只能安装鞭状天线" : "这个支架不能安装这种天线"));
+				next.directGroundOnly() ? "这是地面架设天线，不能安装到支架；请直接右键地面放置"
+					: kind.whipOnly ? "这个小型底座只能安装鞭状天线" : "这个支架不能安装这种天线"));
 			return;
 		}
 		antenna = next;
@@ -115,6 +116,15 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 
 	static void tick(Level level, BlockPos pos, BlockState state, AntennaMountBlockEntity mount) {
 		if (level.isClientSide()) return;
+		// Old saves may still have a ground-only HF antenna attached from the
+		// short-lived "everything fits mounts" build. Eject it instead of
+		// letting it act like a rotator-mounted antenna.
+		if (mount.antenna != null && mount.antenna.directGroundOnly()) {
+			ItemStack reclaimed = mount.antennaStack();
+			mount.antenna = null;
+			mount.sync();
+			if (!reclaimed.isEmpty()) net.minecraft.world.level.block.Block.popResource(level, pos.above(), reclaimed);
+		}
 		mount.previousYaw = mount.slewer.yaw();
 		mount.previousPitch = mount.slewer.pitch();
 		mount.previousHeight = mount.slewer.heightMeters();

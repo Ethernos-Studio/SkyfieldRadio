@@ -12,7 +12,13 @@ public enum AntennaKind {
 	HF_DP_070, HF_IV_070, HF_FD_3B, HF_EF_100, HF_LV_070, HF_GP_070;
 
 	public boolean acceptsMount(dev.groundwave.mount.MountKind mount) {
+		if (directGroundOnly()) return false;
 		return this == WHIP ? mount.acceptsWhip() : mount.acceptsYagi();
+	}
+
+	/** Ground-deployed HF antennas: never installed into a tripod/tower/rotator mount. */
+	public boolean directGroundOnly() {
+		return this == HF_IV_070 || this == HF_GP_070 || this == HF_LV_070 || this == HF_EF_100;
 	}
 
 	public boolean isHf() {
