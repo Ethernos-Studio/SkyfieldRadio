@@ -63,5 +63,6 @@
 	"item.skyfield.a_iv_070": "Skyfield™ A-IV-070 7.05 MHz Inverted-V Dipole",
 	"item.skyfield.a_fd_3b": "Skyfield™ A-FD-3B Three-Band Fan Dipole",
 	"item.skyfield.a_ef_100": "Skyfield™ A-EF-100 End-Fed Long Wire",
-	"item.skyfield.a_lv_070": "Skyfield™ A-LV-070 Loaded Short Vertical"
+	"item.skyfield.a_lv_070": "Skyfield™ A-LV-070 Loaded Short Vertical",
+	"block.skyfield.cw_beacon": "Skyfield™ 7.030 MHz Automatic CW Beacon"
 }

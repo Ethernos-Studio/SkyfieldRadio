@@ -346,6 +346,8 @@ final class ReceptionService {
 		if (level instanceof ServerLevel serverLevel) {
 			addHamRadioTransmitters(serverLevel, rxAntenna, rxHeightPos, receiverFrequencyHz,
 				receiverCoaxLossDb, samples, transmitters);
+			addCwBeacons(serverLevel, rxAntenna, rxHeightPos, receiverFrequencyHz,
+				receiverMode, receiverCoaxLossDb, samples, transmitters);
 		}
 		if (transmitters.isEmpty()) {
 			return null;
@@ -563,6 +565,28 @@ final class ReceptionService {
 					((UUID)row[0]).getMostSignificantBits() ^ ((UUID)row[0]).getLeastSignificantBits(), txMode));
 			} catch (RuntimeException ignored) {
 			}
+		}
+	}
+
+	private static void addCwBeacons(ServerLevel level, Vec3 rxAntenna, BlockPos rxHeightPos,
+			long receiverFrequencyHz, Mode receiverMode, double receiverCoaxLossDb, int samples,
+			List<Transmitter> out) {
+		if (receiverMode != Mode.CW) return;
+		long offsetHz = CwBeaconBlockEntity.FREQUENCY_HZ - receiverFrequencyHz;
+		if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) return;
+		for (BlockPos pos : BeaconIndex.beacons(level)) {
+			if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof CwBeaconBlockEntity beacon) || !beacon.enabled) continue;
+			Vec3 txPoint = new Vec3(pos.getX() + 0.5, pos.getY() + 1.7, pos.getZ() + 0.5);
+			double dx = rxAntenna.x - txPoint.x;
+			double dy = rxAntenna.y - txPoint.y;
+			double dz = rxAntenna.z - txPoint.z;
+			double txGainDbi = 1.5; // built-in low-power vertical wire element
+			double rxGainDbi = receiverAntennaGainDbi(level, null, -dx, -dy, -dz, receiverFrequencyHz);
+			double pathLossDb = hfPathLoss(level, txPoint, rxAntenna, pos, rxHeightPos,
+				CwBeaconBlockEntity.FREQUENCY_HZ, 5.0);
+			double receivedDbm = RfMath.wattsToDbm(5.0) + txGainDbi - pathLossDb + rxGainDbi - receiverCoaxLossDb;
+			out.add(new Transmitter(offsetHz, receivedDbm, beacon.keying(samples, level.getGameTime()),
+				pos.asLong(), Mode.CW));
 		}
 	}
 

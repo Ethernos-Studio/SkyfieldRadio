@@ -454,6 +454,22 @@ public final class SkyfieldMod implements ModInitializer {
 		Identifier.fromNamespaceAndPath(MOD_ID, "at_100"),
 		new BlockEntityType<>(At100BlockEntity::new, Set.of(AT_100))
 	);
+	public static final Identifier CW_BEACON_ID = Identifier.fromNamespaceAndPath(MOD_ID, "cw_beacon");
+	public static final CwBeaconBlock CW_BEACON = Registry.register(
+		BuiltInRegistries.BLOCK, CW_BEACON_ID,
+		new CwBeaconBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, CW_BEACON_ID)))
+	);
+	public static final Item CW_BEACON_ITEM = Registry.register(
+		BuiltInRegistries.ITEM, CW_BEACON_ID,
+		new BlockItem(CW_BEACON, new Item.Properties()
+			.setId(ResourceKey.create(Registries.ITEM, CW_BEACON_ID)).stacksTo(16).useBlockDescriptionPrefix())
+	);
+	public static final BlockEntityType<CwBeaconBlockEntity> CW_BEACON_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE,
+		Identifier.fromNamespaceAndPath(MOD_ID, "cw_beacon"),
+		new BlockEntityType<>(CwBeaconBlockEntity::new, Set.of(CW_BEACON))
+	);
 
 	@Override
 	public void onInitialize() {
@@ -572,6 +588,7 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(BATTERY_STORAGE_ITEM);
 					output.accept(DUPLEXER_ITEM);
 					output.accept(AT_100_ITEM);
+					output.accept(CW_BEACON_ITEM);
 				})
 				.build()
 		);
