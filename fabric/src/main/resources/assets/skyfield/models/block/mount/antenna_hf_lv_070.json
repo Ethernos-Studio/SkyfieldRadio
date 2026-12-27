@@ -3,11 +3,10 @@
   "credit": "Skyfield Radio · lv_070 HF antenna, rebuilt against Skyfield field-model grammar",
   "parent": "minecraft:block/block",
   "textures": {
+    "particle": "skyfield:block/antenna_hf_dipole",
     "w": "skyfield:block/antenna_hf_dipole",
     "d": "skyfield:block/gpa_d_standard",
-    "g": "skyfield:block/gpa_g_standard",
-    "m": "skyfield:block/gpa_d_standard",
-    "particle": "skyfield:block/antenna_hf_dipole"
+    "g": "skyfield:block/gpa_g_standard"
   },
   "elements": [
     {
@@ -152,7 +151,7 @@
       "name": "coax-tail",
       "from": [
         -0.22,
-        -1.0,
+        -1,
         -0.22
       ],
       "to": [
@@ -220,14 +219,14 @@
     {
       "name": "radial-hub",
       "from": [
-        -1.0,
+        -1,
         1.55,
-        -1.0
+        -1
       ],
       "to": [
-        1.0,
+        1,
         2.05,
-        1.0
+        1
       ],
       "faces": {
         "north": {
@@ -289,23 +288,23 @@
     {
       "name": "radial-east",
       "from": [
-        0.0,
-        1.76,
-        -0.1
+        0,
+        1.798,
+        7.918
       ],
       "to": [
-        12.0,
-        1.98,
-        0.1
+        12,
+        1.942,
+        8.082
       ],
       "rotation": {
+        "angle": -8,
+        "axis": "z",
         "origin": [
           0,
           1.88,
           0
-        ],
-        "axis": "z",
-        "angle": -8
+        ]
       },
       "faces": {
         "north": {
@@ -367,23 +366,23 @@
     {
       "name": "radial-west",
       "from": [
-        0.0,
-        1.76,
-        -0.1
+        0,
+        1.798,
+        7.918
       ],
       "to": [
-        -12.0,
-        1.98,
-        0.1
+        -12,
+        1.942,
+        8.082
       ],
       "rotation": {
+        "angle": 8,
+        "axis": "z",
         "origin": [
           0,
           1.88,
           0
-        ],
-        "axis": "z",
-        "angle": 8
+        ]
       },
       "faces": {
         "north": {
@@ -445,23 +444,23 @@
     {
       "name": "radial-south",
       "from": [
-        -0.1,
-        1.76,
-        0.0
+        7.945,
+        1.798,
+        0
       ],
       "to": [
-        0.1,
-        1.98,
-        12.0
+        8.055,
+        1.942,
+        12
       ],
       "rotation": {
+        "angle": 8,
+        "axis": "x",
         "origin": [
           0,
           1.88,
           0
-        ],
-        "axis": "x",
-        "angle": 8
+        ]
       },
       "faces": {
         "north": {
@@ -523,23 +522,23 @@
     {
       "name": "radial-north",
       "from": [
-        -0.1,
-        1.76,
-        0.0
+        7.945,
+        1.798,
+        0
       ],
       "to": [
-        0.1,
-        1.98,
-        -12.0
+        8.055,
+        1.942,
+        -12
       ],
       "rotation": {
+        "angle": -8,
+        "axis": "x",
         "origin": [
           0,
           1.88,
           0
-        ],
-        "axis": "x",
-        "angle": -8
+        ]
       },
       "faces": {
         "north": {
@@ -606,18 +605,18 @@
         -0.08
       ],
       "to": [
-        12.0,
+        12,
         2.15,
         0.08
       ],
       "rotation": {
+        "angle": -8,
+        "axis": "z",
         "origin": [
           0,
           1.88,
           0
-        ],
-        "axis": "z",
-        "angle": -8
+        ]
       },
       "faces": {
         "north": {
@@ -679,7 +678,7 @@
     {
       "name": "radial-insulator-w",
       "from": [
-        -12.0,
+        -12,
         1.65,
         -0.08
       ],
@@ -689,13 +688,13 @@
         0.08
       ],
       "rotation": {
+        "angle": 8,
+        "axis": "z",
         "origin": [
           0,
           1.88,
           0
-        ],
-        "axis": "z",
-        "angle": 8
+        ]
       },
       "faces": {
         "north": {
@@ -764,16 +763,16 @@
       "to": [
         0.08,
         2.15,
-        12.0
+        12
       ],
       "rotation": {
+        "angle": 8,
+        "axis": "x",
         "origin": [
           0,
           1.88,
           0
-        ],
-        "axis": "x",
-        "angle": 8
+        ]
       },
       "faces": {
         "north": {
@@ -842,16 +841,16 @@
       "to": [
         0.08,
         2.15,
-        -12.0
+        -12
       ],
       "rotation": {
+        "angle": -8,
+        "axis": "x",
         "origin": [
           0,
           1.88,
           0
-        ],
-        "axis": "x",
-        "angle": -8
+        ]
       },
       "faces": {
         "north": {
@@ -988,7 +987,7 @@
       ],
       "to": [
         1.18,
-        3.1799999999999997,
+        3.18,
         1.1
       ],
       "faces": {
@@ -1052,14 +1051,23 @@
       "name": "coil-turn-1",
       "from": [
         -1.18,
-        3.5199999999999996,
+        3.27,
         -1.1
       ],
       "to": [
         1.18,
-        3.8999999999999995,
+        3.65,
         1.1
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -0.25,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1121,14 +1129,23 @@
       "name": "coil-turn-2",
       "from": [
         -1.18,
-        4.24,
+        3.74,
         -1.1
       ],
       "to": [
         1.18,
-        4.62,
+        4.12,
         1.1
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -0.5,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1190,14 +1207,23 @@
       "name": "coil-turn-3",
       "from": [
         -1.18,
-        4.96,
+        4.21,
         -1.1
       ],
       "to": [
         1.18,
-        5.34,
+        4.59,
         1.1
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -0.75,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1259,14 +1285,23 @@
       "name": "coil-turn-4",
       "from": [
         -1.18,
-        5.68,
+        4.68,
         -1.1
       ],
       "to": [
         1.18,
-        6.06,
+        5.06,
         1.1
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -1,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1328,14 +1363,23 @@
       "name": "coil-turn-5",
       "from": [
         -1.18,
-        6.3999999999999995,
+        5.15,
         -1.1
       ],
       "to": [
         1.18,
-        6.779999999999999,
+        5.53,
         1.1
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -1.25,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1397,14 +1441,23 @@
       "name": "coil-turn-6",
       "from": [
         -1.18,
-        7.12,
+        5.62,
         -1.1
       ],
       "to": [
         1.18,
-        7.5,
+        6,
         1.1
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -1.5,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1466,14 +1519,23 @@
       "name": "coil-turn-7",
       "from": [
         -1.18,
-        7.84,
+        6.09,
         -1.1
       ],
       "to": [
         1.18,
-        8.22,
+        6.47,
         1.1
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -1.75,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1535,14 +1597,23 @@
       "name": "coil-top-cap",
       "from": [
         -0.85,
-        8.55,
+        6.55,
         -0.85
       ],
       "to": [
         0.85,
-        9.15,
+        7.15,
         0.85
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -2,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1603,15 +1674,24 @@
     {
       "name": "radiator",
       "from": [
-        -0.16,
-        9.15,
-        -0.16
+        7.945,
+        7.15,
+        7.918
       ],
       "to": [
-        0.16,
-        15.65,
-        0.16
+        8.055,
+        13.65,
+        8.082
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -2,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1673,14 +1753,23 @@
       "name": "top-cap",
       "from": [
         -0.35,
-        15.65,
+        13.65,
         -0.35
       ],
       "to": [
         0.35,
-        16.0,
+        14,
         0.35
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -2,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1689,7 +1778,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         },
         "east": {
           "uv": [
@@ -1698,7 +1787,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         },
         "south": {
           "uv": [
@@ -1707,7 +1796,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         },
         "west": {
           "uv": [
@@ -1716,7 +1805,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         },
         "up": {
           "uv": [
@@ -1725,7 +1814,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         },
         "down": {
           "uv": [
@@ -1734,7 +1823,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         }
       }
     },
@@ -1742,14 +1831,23 @@
       "name": "top-hat-x",
       "from": [
         -3.5,
-        15.0,
-        -0.12
+        15.028,
+        7.918
       ],
       "to": [
         3.5,
-        15.2,
-        0.12
+        15.172,
+        8.082
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -2,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1810,15 +1908,24 @@
     {
       "name": "top-hat-z",
       "from": [
-        -0.12,
-        15.0,
+        7.945,
+        15.028,
         -3.5
       ],
       "to": [
-        0.12,
-        15.2,
+        8.055,
+        15.172,
         3.5
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -2,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1880,14 +1987,23 @@
       "name": "top-hat-center",
       "from": [
         -0.6,
-        14.9,
+        12.9,
         -0.6
       ],
       "to": [
         0.6,
-        15.3,
+        13.3,
         0.6
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          -2,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1947,4 +2063,3 @@
     }
   ]
 }
-
