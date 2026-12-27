@@ -73,5 +73,6 @@
 	"item.skyfield.a_gp_070": "Skyfield™ A-GP-070 7.05 MHz 全尺寸地网天线",
 	"block.skyfield.a_gp_070": "A-GP-070 全尺寸地网天线",
 	"block.skyfield.a_lv_070": "A-LV-070 加感短垂直天线",
-	"block.skyfield.a_ef_100": "A-EF-100 端馈长线天线"
+	"block.skyfield.a_ef_100": "A-EF-100 端馈长线天线",
+	"block.skyfield.a_iv_070": "A-IV-070 独立落地倒 V 天线"
 }

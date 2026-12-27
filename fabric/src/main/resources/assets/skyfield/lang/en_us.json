@@ -73,5 +73,6 @@
 	"item.skyfield.a_gp_070": "Skyfield™ A-GP-070 7.05 MHz Full-Size Ground Plane",
 	"block.skyfield.a_gp_070": "A-GP-070 Full-Size Ground Plane",
 	"block.skyfield.a_lv_070": "A-LV-070 Loaded Short Vertical",
-	"block.skyfield.a_ef_100": "A-EF-100 End-Fed Long Wire"
+	"block.skyfield.a_ef_100": "A-EF-100 End-Fed Long Wire",
+	"block.skyfield.a_iv_070": "A-IV-070 Free-standing Inverted-V"
 }

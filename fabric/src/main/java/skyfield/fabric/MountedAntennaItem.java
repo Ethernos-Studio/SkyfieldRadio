@@ -29,7 +29,7 @@ public final class MountedAntennaItem extends Item {
 			Consumer<Component> consumer, TooltipFlag flag) {
 		java.util.List<String> lines = switch (kind) {
 			case HF_DP_070 -> java.util.List.of("全尺寸 7.05 MHz 半波偶极，约 20.2 m，架高约 10 m 的 NEC 数据", "官方 NEC-2D：SWR 7.05 MHz 1.61；最大增益 6.05 dBi@70°；安装：右键支架");
-			case HF_IV_070 -> java.util.List.of("7.05 MHz 倒 V：单臂 10.1 m、夹角 36°、顶点 6.5 m", "官方 NEC-2D：7.05 MHz 54.5+j4.3 Ω、SWR 1.13、最大 2.25 dBi", "安装：右键支架；建议用塔节架到 6 m 以上");
+			case HF_IV_070 -> java.util.List.of("7.05 MHz 独立落地倒 V：单臂 10.1 m、夹角 36°、顶点 6.5 m", "官方 NEC-2D：7.05 MHz 54.5+j4.3 Ω、SWR 1.13、最大 2.25 dBi", "自带 6.5 m 支撑桅/地脚，直接右键地面放置；不需要支架");
 			case HF_FD_3B -> java.util.List.of("7.05 / 14.2 / 28.5 MHz 三波段扇形偶极（独立调谐振子）", "NEC 谐振：20.47 / 10.32 / 5.11 m；SWR≈1.6 / 1.4 / 1.4", "安装：右键支架");
 			case HF_EF_100 -> java.util.List.of("20.2 m 端馈半波 EFHW，49:1 unun；7/14/21/28-30 MHz 可用，其他需天调", "官方 NEC-2D：7.05 MHz SWR 1.38、14.1 MHz 2.66、21.1 MHz 6.07、28.5 MHz 6.95", "放置：直接右键地面落地，或右键支架安装");
 			case HF_LV_070 -> java.util.List.of("2.5 m 加感短垂直：加载线圈 28.2 µH、Q200、4×2.5 m 地网", "NEC：7.05 MHz 10.5 Ω、SWR 4.75、效率 40.7%、最大约 -8.6 dBi", "必须用 AT-100 天调匹配；放置：直接落地或装支架");
@@ -42,6 +42,12 @@ public final class MountedAntennaItem extends Item {
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		if (context.getPlayer() == null) return InteractionResult.PASS;
+		if (kind == AntennaKind.HF_IV_070
+			&& context.getLevel().getBlockEntity(context.getClickedPos()) instanceof AntennaMountBlockEntity) {
+			if (context.getPlayer() instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.literal(
+				"A-IV-070 是独立落地倒 V（自带支撑桅/地脚），不需要装在支架上；请右键地面空位放置"));
+			return InteractionResult.SUCCESS;
+		}
 		if (!(context.getLevel().getBlockEntity(context.getClickedPos()) instanceof AntennaMountBlockEntity mount)) {
 			GroundHfAntennaBlock direct = SkyfieldMod.groundBlockFor(kind);
 			if (direct != null) {
@@ -57,7 +63,9 @@ public final class MountedAntennaItem extends Item {
 				context.getLevel().playSound(null, target, net.minecraft.sounds.SoundEvents.METAL_PLACE,
 					net.minecraft.sounds.SoundSource.BLOCKS, 0.8f, 0.8f);
 				if (context.getPlayer() instanceof ServerPlayer sp) sp.sendOverlayMessage(Component.literal(
-					"已直接落地架设 " + kind.name() + "；可直接接同轴，也可右键支架安装"));
+					kind == AntennaKind.HF_IV_070
+						? "已架设 A-IV-070 独立落地倒 V 桅杆；顶点 6.5 m，可直接接同轴"
+						: "已直接落地架设 " + kind.name() + "；可直接接同轴，也可右键支架安装"));
 				return InteractionResult.SUCCESS;
 			}
 			if (context.getPlayer() instanceof ServerPlayer player) {

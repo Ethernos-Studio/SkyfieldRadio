@@ -56,6 +56,7 @@ final class GroundHfAntennaRenderer implements BlockEntityRenderer<GroundHfAnten
 			case HF_GP_070 -> 14;
 			case HF_LV_070 -> 13;
 			case HF_EF_100 -> 12;
+			case HF_IV_070 -> 10;
 			default -> 12;
 		};
 		var state = SkyfieldMod.ANTENNA_MOUNT_1M.defaultBlockState().setValue(AntennaMountBlock.MODEL_INDEX, index);
@@ -69,6 +70,7 @@ final class GroundHfAntennaRenderer implements BlockEntityRenderer<GroundHfAnten
 			case HF_GP_070 -> pose.scale(16.0f, 16.0f, 16.0f);
 			case HF_LV_070 -> pose.scale(3.3f, 2.5f, 3.3f);
 			case HF_EF_100 -> pose.scale(33.15f, 1.0f, 1.5f);
+			case HF_IV_070 -> pose.scale(16.16f, 16.16f, 16.16f);
 			default -> { }
 		}
 		nodes.submitBlockModel(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), parts,

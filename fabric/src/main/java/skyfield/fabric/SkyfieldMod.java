@@ -272,6 +272,9 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final GroundHfAntennaBlock A_GP_070_BLOCK = Registry.register(BuiltInRegistries.BLOCK, A_GP_070_ID,
 		new GroundHfAntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
 			.setId(ResourceKey.create(Registries.BLOCK, A_GP_070_ID)), AntennaKind.HF_GP_070));
+	public static final GroundHfAntennaBlock A_IV_070_BLOCK = Registry.register(BuiltInRegistries.BLOCK, A_IV_070_ID,
+		new GroundHfAntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, A_IV_070_ID)), AntennaKind.HF_IV_070));
 	public static final GroundHfAntennaBlock A_LV_070_BLOCK = Registry.register(BuiltInRegistries.BLOCK, A_LV_070_ID,
 		new GroundHfAntennaBlock(BlockBehaviour.Properties.of().strength(1.5F, 4.0F).noOcclusion()
 			.setId(ResourceKey.create(Registries.BLOCK, A_LV_070_ID)), AntennaKind.HF_LV_070));
@@ -281,12 +284,13 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final BlockEntityType<GroundHfAntennaBlockEntity> GROUND_HF_ANTENNA_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
 		Identifier.fromNamespaceAndPath(MOD_ID, "ground_hf_antenna"),
-		new BlockEntityType<>(GroundHfAntennaBlockEntity::new, Set.of(A_GP_070_BLOCK, A_LV_070_BLOCK, A_EF_100_BLOCK))
+		new BlockEntityType<>(GroundHfAntennaBlockEntity::new, Set.of(A_GP_070_BLOCK, A_LV_070_BLOCK, A_EF_100_BLOCK, A_IV_070_BLOCK))
 	);
 	public static AntennaKind groundHfKind(net.minecraft.world.level.block.Block block) {
 		if (block == A_GP_070_BLOCK) return AntennaKind.HF_GP_070;
 		if (block == A_LV_070_BLOCK) return AntennaKind.HF_LV_070;
 		if (block == A_EF_100_BLOCK) return AntennaKind.HF_EF_100;
+		if (block == A_IV_070_BLOCK) return AntennaKind.HF_IV_070;
 		return AntennaKind.HF_LV_070;
 	}
 	public static GroundHfAntennaBlock groundBlockFor(AntennaKind kind) {
@@ -294,6 +298,7 @@ public final class SkyfieldMod implements ModInitializer {
 			case HF_GP_070 -> A_GP_070_BLOCK;
 			case HF_LV_070 -> A_LV_070_BLOCK;
 			case HF_EF_100 -> A_EF_100_BLOCK;
+			case HF_IV_070 -> A_IV_070_BLOCK;
 			default -> null;
 		};
 	}
