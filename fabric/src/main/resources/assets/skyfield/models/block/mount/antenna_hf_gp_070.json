@@ -3,87 +3,17 @@
   "credit": "Skyfield Radio · A-GP-070 10.5m full-size ground plane, GP-era hub/radial construction",
   "parent": "minecraft:block/block",
   "textures": {
+    "particle": "skyfield:block/antenna_hf_dipole",
     "w": "skyfield:block/antenna_hf_dipole",
     "d": "skyfield:block/gpa_d_standard",
-    "g": "skyfield:block/gpa_g_standard",
-    "m": "skyfield:block/gpa_d_standard",
-    "particle": "skyfield:block/antenna_hf_dipole"
+    "g": "skyfield:block/gpa_g_standard"
   },
   "elements": [
-    {
-      "name": "base-collar",
-      "from": [
-        -0.45,
-        0,
-        -0.45
-      ],
-      "to": [
-        0.45,
-        0.5,
-        0.45
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            15,
-            12,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "east": {
-          "uv": [
-            0,
-            12,
-            3.75,
-            16
-          ],
-          "texture": "#d"
-        },
-        "south": {
-          "uv": [
-            15,
-            12,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "west": {
-          "uv": [
-            0,
-            12,
-            3.75,
-            16
-          ],
-          "texture": "#d"
-        },
-        "up": {
-          "uv": [
-            15,
-            12,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "down": {
-          "uv": [
-            15,
-            12,
-            16,
-            16
-          ],
-          "texture": "#d"
-        }
-      }
-    },
     {
       "name": "connector-hub",
       "from": [
         -0.28,
-        0.5,
+        -0.5,
         -0.28
       ],
       "to": [
@@ -151,14 +81,14 @@
     {
       "name": "coax-tail",
       "from": [
-        -0.1,
-        -0.6,
-        -0.1
+        -0.04,
+        -0.45,
+        -0.04
       ],
       "to": [
-        0.1,
+        0.04,
         0.05,
-        0.1
+        0.04
       ],
       "faces": {
         "north": {
@@ -220,14 +150,14 @@
     {
       "name": "radial-hub",
       "from": [
-        -0.58,
+        -0.22,
         0.92,
-        -0.58
+        -0.22
       ],
       "to": [
-        0.58,
+        0.22,
         1.25,
-        0.58
+        0.22
       ],
       "faces": {
         "north": {
@@ -289,15 +219,24 @@
     {
       "name": "radial-east",
       "from": [
-        0.0,
-        1.02,
-        -0.04
+        0,
+        1.064,
+        -0.006
       ],
       "to": [
         10.5,
-        1.12,
-        0.04
+        1.076,
+        0.006
       ],
+      "rotation": {
+        "angle": -2,
+        "axis": "z",
+        "origin": [
+          0,
+          1.07,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -353,29 +292,29 @@
           ],
           "texture": "#w"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          1.07,
-          0
-        ],
-        "axis": "z",
-        "angle": -2
       }
     },
     {
       "name": "radial-west",
       "from": [
-        0.0,
-        1.02,
-        -0.04
+        0,
+        1.064,
+        -0.006
       ],
       "to": [
         -10.5,
-        1.12,
-        0.04
+        1.076,
+        0.006
       ],
+      "rotation": {
+        "angle": 2,
+        "axis": "z",
+        "origin": [
+          0,
+          1.07,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -431,29 +370,29 @@
           ],
           "texture": "#w"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          1.07,
-          0
-        ],
-        "axis": "z",
-        "angle": 2
       }
     },
     {
       "name": "radial-south",
       "from": [
-        -0.04,
-        1.02,
-        0.0
+        -0.006,
+        1.064,
+        0
       ],
       "to": [
-        0.04,
-        1.12,
+        0.006,
+        1.076,
         10.5
       ],
+      "rotation": {
+        "angle": 2,
+        "axis": "x",
+        "origin": [
+          0,
+          1.07,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -509,29 +448,29 @@
           ],
           "texture": "#w"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          1.07,
-          0
-        ],
-        "axis": "x",
-        "angle": 2
       }
     },
     {
       "name": "radial-north",
       "from": [
-        -0.04,
-        1.02,
-        0.0
+        -0.006,
+        1.064,
+        0
       ],
       "to": [
-        0.04,
-        1.12,
+        0.006,
+        1.076,
         -10.5
       ],
+      "rotation": {
+        "angle": -2,
+        "axis": "x",
+        "origin": [
+          0,
+          1.07,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -587,29 +526,29 @@
           ],
           "texture": "#w"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          1.07,
-          0
-        ],
-        "axis": "x",
-        "angle": -2
       }
     },
     {
       "name": "radial-tip-e",
       "from": [
-        10.1,
-        0.62,
-        -0.08
+        10.36,
+        0.99,
+        -0.035
       ],
       "to": [
         10.5,
-        1.35,
-        0.08
+        1.07,
+        0.035
       ],
+      "rotation": {
+        "angle": -2,
+        "axis": "z",
+        "origin": [
+          0,
+          1.07,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -665,29 +604,29 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          1.07,
-          0
-        ],
-        "axis": "z",
-        "angle": -2
       }
     },
     {
       "name": "radial-tip-w",
       "from": [
         -10.5,
-        0.62,
-        -0.08
+        0.99,
+        -0.035
       ],
       "to": [
-        -10.1,
-        1.35,
-        0.08
+        -10.36,
+        1.07,
+        0.035
       ],
+      "rotation": {
+        "angle": 2,
+        "axis": "z",
+        "origin": [
+          0,
+          1.07,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -743,29 +682,29 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          1.07,
-          0
-        ],
-        "axis": "z",
-        "angle": 2
       }
     },
     {
       "name": "radial-tip-s",
       "from": [
-        -0.08,
-        0.62,
-        10.1
+        -0.035,
+        0.99,
+        10.36
       ],
       "to": [
-        0.08,
-        1.35,
+        0.035,
+        1.07,
         10.5
       ],
+      "rotation": {
+        "angle": 2,
+        "axis": "x",
+        "origin": [
+          0,
+          1.07,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -821,29 +760,29 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          1.07,
-          0
-        ],
-        "axis": "x",
-        "angle": 2
       }
     },
     {
       "name": "radial-tip-n",
       "from": [
-        -0.08,
-        0.62,
-        -10.1
-      ],
-      "to": [
-        0.08,
-        1.35,
+        -0.035,
+        0.99,
         -10.5
       ],
+      "to": [
+        0.035,
+        1.07,
+        -10.36
+      ],
+      "rotation": {
+        "angle": -2,
+        "axis": "x",
+        "origin": [
+          0,
+          1.07,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -899,28 +838,19 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          1.07,
-          0
-        ],
-        "axis": "x",
-        "angle": -2
       }
     },
     {
       "name": "mast-insulator",
       "from": [
-        -0.14,
+        -0.05,
         1.25,
-        -0.14
+        -0.05
       ],
       "to": [
-        0.14,
+        0.05,
         5.8,
-        0.14
+        0.05
       ],
       "faces": {
         "north": {
@@ -982,15 +912,24 @@
     {
       "name": "mast-collar",
       "from": [
-        -0.26,
+        -0.085,
         5.8,
-        -0.26
+        -0.085
       ],
       "to": [
-        0.26,
+        0.085,
         6.35,
-        0.26
+        0.085
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          -0.13,
+          0,
+          -0.13
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1051,14 +990,14 @@
     {
       "name": "quarter-wave-element",
       "from": [
-        -0.06,
+        -0.006,
         6.35,
-        -0.06
+        -0.006
       ],
       "to": [
-        0.06,
+        0.006,
         10.7,
-        0.06
+        0.006
       ],
       "faces": {
         "north": {
@@ -1120,15 +1059,24 @@
     {
       "name": "element-tip",
       "from": [
-        -0.22,
+        -0.04,
         10.7,
-        -0.22
+        -0.04
       ],
       "to": [
-        0.22,
-        11.0,
-        0.22
+        0.04,
+        10.78,
+        0.04
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          -0.13,
+          0,
+          -0.13
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1137,7 +1085,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         },
         "east": {
           "uv": [
@@ -1146,7 +1094,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         },
         "south": {
           "uv": [
@@ -1155,7 +1103,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         },
         "west": {
           "uv": [
@@ -1164,7 +1112,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         },
         "up": {
           "uv": [
@@ -1173,7 +1121,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         },
         "down": {
           "uv": [
@@ -1182,10 +1130,9 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#d"
         }
       }
     }
   ]
 }
-
