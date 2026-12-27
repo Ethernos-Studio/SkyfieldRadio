@@ -147,7 +147,7 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 		switch (s.antenna) {
 			case HF_DP_070 -> pose.scale(16.16f, 1.0f, 1.5f);
 			case HF_IV_070 -> pose.scale(16.16f, 16.16f, 16.16f);
-			case HF_FD_3B -> pose.scale(16.38f, 6.0f, 1.5f);
+			case HF_FD_3B -> pose.scale(16.38f, 16.38f, 16.38f);
 			case HF_EF_100 -> pose.scale(33.15f, 1.0f, 1.5f);
 			case HF_LV_070 -> pose.scale(3.3f, 2.5f, 3.3f);
 			case HF_GP_070 -> pose.scale(16.0f, 16.0f, 16.0f);
@@ -166,3 +166,4 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 		nodes.submitBlockModel(pose, RenderTypes.entityCutout(TextureAtlas.LOCATION_BLOCKS), parts, new int[]{-1, -1, -1, -1}, light, OverlayTexture.NO_OVERLAY, 0);
 	}
 }
+
