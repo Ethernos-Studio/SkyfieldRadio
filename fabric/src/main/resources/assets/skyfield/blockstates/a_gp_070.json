@@ -1,7 +1,7 @@
 {
   "variants": {
     "": {
-      "model": "skyfield:block/empty_antenna"
+      "model": "skyfield:block/a_gp_070"
     }
   }
 }

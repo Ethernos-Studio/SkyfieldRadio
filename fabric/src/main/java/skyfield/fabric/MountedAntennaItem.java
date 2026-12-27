@@ -33,7 +33,7 @@ public final class MountedAntennaItem extends Item {
 			case HF_FD_3B -> java.util.List.of("7.05 / 14.2 / 28.5 MHz 三波段扇形偶极（独立调谐振子）", "NEC 谐振：20.47 / 10.32 / 5.11 m；SWR≈1.6 / 1.4 / 1.4", "安装：右键支架");
 			case HF_EF_100 -> java.util.List.of("20.2 m 端馈半波 EFHW，49:1 unun；7/14/21/28-30 MHz 可用，其他需天调", "官方 NEC-2D：7.05 MHz SWR 1.38、14.1 MHz 2.66、21.1 MHz 6.07、28.5 MHz 6.95", "地面架设：直接右键地面放置，不能安装到支架");
 			case HF_LV_070 -> java.util.List.of("2.5 m 加感短垂直：加载线圈 28.2 µH、Q200、4×2.5 m 地网", "NEC：7.05 MHz 10.5 Ω、SWR 4.75、效率 40.7%、最大约 -8.6 dBi", "地面架设，不能安装到支架；必须用 AT-100 天调匹配");
-			case HF_GP_070 -> java.util.List.of("全尺寸 7.05 MHz 地网：10.5 m 振子 + 4×10.5 m 地网", "官方 NEC-2D：7.05 MHz 39.4+j9.7 Ω、SWR 1.38、最大约 -0.46 dBi@26°", "地面架设：直接右键地面放置，不能安装到支架");
+			case HF_GP_070 -> java.util.List.of("7.05 MHz 全尺寸地网：电气模型 10.5 m 振子 + 4×10.5 m 地网", "官方 NEC-2D：7.05 MHz 39.4+j9.7 Ω、SWR 1.38、最大约 -0.46 dBi@26°", "GP144 式静态方块模型（约 2 m 视觉高度）；直接右键地面放置，不能安装到支架");
 			default -> java.util.List.of();
 		};
 		for (String line : lines) consumer.accept(Component.literal("§7" + line));

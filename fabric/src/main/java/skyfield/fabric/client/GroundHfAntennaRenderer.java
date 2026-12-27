@@ -51,6 +51,8 @@ final class GroundHfAntennaRenderer implements BlockEntityRenderer<GroundHfAnten
 
 	@Override
 	public void submit(State s, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera) {
+		// A-GP-070 is now a real static block model (GP144-style), not BER.
+		if (s.kind == AntennaKind.HF_GP_070) return;
 		BlockStateModelSet models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
 		int index = switch (s.kind) {
 			case HF_GP_070 -> 14;
