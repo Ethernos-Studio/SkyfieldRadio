@@ -25,10 +25,10 @@ public final class GroundHfAntennaBlock extends BaseEntityBlock {
 	@Override protected RenderShape getRenderShape(BlockState state) { return RenderShape.MODEL; }
 	private VoxelShape shape() {
 		return switch (kind) {
-			// A-GP-070: static GP144-style model; hitbox mirrors its base + radiator.
+			// A-GP-070 hybrid: static GP144-style base + full-size BER radiator.
 			case HF_GP_070 -> Shapes.or(
-				box(6.5, 0, 6.5, 9.5, 3.5, 9.5),
-				box(7.55, 3.5, 7.55, 8.45, 32.6, 8.45));
+				box(6.5, 0, 6.5, 9.5, 3.9, 9.5),
+				box(7.7, 3.9, 7.7, 8.3, 172.5, 8.3));
 			// IV: ground foot + full-height 6.5m mast (arms like GP144 radials are not collided)
 			case HF_IV_070 -> Shapes.or(
 				box(1.6, 0, 1.6, 14.4, 6.4, 14.4),
