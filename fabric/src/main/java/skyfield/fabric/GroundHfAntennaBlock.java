@@ -26,8 +26,8 @@ public final class GroundHfAntennaBlock extends BaseEntityBlock {
 		return switch (kind) {
 			// IV: 0.8m wide, 0.4m tall ground mast foot
 			case HF_IV_070 -> box(2, 0, 2, 14, 6.5, 14);
-			// GP: 0.9m base collar, 0.5m tall
-			case HF_GP_070 -> box(1, 0, 1, 15, 8, 15);
+			// GP: small base plate ~0.44m, ~0.3m tall feed hub (no thick mast)
+			case HF_GP_070 -> box(5, 0, 5, 11, 5, 11);
 			// LV: 0.56m base collar, 0.13m tall
 			case HF_LV_070 -> box(4, 0, 4, 12, 3, 12);
 			// EF: 49:1 unun at block origin; long wire has no collision
