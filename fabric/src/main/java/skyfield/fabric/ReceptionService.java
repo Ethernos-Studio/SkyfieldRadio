@@ -270,10 +270,24 @@ final class ReceptionService {
 			double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
 			double txGainDbi = txAnt.gainDbiToward(dx, dy, dz, tx.frequencyHz);
 			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
+			Skywave.Result hfSky = tx.frequencyHz >= Skywave.MIN_HF_HZ && tx.frequencyHz <= Skywave.MAX_HF_HZ
+				? skywaveFor(level, txAntenna, rxAntenna, tx.frequencyHz) : null;
+			if (hfSky != null && hfSky.supported()) {
+				double horizontal = Math.hypot(dx, dz);
+				if (horizontal > 1.0e-6) {
+					double el = hfSky.takeoffElevationRad();
+					double ux = dx / horizontal, uz = dz / horizontal;
+					double sx = ux * Math.cos(el), sy = Math.sin(el), sz = uz * Math.cos(el);
+					txGainDbi = txAnt.gainDbiToward(sx * 32.0, sy * 32.0, sz * 32.0, tx.frequencyHz);
+					rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos,
+						-sx * 32.0, sy * 32.0, -sz * 32.0, receiverFrequencyHz);
+				}
+			}
 			double pathLossDb;
 			if (tx.frequencyHz >= Skywave.MIN_HF_HZ && tx.frequencyHz <= Skywave.MAX_HF_HZ) {
-				pathLossDb = hfPathLoss(level, txAntenna, rxAntenna, txAnt.getBlockPos(), rxHeightPos,
-					tx.frequencyHz, tx.foldedPowerWatts());
+				pathLossDb = hfSky != null && hfSky.supported() ? hfSky.lossDb()
+					: hfPathLoss(level, txAntenna, rxAntenna, txAnt.getBlockPos(), rxHeightPos,
+						tx.frequencyHz, tx.foldedPowerWatts());
 			} else {
 				Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos,
 					tx.frequencyHz, tx.foldedPowerWatts());
@@ -608,15 +622,19 @@ final class ReceptionService {
 		double dx = rx.x - tx.x;
 		double dy = rx.y - tx.y;
 		double dz = rx.z - tx.z;
-		double horizontalDistance = Math.hypot(dx, dz);
-		Skywave.Profile profile = level.getSkyDarken() < 4 ? Skywave.Profile.DAY : Skywave.Profile.NIGHT;
-		Skywave.Result sky = Skywave.evaluate(frequencyHz, horizontalDistance * HF_VIRTUAL_SCALE, profile);
+		Skywave.Result sky = skywaveFor(level, tx, rx, frequencyHz);
 		if (sky.supported()) return sky.lossDb();
 		Double gatewayLoss = groundwaveVhfLoss(level, tx, rx, rxPos, frequencyHz, foldedPowerWatts);
 		if (gatewayLoss != null) return gatewayLoss;
 		double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
 		return FresnelDiffraction.freeSpaceLossDb(distance, frequencyHz)
 			+ terrainDiffractionLossDb(level, tx, rx, txPos, rxPos, frequencyHz);
+	}
+
+	private static Skywave.Result skywaveFor(Level level, Vec3 tx, Vec3 rx, long frequencyHz) {
+		double horizontalDistance = Math.hypot(rx.x - tx.x, rx.z - tx.z);
+		Skywave.Profile profile = level.getSkyDarken() < 4 ? Skywave.Profile.DAY : Skywave.Profile.NIGHT;
+		return Skywave.evaluate(frequencyHz, horizontalDistance * HF_VIRTUAL_SCALE, profile);
 	}
 
 	private static double blockAntennaGainDbi(Level level, BlockPos antennaPos, double dx, double dy, double dz, long frequencyHz) {
