@@ -63,6 +63,8 @@ final class ReceptionService {
 	private static final Map<Long, SMeterAgc> BLOCK_METERS = new HashMap<>();
 	private static final Map<UUID, SMeterAgc> HANDHELD_METERS = new HashMap<>();
 	private static final Map<Long, FmState> FM_STATES = new HashMap<>();
+	/** Persistent per-receiver IF filter state; rebuilding it every 50 ms frame caused a 20 Hz boundary click. */
+	private static final Map<Long, ComplexLowPass> HF_FILTERS = new HashMap<>();
 	private static final double FM_CAPTURE_RATIO_DB = 6.0;
 	private static volatile long lastCoChannelLogTick = Long.MIN_VALUE;
 
@@ -415,9 +417,12 @@ final class ReceptionService {
 		// sidebands (0..4.5 kHz), which distorts the envelope at zero beat.
 		// Keep the pre-envelope AM path nearly flat; reject adjacent channels
 		// gently after envelope detection instead.
-		ComplexLowPass ifFilter = receiverMode == Mode.AM
-			? new ComplexLowPass(8_000.0, SAMPLE_RATE, 1)
-			: new ComplexLowPass(ifCutoff, SAMPLE_RATE, 4);
+		if (HF_FILTERS.size() > 512) HF_FILTERS.clear();
+		long hfFilterKey = noiseSeed * 0x9E3779B97F4A7C15L + receiverMode.ordinal();
+		ComplexLowPass ifFilter = HF_FILTERS.computeIfAbsent(hfFilterKey,
+			ignored -> receiverMode == Mode.AM
+				? new ComplexLowPass(8_000.0, SAMPLE_RATE, 1)
+				: new ComplexLowPass(ifCutoff, SAMPLE_RATE, 4));
 		Complex[] filtered = ifFilter.process(baseband);
 		// AM envelope detection is defined for a unit-amplitude carrier. The
 		// received baseband is scaled to real dBm power, so normalise by its
@@ -635,6 +640,7 @@ final class ReceptionService {
 		double alpha = 1.0 - Math.exp(-2.0 * Math.PI * cutoffHz / SAMPLE_RATE);
 		double[] state = new double[Math.max(1, stages)];
 		double[] out = new double[input.length];
+		if (input.length > 0) java.util.Arrays.fill(state, input[0]);
 		for (int i = 0; i < input.length; i++) {
 			double x = input[i];
 			for (int s = 0; s < state.length; s++) {
@@ -663,7 +669,7 @@ final class ReceptionService {
 	/** Voice-band DC block + RMS normalisation for SSB/AM after product detection. */
 	private static double[] conditionHfAudio(double[] input) {
 		double[] out = new double[input.length];
-		double prevIn = 0.0, prevOut = 0.0;
+		double prevIn = input.length > 0 ? input[0] : 0.0, prevOut = 0.0;
 		double sum = 0.0;
 		for (int i = 0; i < input.length; i++) {
 			double y = input[i] - prevIn + 0.997 * prevOut;
