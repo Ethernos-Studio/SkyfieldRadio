@@ -37,7 +37,7 @@ public final class MountedAntennaItem extends Item {
 			case HF_FD_3B -> java.util.List.of("40/20/10 m 三波段扇形偶极，真实两端子共馈（含互耦）", "NEC-2：7.05/14.2/28.5 MHz 为 1.23 / 2.00 / 1.68；最大 7.51/8.04/11.54 dBi", "10 m 段较窄：28.0/29.7 MHz SWR≈4.1/4.3，建议 AT-100；安装：右键支架");
 			case HF_EF_100 -> java.util.List.of("20.2 m 端馈半波，49:1 unun，6 m 高支撑，2 m 垂直地网", "NEC-2（49:1 后）：7.05 MHz 1.38、14.1 2.74、21.1 6.03、28.5 6.80", "40/20 m 可直接使用或用 AT-100；10/15 m 需 AT-100；80/30/17/12 m 不可用");
 			case HF_LV_070 -> java.util.List.of("2.36 m 加感短垂直 + 顶帽 + 4×2.475 m 地网（按当前外观）", "NEC-2：17.33 µH、Q200 线圈；7.05 MHz 9.16 Ω、SWR 5.46、效率 58.1%、最大 -6.63 dBi@30°", "地面架设，不能装支架；必须用 AT-100 天调匹配");
-			case HF_GP_070 -> java.util.List.of("2 m 高馈电、10.4 m 垂直振子、4×10.5 m 全尺寸地网（下倾 9.5°，末端离地 0.27 m）", "NEC-2：7.05 MHz 47.7+j1.4 Ω、SWR 1.06；最大 -0.36 dBi@25°；7.0–7.3 MHz SWR 1.10–1.65", "GP144 式静态底座/2 m 桅杆 + HamRadio 式 BER 振子/地网；直接落地，不能装支架");
+			case HF_GP_070 -> java.util.List.of("2 m 高馈电、10.4 m 垂直振子、4×10.5 m 全尺寸地网（下倾 9.5°，末端离地 0.27 m）", "NEC-2：7.05 MHz 47.7+j1.4 Ω、SWR 1.06；最大约 -0.4 dBi@25°；7.0–7.3 MHz SWR 1.10–1.65", "GP144 式静态底座/2 m 桅杆 + HamRadio 式 BER 振子/地网；直接落地，不能装支架");
 			default -> java.util.List.of();
 		};
 		for (String line : lines) consumer.accept(Component.literal("§7" + line));
