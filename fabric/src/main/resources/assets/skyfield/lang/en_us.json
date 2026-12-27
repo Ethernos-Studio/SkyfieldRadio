@@ -59,5 +59,9 @@
 	"block.skyfield.f4_150": "Skyfield™ F4-150 Portable HF Transceiver",
 	"block.skyfield.f4_112": "Skyfield™ F4-112 HF Transceiver",
 	"item.skyfield.a_dp_070": "Skyfield™ A-DP-070 7.05 MHz Horizontal Dipole",
-	"block.skyfield.at_100": "Skyfield™ AT-100 Automatic Antenna Tuner"
+	"block.skyfield.at_100": "Skyfield™ AT-100 Automatic Antenna Tuner",
+	"item.skyfield.a_iv_070": "Skyfield™ A-IV-070 7.05 MHz Inverted-V Dipole",
+	"item.skyfield.a_fd_3b": "Skyfield™ A-FD-3B Three-Band Fan Dipole",
+	"item.skyfield.a_ef_100": "Skyfield™ A-EF-100 End-Fed Long Wire",
+	"item.skyfield.a_lv_070": "Skyfield™ A-LV-070 Loaded Short Vertical"
 }

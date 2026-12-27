@@ -59,5 +59,9 @@
 	"block.skyfield.f4_150": "Skyfield™ F4-150 便携短波收发信机",
 	"block.skyfield.f4_112": "Skyfield™ F4-112 短波收发信机",
 	"item.skyfield.a_dp_070": "Skyfield™ A-DP-070 7.05 MHz 水平偶极天线",
-	"block.skyfield.at_100": "Skyfield™ AT-100 自动天线调谐器"
+	"block.skyfield.at_100": "Skyfield™ AT-100 自动天线调谐器",
+	"item.skyfield.a_iv_070": "Skyfield™ A-IV-070 7.05 MHz 倒 V 偶极天线",
+	"item.skyfield.a_fd_3b": "Skyfield™ A-FD-3B 三波段扇形偶极天线",
+	"item.skyfield.a_ef_100": "Skyfield™ A-EF-100 端馈长线天线",
+	"item.skyfield.a_lv_070": "Skyfield™ A-LV-070 加感短垂直天线"
 }

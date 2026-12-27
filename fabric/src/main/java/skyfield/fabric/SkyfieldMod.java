@@ -254,6 +254,18 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Identifier A_DP_070_ID = Identifier.fromNamespaceAndPath(MOD_ID, "a_dp_070");
 	public static final Item A_DP_070_ITEM = Registry.register(BuiltInRegistries.ITEM, A_DP_070_ID,
 		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, A_DP_070_ID)).stacksTo(16), AntennaKind.HF_DP_070));
+	public static final Identifier A_IV_070_ID = Identifier.fromNamespaceAndPath(MOD_ID, "a_iv_070");
+	public static final Item A_IV_070_ITEM = Registry.register(BuiltInRegistries.ITEM, A_IV_070_ID,
+		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, A_IV_070_ID)).stacksTo(16), AntennaKind.HF_IV_070));
+	public static final Identifier A_FD_3B_ID = Identifier.fromNamespaceAndPath(MOD_ID, "a_fd_3b");
+	public static final Item A_FD_3B_ITEM = Registry.register(BuiltInRegistries.ITEM, A_FD_3B_ID,
+		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, A_FD_3B_ID)).stacksTo(16), AntennaKind.HF_FD_3B));
+	public static final Identifier A_EF_100_ID = Identifier.fromNamespaceAndPath(MOD_ID, "a_ef_100");
+	public static final Item A_EF_100_ITEM = Registry.register(BuiltInRegistries.ITEM, A_EF_100_ID,
+		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, A_EF_100_ID)).stacksTo(16), AntennaKind.HF_EF_100));
+	public static final Identifier A_LV_070_ID = Identifier.fromNamespaceAndPath(MOD_ID, "a_lv_070");
+	public static final Item A_LV_070_ITEM = Registry.register(BuiltInRegistries.ITEM, A_LV_070_ID,
+		new MountedAntennaItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, A_LV_070_ID)).stacksTo(16), AntennaKind.HF_LV_070));
 	public static final java.util.Map<net.minecraft.world.level.block.Block, dev.groundwave.mount.MountKind> MOUNT_KINDS = new java.util.IdentityHashMap<>();
 	public static final java.util.List<Item> MOUNT_ITEMS = new java.util.ArrayList<>();
 	public static final java.util.Map<net.minecraft.world.level.block.Block, Item> MOUNT_ITEM_MAP = new java.util.IdentityHashMap<>();
@@ -526,6 +538,10 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(A_Y_U5V3_15_ITEM);
 					output.accept(A_Y_U7V4_15_ITEM);
 					output.accept(A_DP_070_ITEM);
+					output.accept(A_IV_070_ITEM);
+					output.accept(A_FD_3B_ITEM);
+					output.accept(A_EF_100_ITEM);
+					output.accept(A_LV_070_ITEM);
 					for (Item mountItem : MOUNT_ITEMS) output.accept(mountItem);
 					output.accept(MPC100_ITEM);
 					output.accept(MPC100M_ITEM);
