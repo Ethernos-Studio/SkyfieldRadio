@@ -4,7 +4,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "2": "skyfield:block/antenna_hf_dipole",
-    "y": "skyfield:block/antenna_yagi"
+    "y": "skyfield:block/antenna_yagi",
+    "particle": "skyfield:block/antenna_hf_dipole"
   },
   "elements": [
     {

@@ -3,7 +3,8 @@
   "credit": "Skyfield Radio · BC-7030 professional 7.030MHz CW beacon exciter",
   "parent": "minecraft:block/block",
   "textures": {
-    "b": "skyfield:block/cw_beacon_panel"
+    "b": "skyfield:block/cw_beacon_panel",
+    "particle": "skyfield:block/cw_beacon_panel"
   },
   "elements": [
     {

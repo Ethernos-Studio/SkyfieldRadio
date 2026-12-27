@@ -3,7 +3,8 @@
   "credit": "Skyfield Radio · galvanised tower ground anchor",
   "parent": "minecraft:block/block",
   "textures": {
-    "t": "skyfield:block/tower_steel"
+    "t": "skyfield:block/tower_steel",
+    "particle": "skyfield:block/tower_steel"
   },
   "elements": [
     {

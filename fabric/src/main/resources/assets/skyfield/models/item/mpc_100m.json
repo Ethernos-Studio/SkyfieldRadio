@@ -5,7 +5,8 @@
   "textures": {
     "body": "skyfield:block/mount_motor",
     "screen": "skyfield:block/mount_base",
-    "buttons": "skyfield:block/mount_hardware"
+    "buttons": "skyfield:block/mount_hardware",
+    "particle": "skyfield:block/mount_motor"
   },
   "elements": [
     {

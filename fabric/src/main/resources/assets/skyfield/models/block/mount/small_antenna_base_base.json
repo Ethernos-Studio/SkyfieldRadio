@@ -4,7 +4,8 @@
   "parent": "minecraft:block/block",
   "textures": {
     "2": "skyfield:block/mount_base",
-    "4": "skyfield:block/mount_hardware"
+    "4": "skyfield:block/mount_hardware",
+    "particle": "skyfield:block/mount_base"
   },
   "elements": [
     {

@@ -3,7 +3,8 @@
   "credit": "Skyfield Radio · f4_150 dedicated HF transceiver model",
   "parent": "minecraft:block/block",
   "textures": {
-    "hf": "skyfield:block/hf_radio_panel"
+    "hf": "skyfield:block/hf_radio_panel",
+    "particle": "skyfield:block/hf_radio_panel"
   },
   "elements": [
     {

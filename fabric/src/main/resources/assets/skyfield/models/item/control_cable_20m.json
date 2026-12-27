@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "skyfield:item/control_cable_20m"
+    "layer0": "skyfield:item/control_cable_20m",
+    "particle": "skyfield:item/control_cable_20m"
   }
 }

@@ -3,7 +3,8 @@
   "credit": "Skyfield Radio · 1m galvanised lattice tower section",
   "parent": "minecraft:block/block",
   "textures": {
-    "t": "skyfield:block/tower_steel"
+    "t": "skyfield:block/tower_steel",
+    "particle": "skyfield:block/tower_steel"
   },
   "elements": [
     {

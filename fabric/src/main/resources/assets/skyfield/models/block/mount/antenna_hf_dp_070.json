@@ -3,7 +3,8 @@
   "credit": "Skyfield Radio · A-DP-070 horizontal HF dipole for mounts",
   "parent": "minecraft:block/block",
   "textures": {
-    "2": "skyfield:block/antenna_hf_dipole"
+    "2": "skyfield:block/antenna_hf_dipole",
+    "particle": "skyfield:block/antenna_hf_dipole"
   },
   "elements": [
     {

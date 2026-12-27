@@ -1,6 +1,7 @@
 {
   "parent": "minecraft:item/generated",
   "textures": {
-    "layer0": "skyfield:item/cable_tool"
+    "layer0": "skyfield:item/cable_tool",
+    "particle": "skyfield:item/cable_tool"
   }
 }

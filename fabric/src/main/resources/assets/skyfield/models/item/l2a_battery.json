@@ -1,9 +1,10 @@
 {
-	"format_version": "26.3",
-	"credit": "Made with Blockbench",
-	"parent": "minecraft:item/generated",
-	"textures": {
-		"layer0": "skyfield:item/l2a_battery"
-	},
-	"display": {}
+  "format_version": "26.3",
+  "credit": "Made with Blockbench",
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "skyfield:item/l2a_battery",
+    "particle": "skyfield:item/l2a_battery"
+  },
+  "display": {}
 }

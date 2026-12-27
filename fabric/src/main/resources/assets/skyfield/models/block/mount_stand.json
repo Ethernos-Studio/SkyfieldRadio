@@ -3,7 +3,8 @@
   "credit": "Skyfield Radio · antenna mount base placeholder",
   "parent": "minecraft:block/block",
   "textures": {
-    "2": "skyfield:block/antenna_standard"
+    "2": "skyfield:block/antenna_standard",
+    "particle": "skyfield:block/antenna_standard"
   },
   "elements": [
     {
