@@ -1,28 +1,28 @@
 package skyfield.fabric;
 
-import dev.groundwave.antenna.DipoleGeometry;
 import dev.groundwave.antenna.GroundPlaneGeometry;
-import dev.groundwave.antenna.HalfWaveDipole;
+import dev.groundwave.antenna.WhipGeometry;
 import dev.groundwave.antenna.YagiGeometry;
 import net.minecraft.core.Direction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 public final class AntennaBlockEntity extends BlockEntity implements AntennaEndpoint {
 	/** Nominal radiating-element length of A-I-0487 (48.7 cm); only this antenna uses this value. */
 	public static final double ELECTRICAL_ELEMENT_LENGTH_M = 0.487;
-	/** Physically shortened half-wave dipole tuned near the 2 m calling frequency. */
-	public static final DipoleGeometry GEOMETRY = new DipoleGeometry(0.9786, 0.001);
-	// A-GP-144: lambda/4 ground plane, 4 radials, 2 m design (145.5 MHz).
-	public static final GroundPlaneGeometry GP_144 = new GroundPlaneGeometry(145_500_000.0, 0.5152, 36.0, 14.0, 2.15, 4);
-	// A-GP-185: approximate 5/8 lambda ground plane, 5 radials, 2 m design.
-	public static final GroundPlaneGeometry GP_185 = new GroundPlaneGeometry(145_500_000.0, 1.2879, 55.0, 7.0, 3.5, 5);
+	/** A-I-0487 48.7 cm mobile whip, NEC-2 model over average ground. */
+	public static final WhipGeometry GEOMETRY = WhipGeometry.A_I_0487;
+	// A-GP-144: quarter-wave ground plane, 4 drooping radials (NEC-2).
+	public static final GroundPlaneGeometry GP_144 = GroundPlaneGeometry.AGP_144;
+	// A-GP-185: 5/8-wave ground plane, 5 drooping radials, Q100 base coil (NEC-2).
+	public static final GroundPlaneGeometry GP_185 = GroundPlaneGeometry.AGP_185;
 	public static final YagiGeometry YAGI_U4V7_15 = YagiGeometry.aYU4V7_15();
 	public static final YagiGeometry YAGI_U5V3_15 = YagiGeometry.aYU5V3_15();
 	public static final YagiGeometry YAGI_U7V4_15 = YagiGeometry.aYU7V4_15();
 	public static final double DEFAULT_SWR = GEOMETRY.swr50(145_500_000.0);
-	public static final double DEFAULT_GAIN_DBI = 2.15;
+	public static final double DEFAULT_GAIN_DBI = GEOMETRY.gainDbi();
 
 	public AntennaBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.ANTENNA_ENTITY, pos, state);
@@ -30,6 +30,15 @@ public final class AntennaBlockEntity extends BlockEntity implements AntennaEndp
 
 	public static double swrAt(long frequencyHz) {
 		return GEOMETRY.swr50(frequencyHz);
+	}
+
+	/** Handheld A-B-0487 rubber-duck model (radio-body counterpoise + base coil). */
+	public static double handheldSwrAt(long frequencyHz) {
+		return WhipGeometry.A_B_0487.swr50(frequencyHz);
+	}
+
+	public static double handheldGainDbiToward(double dx, double dy, double dz) {
+		return WhipGeometry.A_B_0487.gainDbiToward(dx, dy, dz);
 	}
 
 	public double swrAtCurrentModel(long frequencyHz) {
@@ -61,7 +70,7 @@ public final class AntennaBlockEntity extends BlockEntity implements AntennaEndp
 				: block == SkyfieldMod.A_Y_U5V3_15 ? YAGI_U5V3_15 : YAGI_U7V4_15;
 			return yagi.gainDbiToward(frequencyHz, dx, dy, dz, fx, fz);
 		}
-		return HalfWaveDipole.gainDbi(dx, dy, dz);
+		return GEOMETRY.gainDbiToward(dx, dy, dz);
 	}
 
 	public double electricalElementLengthMeters() {
@@ -69,5 +78,17 @@ public final class AntennaBlockEntity extends BlockEntity implements AntennaEndp
 		if (block == SkyfieldMod.AGP_144) return GP_144.elementLengthMeters();
 		if (block == SkyfieldMod.AGP_185) return GP_185.elementLengthMeters();
 		return ELECTRICAL_ELEMENT_LENGTH_M;
+	}
+
+	@Override
+	public Vec3 feedPoint() {
+		var block = this.getBlockState().getBlock();
+		double height;
+		if (block == SkyfieldMod.AGP_144) height = 1.25625;
+		else if (block == SkyfieldMod.AGP_185) height = 2.0375;
+		else if (block == SkyfieldMod.A_Y_U4V7_15 || block == SkyfieldMod.A_Y_U5V3_15
+				|| block == SkyfieldMod.A_Y_U7V4_15) height = 1.953;
+		else height = GEOMETRY.feedHeightMeters();
+		return new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + height, worldPosition.getZ() + 0.5);
 	}
 }

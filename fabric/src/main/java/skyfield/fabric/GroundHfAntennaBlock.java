@@ -32,8 +32,8 @@ public final class GroundHfAntennaBlock extends BaseEntityBlock {
 			// A-GP-070 hybrid: static GP144-style base + full-size BER radiator.
 			case HF_GP_070 -> Shapes.or(
 				box(6.5, 0, 6.5, 9.5, 3.2, 9.5),
-				box(7.7, 3.2, 7.7, 8.3, 202.9, 8.3));
-			// IV: ground foot + full-height 6.5m mast (arms like GP144 radials are not collided)
+				box(7.7, 3.2, 7.7, 8.3, 199.7, 8.3));
+			// IV: ground foot + 6.5m hub/mast (the wire apex is ~5.96m; arms are not collided)
 			case HF_IV_070 -> Shapes.or(
 				box(1.6, 0, 1.6, 14.4, 6.4, 14.4),
 				box(7.85, 6.4, 7.85, 8.15, 105.6, 8.15));
@@ -41,11 +41,13 @@ public final class GroundHfAntennaBlock extends BaseEntityBlock {
 			case HF_LV_070 -> Shapes.or(
 				box(3.5, 0, 3.5, 12.5, 2.2, 12.5),
 				box(4.35, 2.2, 4.35, 11.65, 40.0, 11.65));
-			// EF: unun + actual 20.2m wire and 2m counterpoise as thin traversable boxes.
+			// EF: 6m support mast + unun + 20.2m wire at 6m + 2m counterpoise running north.
 			case HF_EF_100 -> Shapes.or(
-				box(4.8, 0, 6.4, 11.2, 4.5, 9.6),
-				box(8.0, 41.4, 7.75, 331.0, 41.9, 8.25),   // long wire to +20.2m
-				box(-24.0, 29.8, 7.75, 8.0, 30.3, 8.25));  // 2m counterpoise
+				box(5.7, 0, 5.7, 10.3, 1.0, 10.3),        // base plate
+				box(7.4, 0, 7.4, 8.6, 89.6, 8.6),          // 5.6m mast
+				box(5.1, 89.6, 6.6, 10.9, 97.0, 9.4),      // 49:1 unun near the top
+				box(8.0, 95.6, 7.75, 331.2, 96.4, 8.25),   // 20.2m wire at y=6m
+				box(7.75, 94.8, -24.0, 8.25, 95.2, 8.0)); // 2m counterpoise at y=6m to the north
 			default -> box(5.5, 0, 5.5, 10.5, 2.0, 10.5);
 		};
 	}

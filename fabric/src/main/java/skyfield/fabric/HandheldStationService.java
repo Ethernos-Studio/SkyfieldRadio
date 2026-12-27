@@ -70,7 +70,7 @@ final class HandheldStationService {
 	}
 
 	static double foldedPowerWatts(ItemStack stack) {
-		double swr = hasAntenna(stack) ? AntennaBlockEntity.swrAt(frequency(stack)) : 1.0;
+		double swr = hasAntenna(stack) ? AntennaBlockEntity.handheldSwrAt(frequency(stack)) : 1.0;
 		return powerWatts(stack) * RfMath.swrFoldbackFactor(swr);
 	}
 
@@ -313,7 +313,7 @@ final class HandheldStationService {
 		Mode mode = mode(stack);
 		double power = powerWatts(stack);
 		boolean antenna = hasAntenna(stack);
-		double swr = antenna ? AntennaBlockEntity.swrAt(freq) : 1.0;
+		double swr = antenna ? AntennaBlockEntity.handheldSwrAt(freq) : 1.0;
 		double foldedPower = power * RfMath.swrFoldbackFactor(swr);
 		double mismatchLoss = RfMath.mismatchLossDb(swr);
 		boolean battery = hasBattery(stack);

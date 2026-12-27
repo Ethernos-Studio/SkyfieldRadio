@@ -1,26 +1,232 @@
 {
   "format_version": "26.3",
-  "credit": "Skyfield Radio · ef_100 HF antenna, rebuilt against Skyfield field-model grammar",
+  "credit": "Skyfield Radio · A-EF-100 20.2 m EFHW on a 6 m support, 2 m perpendicular counterpoise, 49:1 unun",
   "parent": "minecraft:block/block",
   "textures": {
     "w": "skyfield:block/antenna_hf_dipole",
     "d": "skyfield:block/gpa_d_standard",
     "g": "skyfield:block/gpa_g_standard",
-    "m": "skyfield:block/gpa_d_standard",
     "particle": "skyfield:block/antenna_hf_dipole"
   },
   "elements": [
     {
+      "name": "base-plate",
+      "from": [
+        -0.14,
+        0,
+        -0.14
+      ],
+      "to": [
+        0.14,
+        0.06,
+        0.14
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [
+            0,
+            12,
+            3.75,
+            16
+          ],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [
+            0,
+            12,
+            3.75,
+            16
+          ],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "name": "support-mast",
+      "from": [
+        -0.03,
+        0.06,
+        -0.03
+      ],
+      "to": [
+        0.03,
+        5.6,
+        0.03
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [
+            0,
+            12,
+            3.75,
+            16
+          ],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [
+            0,
+            12,
+            3.75,
+            16
+          ],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        }
+      }
+    },
+    {
+      "name": "coax-tail",
+      "from": [
+        -0.012,
+        0.1,
+        0.055
+      ],
+      "to": [
+        0.012,
+        5.6,
+        0.075
+      ],
+      "faces": {
+        "north": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "east": {
+          "uv": [
+            0,
+            12,
+            3.75,
+            16
+          ],
+          "texture": "#d"
+        },
+        "south": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "west": {
+          "uv": [
+            0,
+            12,
+            3.75,
+            16
+          ],
+          "texture": "#d"
+        },
+        "up": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        },
+        "down": {
+          "uv": [
+            15,
+            12,
+            16,
+            16
+          ],
+          "texture": "#d"
+        }
+      }
+    },
+    {
       "name": "unun-case",
       "from": [
         -0.09,
-        0.25,
-        -0.88
+        5.6,
+        -0.09
       ],
       "to": [
         0.09,
-        3.35,
-        0.88
+        6.0,
+        0.09
       ],
       "faces": {
         "north": {
@@ -83,13 +289,13 @@
       "name": "unun-lid",
       "from": [
         -0.08,
-        3.35,
-        -0.82
+        6.0,
+        -0.08
       ],
       "to": [
         0.08,
-        3.62,
-        0.82
+        6.06,
+        0.08
       ],
       "faces": {
         "north": {
@@ -152,13 +358,13 @@
       "name": "unun-front-plate",
       "from": [
         0.09,
-        0.55,
-        -0.7
+        5.65,
+        -0.07
       ],
       "to": [
-        0.14,
-        2.95,
-        0.7
+        0.1,
+        5.95,
+        0.07
       ],
       "faces": {
         "north": {
@@ -168,7 +374,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#g"
         },
         "east": {
           "uv": [
@@ -177,7 +383,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#g"
         },
         "south": {
           "uv": [
@@ -186,7 +392,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#g"
         },
         "west": {
           "uv": [
@@ -195,7 +401,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#g"
         },
         "up": {
           "uv": [
@@ -204,7 +410,7 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#g"
         },
         "down": {
           "uv": [
@@ -213,90 +419,21 @@
             16,
             16
           ],
-          "texture": "#m"
+          "texture": "#g"
         }
       }
     },
     {
       "name": "coax-connector",
       "from": [
-        -0.06,
-        1.15,
-        -1.33
+        -0.05,
+        5.28,
+        -0.15
       ],
       "to": [
         0.05,
-        2.05,
-        -0.88
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        }
-      }
-    },
-    {
-      "name": "coax-cap",
-      "from": [
-        -0.05,
-        1.35,
-        -1.75
-      ],
-      "to": [
-        0.04,
-        1.85,
-        -1.33
+        5.53,
+        -0.09
       ],
       "faces": {
         "north": {
@@ -359,13 +496,13 @@
       "name": "wire-clamp",
       "from": [
         0.05,
-        2.35,
-        -0.2
+        5.86,
+        -0.05
       ],
       "to": [
         0.25,
-        2.85,
-        0.2
+        6.14,
+        0.05
       ],
       "faces": {
         "north": {
@@ -428,13 +565,13 @@
       "name": "tension-spring",
       "from": [
         0.2,
-        2.5,
-        -0.07
+        5.92,
+        -0.03
       ],
       "to": [
         0.34,
-        2.7,
-        0.07
+        6.08,
+        0.03
       ],
       "faces": {
         "north": {
@@ -496,14 +633,14 @@
     {
       "name": "long-wire",
       "from": [
-        0.0,
-        2.504,
-        -0.064
+        0,
+        5.994,
+        0
       ],
       "to": [
         9.75,
-        2.696,
-        0.064
+        6.006,
+        0
       ],
       "faces": {
         "north": {
@@ -565,14 +702,14 @@
     {
       "name": "end-insulator",
       "from": [
-        9.0,
-        2.15,
-        -0.32
+        9.62,
+        5.8,
+        -0.08
       ],
       "to": [
-        9.8,
-        3.05,
-        0.32
+        9.84,
+        6.2,
+        0.08
       ],
       "faces": {
         "north": {
@@ -635,13 +772,13 @@
       "name": "end-cap",
       "from": [
         9.75,
-        2.3,
-        -0.22
+        5.86,
+        -0.04
       ],
       "to": [
         9.9,
-        2.9,
-        0.22
+        6.14,
+        0.04
       ],
       "faces": {
         "north": {
@@ -703,83 +840,83 @@
     {
       "name": "counterpoise-lug",
       "from": [
-        -0.07,
-        1.62,
-        -0.25
+        -0.08,
+        5.7,
+        -0.2
       ],
       "to": [
-        0.13,
-        2.12,
-        0.25
+        0.08,
+        6.1,
+        0.05
       ],
       "faces": {
         "north": {
           "uv": [
-            0,
-            0,
+            15,
+            12,
             16,
             16
           ],
-          "texture": "#g"
+          "texture": "#d"
         },
         "east": {
           "uv": [
             0,
-            0,
-            16,
+            12,
+            3.75,
             16
           ],
-          "texture": "#g"
+          "texture": "#d"
         },
         "south": {
           "uv": [
-            0,
-            0,
+            15,
+            12,
             16,
             16
           ],
-          "texture": "#g"
+          "texture": "#d"
         },
         "west": {
           "uv": [
             0,
-            0,
-            16,
+            12,
+            3.75,
             16
           ],
-          "texture": "#g"
+          "texture": "#d"
         },
         "up": {
           "uv": [
-            0,
-            0,
+            15,
+            12,
             16,
             16
           ],
-          "texture": "#g"
+          "texture": "#d"
         },
         "down": {
           "uv": [
-            0,
-            0,
+            15,
+            12,
             16,
             16
           ],
-          "texture": "#g"
+          "texture": "#d"
         }
       }
     },
     {
       "name": "counterpoise-wire",
       "from": [
-        -1.04,
-        1.779,
-        -0.064
+        0,
+        5.94,
+        -2.0
       ],
       "to": [
-        -0.04,
-        1.971,
-        0.064
+        0,
+        6.0,
+        0
       ],
       "faces": {
         "north": {
@@ -841,14 +978,14 @@
     {
       "name": "counterpoise-end",
       "from": [
-        -1.29,
-        1.65,
-        -0.2
+        -0.08,
+        5.82,
+        -2.12
       ],
       "to": [
-        -1.04,
-        2.1,
-        0.2
+        0.08,
+        6.12,
+        -1.9
       ],
       "faces": {
         "north": {
@@ -904,75 +1041,6 @@
             16
           ],
           "texture": "#d"
-        }
-      }
-    },
-    {
-      "name": "ground-stud",
-      "from": [
-        -0.03,
-        0.1,
-        -0.45
-      ],
-      "to": [
-        0.03,
-        0.55,
-        0.45
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
         }
       }
     }

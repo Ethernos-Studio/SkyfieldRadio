@@ -69,7 +69,8 @@ final class GroundHfAntennaRenderer implements BlockEntityRenderer<GroundHfAnten
 		switch (s.kind) {
 			case HF_GP_070 -> pose.scale(16.0f, 16.0f, 16.0f);
 			case HF_LV_070 -> pose.scale(3.3f, 2.5f, 3.3f);
-			case HF_EF_100 -> pose.scale(33.15f, 1.0f, 1.5f);
+			// Local x is compressed (20.2m wire in 9.75 units); y/z are authored in metres.
+			case HF_EF_100 -> pose.scale(33.15f, 16.0f, 16.0f);
 			case HF_IV_070 -> pose.scale(16.16f, 16.16f, 16.16f);
 			default -> { }
 		}

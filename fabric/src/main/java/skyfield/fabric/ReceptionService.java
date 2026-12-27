@@ -331,7 +331,7 @@ final class ReceptionService {
 				double dy = rxAntenna.y - txAntenna.y;
 				double dz = rxAntenna.z - txAntenna.z;
 			double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
-			double txGainDbi = HalfWaveDipole.gainDbi(dx, dy, dz);
+			double txGainDbi = AntennaBlockEntity.handheldGainDbiToward(dx, dy, dz);
 			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
 				double pathLossDb;
 				if (txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ) {
@@ -344,7 +344,7 @@ final class ReceptionService {
 						: FresnelDiffraction.freeSpaceLossDb(distance, txFrequency)
 							+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, player.blockPosition(), rxHeightPos, txFrequency);
 				}
-				double txSwr = AntennaBlockEntity.swrAt(txFrequency);
+				double txSwr = AntennaBlockEntity.handheldSwrAt(txFrequency);
 				double eirpDbm = RfMath.wattsToDbm(HandheldStationService.foldedPowerWatts(handheld))
 					- RfMath.mismatchLossDb(txSwr) + txGainDbi;
 				double receivedDbm = eirpDbm - pathLossDb + rxGainDbi - receiverCoaxLossDb;
@@ -360,7 +360,7 @@ final class ReceptionService {
 		if (level instanceof ServerLevel serverLevel) {
 			addHamRadioTransmitters(serverLevel, rxAntenna, rxHeightPos, receiverFrequencyHz,
 				receiverCoaxLossDb, samples, transmitters);
-			addCwBeacons(serverLevel, rxAntenna, rxHeightPos, receiverFrequencyHz,
+			addCwBeacons(serverLevel, rxAntenna, rxHeightPos, receiverBlockPos, receiverFrequencyHz,
 				receiverMode, receiverCoaxLossDb, samples, transmitters);
 		}
 		if (transmitters.isEmpty()) {
@@ -582,7 +582,7 @@ final class ReceptionService {
 		}
 	}
 
-	private static void addCwBeacons(ServerLevel level, Vec3 rxAntenna, BlockPos rxHeightPos,
+	private static void addCwBeacons(ServerLevel level, Vec3 rxAntenna, BlockPos rxHeightPos, BlockPos receiverBlockPos,
 			long receiverFrequencyHz, Mode receiverMode, double receiverCoaxLossDb, int samples,
 			List<Transmitter> out) {
 		if (receiverMode != Mode.CW) return;
@@ -595,7 +595,7 @@ final class ReceptionService {
 			double dy = rxAntenna.y - txPoint.y;
 			double dz = rxAntenna.z - txPoint.z;
 			double txGainDbi = 1.5; // built-in low-power vertical wire element
-			double rxGainDbi = receiverAntennaGainDbi(level, null, -dx, -dy, -dz, receiverFrequencyHz);
+			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
 			double pathLossDb = hfPathLoss(level, txPoint, rxAntenna, pos, rxHeightPos,
 				CwBeaconBlockEntity.FREQUENCY_HZ, 5.0);
 			double receivedDbm = RfMath.wattsToDbm(5.0) + txGainDbi - pathLossDb + rxGainDbi - receiverCoaxLossDb;
@@ -651,6 +651,7 @@ final class ReceptionService {
 			AntennaEndpoint antenna = receiver.rxAntenna();
 			return antenna.gainDbiToward(dx, dy, dz, frequencyHz);
 		}
+		if (receiverBlockPos == null) return AntennaBlockEntity.handheldGainDbiToward(dx, dy, dz);
 		return HalfWaveDipole.gainDbi(dx, dy, dz);
 	}
 	private static volatile boolean HAMRADIO_BRIDGE_LOGGED;
