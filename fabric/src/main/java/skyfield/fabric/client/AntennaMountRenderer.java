@@ -139,6 +139,13 @@ final class AntennaMountRenderer implements BlockEntityRenderer<AntennaMountBloc
 		pose.pushPose();
 		// Our generated head model's antenna seat is at Y=8.5/16=0.53125.
 		pose.translate(0.5f, 0.53125f, 0.5f);
+		if (s.antenna == AntennaKind.HF_DP_070) {
+			// A-DP-070 is a full-size 7.05 MHz half-wave dipole: 19.8 m tip to tip.
+			// Its compact block-model geometry is 1.25 m long, so stretch only the
+			// horizontal span to physical length (and modestly widen the wire /
+			// feed enclosure cross-section); the mount seat stays untouched.
+			pose.scale(15.84f, 1.0f, 1.5f);
+		}
 		submitIndex(s, models, pose, nodes, antennaIndex, s.packedLight);
 		pose.popPose();
 	}
