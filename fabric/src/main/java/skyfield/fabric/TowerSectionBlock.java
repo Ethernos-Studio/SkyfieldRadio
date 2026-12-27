@@ -49,6 +49,11 @@ public final class TowerSectionBlock extends Block {
 		return super.updateShape(state, level, ticks, pos, direction, neighborPos, neighborState, random);
 	}
 
+	@Override
+	protected net.minecraft.world.item.ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+		return new net.minecraft.world.item.ItemStack(SkyfieldMod.TOWER_2M_ITEM);
+	}
+
 	@Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
 	@Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return SHAPE; }
 }

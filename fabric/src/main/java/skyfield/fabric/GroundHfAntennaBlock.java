@@ -2,7 +2,9 @@ package skyfield.fabric;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.core.BlockPos;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.RenderShape;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -10,6 +12,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import java.util.List;
+import net.minecraft.world.level.storage.loot.LootParams;
 
 /** Directly placeable HF ground antenna; rendered at physical scale by GroundHfAntennaRenderer. */
 public final class GroundHfAntennaBlock extends BaseEntityBlock {
@@ -44,6 +48,24 @@ public final class GroundHfAntennaBlock extends BaseEntityBlock {
 				box(-24.0, 29.8, 7.75, 8.0, 30.3, 8.25));  // 2m counterpoise
 			default -> box(5.5, 0, 5.5, 10.5, 2.0, 10.5);
 		};
+	}
+	/** Pick-block / drops must return the custom antenna item, not Block.asItem(). */
+	private ItemStack antennaStack() {
+		return new ItemStack(switch (kind) {
+			case HF_IV_070 -> SkyfieldMod.A_IV_070_ITEM;
+			case HF_GP_070 -> SkyfieldMod.A_GP_070_ITEM;
+			case HF_LV_070 -> SkyfieldMod.A_LV_070_ITEM;
+			case HF_EF_100 -> SkyfieldMod.A_EF_100_ITEM;
+			default -> SkyfieldMod.A_GP_070_ITEM;
+		});
+	}
+	@Override
+	protected ItemStack getCloneItemStack(LevelReader level, BlockPos pos, BlockState state, boolean includeData) {
+		return antennaStack();
+	}
+	@Override
+	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+		return List.of(antennaStack());
 	}
 	@Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return shape(); }
 	@Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return shape(); }
