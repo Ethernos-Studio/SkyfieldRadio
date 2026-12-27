@@ -9,6 +9,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.item.component.TooltipDisplay;
+import java.util.function.Consumer;
 import net.minecraft.world.level.Level;
 
 /** 2 m / 5 m tower pack: places that many stackable one-metre lattice sections upward. */
@@ -17,6 +20,14 @@ public final class TowerItem extends Item {
 	public TowerItem(Properties properties, int sections) {
 		super(properties);
 		this.sections = sections;
+	}
+
+	@Override
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display,
+			Consumer<Component> consumer, TooltipFlag flag) {
+		consumer.accept(Component.literal("§7格构塔节包：一次向上放置 " + sections + " 个 1 m 塔段"));
+		consumer.accept(Component.literal("§7用途：把 HF 天线/支架架高到 6–12 m，改善净空与低仰角"));
+		consumer.accept(Component.literal("§7用法：点击方块/地锚/塔节顶面；净空不足时会逐段检查并拒绝"));
 	}
 
 	@Override

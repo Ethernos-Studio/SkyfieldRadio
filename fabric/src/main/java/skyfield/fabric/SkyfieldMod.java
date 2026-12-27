@@ -477,8 +477,11 @@ public final class SkyfieldMod implements ModInitializer {
 	public static final Item AT_100_ITEM = Registry.register(
 		BuiltInRegistries.ITEM,
 		AT_100_ID,
-		new BlockItem(AT_100, new Item.Properties()
-			.setId(ResourceKey.create(Registries.ITEM, AT_100_ID)).stacksTo(64).useBlockDescriptionPrefix())
+		new DescribedBlockItem(AT_100, new Item.Properties()
+			.setId(ResourceKey.create(Registries.ITEM, AT_100_ID)).stacksTo(64).useBlockDescriptionPrefix(),
+			java.util.List.of("外置自动天线调谐器：ANT IN ← 电台 ANT，ANT OUT → 实际天线",
+				"空手右键打开面板，TUNE 自动匹配并记忆窄窗；匹配后呈现残余 SWR + 0.5–1.5 dB 插损",
+				"未匹配/失谐按原始 SWR 折返功率；高 SWR 长线、端馈天线建议串在电台与天线之间"))
 	);
 	public static final BlockEntityType<At100BlockEntity> AT_100_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
@@ -493,8 +496,11 @@ public final class SkyfieldMod implements ModInitializer {
 	);
 	public static final Item CW_BEACON_ITEM = Registry.register(
 		BuiltInRegistries.ITEM, CW_BEACON_ID,
-		new BlockItem(CW_BEACON, new Item.Properties()
-			.setId(ResourceKey.create(Registries.ITEM, CW_BEACON_ID)).stacksTo(16).useBlockDescriptionPrefix())
+		new DescribedBlockItem(CW_BEACON, new Item.Properties()
+			.setId(ResourceKey.create(Registries.ITEM, CW_BEACON_ID)).stacksTo(16).useBlockDescriptionPrefix(),
+			java.util.List.of("BC-7030 专业 7.030 MHz CW 自动信标，固定 5 W，内置天线",
+				"空手右键打开 GUI：可改呼号、速度 5–40 WPM、开始/停止发报、查看键控状态",
+				"用 F4-112 在 007.030.000 MHz / CW 接收；报文 CQ CQ CQ DE 呼号 BEACON 7030 KHZ K"))
 	);
 	public static final BlockEntityType<CwBeaconBlockEntity> CW_BEACON_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
@@ -521,8 +527,10 @@ public final class SkyfieldMod implements ModInitializer {
 		new TowerItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, TOWER_5M_ID)).stacksTo(16), 5));
 	public static final Item TOWER_ANCHOR_ITEM = Registry.register(
 		BuiltInRegistries.ITEM, TOWER_ANCHOR_ID,
-		new BlockItem(TOWER_ANCHOR, new Item.Properties()
-			.setId(ResourceKey.create(Registries.ITEM, TOWER_ANCHOR_ID)).stacksTo(16).useBlockDescriptionPrefix())
+		new DescribedBlockItem(TOWER_ANCHOR, new Item.Properties()
+			.setId(ResourceKey.create(Registries.ITEM, TOWER_ANCHOR_ID)).stacksTo(16).useBlockDescriptionPrefix(),
+			java.util.List.of("塔基地脚：放地面，顶面叠 2 m/5 m 格构塔节，把 HF 天线架高到 6–12 m",
+				"不耗电、不是必需；塔节也可直接放在普通方块顶面。地锚用于标明塔基/接地位置"))
 	);
 
 	@Override
