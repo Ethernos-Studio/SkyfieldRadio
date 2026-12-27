@@ -288,7 +288,7 @@ final class ReceptionService {
 				- tx.duplexerLossDb() - tunerLossDb
 				+ txGainDbi;
 			double receivedDbm = eirpDbm - pathLossDb + rxGainDbi - receiverCoaxLossDb;
-			double[] audio = tx.transmitAudio(samples);
+			double[] audio = tx.mode == Mode.CW ? tx.cwKeying(samples) : tx.transmitAudio(samples);
 			if (audio == null) {
 				// PTT without microphone/WAV data is an unmodulated carrier, not a hidden beep.
 				audio = new double[samples];

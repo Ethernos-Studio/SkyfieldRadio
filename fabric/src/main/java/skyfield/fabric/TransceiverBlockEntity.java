@@ -34,6 +34,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public int powerIndex = 0;
 	public Mode mode = Mode.FM;
 	public boolean transmitting;
+	/** Momentary straight-key state; only meaningful while mode == CW. */
+	public boolean cwKeyed;
 	public boolean microphoneEnabled;
 	public BlockPos antennaPos;
 	public int coaxMeters;
@@ -528,7 +530,29 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			return;
 		}
 		this.transmitting = transmitting;
+		if (!transmitting) this.cwKeyed = false;
 		this.sync();
+	}
+
+	/** Momentary CW key: key-down starts carrier, key-up drops it unless PTT/mic remains latched. */
+	public void setCwKeyed(boolean down) {
+		if (this.mode != Mode.CW) {
+			this.cwKeyed = false;
+			return;
+		}
+		this.cwKeyed = down;
+		if (down) {
+			this.transmitting = true;
+		} else if (!this.microphoneEnabled) {
+			this.transmitting = false;
+		}
+		this.sync();
+	}
+
+	public double[] cwKeying(int samples) {
+		double[] envelope = new double[samples];
+		if (this.cwKeyed && this.transmitting) java.util.Arrays.fill(envelope, 1.0);
+		return envelope;
 	}
 
 	public void toggleMicrophone() {

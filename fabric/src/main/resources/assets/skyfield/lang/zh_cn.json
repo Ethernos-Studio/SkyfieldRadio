@@ -68,5 +68,6 @@
 	"block.skyfield.tower_section": "格构塔节（1 m 段）",
 	"block.skyfield.tower_anchor": "Skyfield™ 塔基地锚",
 	"item.skyfield.tower_section_2m": "Skyfield™ 2 m 格构塔节",
-	"item.skyfield.tower_section_5m": "Skyfield™ 5 m 格构塔节"
+	"item.skyfield.tower_section_5m": "Skyfield™ 5 m 格构塔节",
+	"key.skyfield.cw_key": "CW 电键（按住）"
 }

@@ -19,8 +19,10 @@ import skyfield.fabric.SkyfieldPackets;
  */
 final class QuickPtt {
 	private static KeyMapping key;
+	private static KeyMapping cwKey;
 	private static long activePos;
 	private static boolean held;
+	private static boolean heldCw;
 	private static boolean bindingLogged;
 
 	private QuickPtt() {
@@ -31,6 +33,12 @@ final class QuickPtt {
 			"key.skyfield.quick_ptt",
 			InputConstants.Type.KEYSYM,
 			GLFW.GLFW_KEY_J,
+			KeyMapping.Category.GAMEPLAY
+		));
+		cwKey = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+			"key.skyfield.cw_key",
+			InputConstants.Type.KEYSYM,
+			GLFW.GLFW_KEY_K,
 			KeyMapping.Category.GAMEPLAY
 		));
 		ClientTickEvents.END_CLIENT_TICK.register(QuickPtt::tick);
@@ -64,11 +72,26 @@ final class QuickPtt {
 		}
 		// The shortcut is armed only by an open Skyfield radio screen.
 		if (activePos != 0L && !(client.gui.screen() instanceof TransceiverScreen)) {
+			if (heldCw) {
+				ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(activePos, "cw_up", ""));
+				heldCw = false;
+			}
 			clearActivePos(activePos);
+		}
+		boolean cwDown = isRawKeyDown(client, cwKey);
+		if (cwDown != heldCw) {
+			heldCw = cwDown;
+			if (activePos == 0L) {
+				if (cwDown) client.player.sendOverlayMessage(Component.literal(
+					"先打开一台 Skyfield 收发信机并切到 CW，再按住电键键（默认 K）"));
+			} else {
+				ClientPlayNetworking.send(new SkyfieldPackets.PanelAction(activePos, cwDown ? "cw_down" : "cw_up", ""));
+				SkyfieldMod.LOGGER.info("QuickCw: key {} activePos={}", cwDown ? "DOWN" : "UP", activePos);
+			}
 		}
 		// key.isDown() is not updated while a Screen is open, so use the raw
 		// state of the currently bound key.
-		boolean down = isRawKeyDown(client);
+		boolean down = isRawKeyDown(client, key);
 		if (down == held) {
 			return;
 		}
@@ -94,12 +117,12 @@ final class QuickPtt {
 		}
 	}
 
-	private static boolean isRawKeyDown(Minecraft client) {
-		InputConstants.Key bound = KeyMappingHelper.getBoundKeyOf(key);
+	private static boolean isRawKeyDown(Minecraft client, KeyMapping mapping) {
+		InputConstants.Key bound = KeyMappingHelper.getBoundKeyOf(mapping);
 		if (bound.getValue() < 0) return false;
 		if (bound.getType() == InputConstants.Type.KEYSYM) {
 			return InputConstants.isKeyDown(client.getWindow(), bound.getValue());
 		}
-		return key.isDown();
+		return mapping.isDown();
 	}
 }

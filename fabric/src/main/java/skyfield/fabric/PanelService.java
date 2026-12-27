@@ -91,6 +91,7 @@ final class PanelService {
 		json.addProperty("effectivePowerWatts", foldedPowerWatts * Math.pow(10.0, -(feedlineLossDb + mismatchLossDb) / 10.0));
 		json.addProperty("transmitting", station.transmitting);
 		json.addProperty("microphoneEnabled", station.microphoneEnabled);
+		json.addProperty("cwKeyed", station.cwKeyed);
 		ReceptionService.Result reception = ReceptionService.receive(player.level(), station);
 		json.addProperty("hasSignal", reception != null);
 		if (reception != null) {
@@ -109,6 +110,10 @@ final class PanelService {
 	static void handleAction(ServerPlayer player, SkyfieldPackets.PanelAction action) {
 		if ("ui_closed".equals(action.op())) {
 			AudioStreamService.stop(player.getUUID());
+			if (player.level().hasChunkAt(BlockPos.of(action.pos()))
+				&& player.level().getBlockEntity(BlockPos.of(action.pos())) instanceof TransceiverBlockEntity closed) {
+				closed.setCwKeyed(false);
+			}
 			// Closing the screen must stop the client capture/audio stream, but
 			// a latched transceiver PTT is an operator state and must survive
 			// ESC. Only the explicit stop/PTT controls change transmitting.
@@ -266,6 +271,9 @@ final class PanelService {
 			case "mic_on" -> station.setMicrophoneEnabled(true);
 			case "mic_off" -> station.setMicrophoneEnabled(false);
 			case "mic_toggle" -> station.toggleMicrophone();
+			case "cw_key" -> station.setCwKeyed(!station.cwKeyed);
+			case "cw_down" -> station.setCwKeyed(true);
+			case "cw_up" -> station.setCwKeyed(false);
 			case "refresh" -> {
 			}
 			default -> {

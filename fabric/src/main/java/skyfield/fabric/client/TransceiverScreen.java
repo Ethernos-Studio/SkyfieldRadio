@@ -60,7 +60,7 @@ final class TransceiverScreen extends Screen {
 		int y = this.top + this.h - 28;
 		int gap = 3;
 		int closeWidth = 46;
-		int controlWidth = Math.max(30, (this.w - 20 - gap * 6 - closeWidth) / 6);
+		int controlWidth = Math.max(24, (this.w - 20 - gap * 7 - closeWidth) / 7);
 		int x = this.left + 10;
 		this.button("VFO −", x, y, controlWidth, 18, "vfo_down");
 		x += controlWidth + gap;
@@ -73,6 +73,8 @@ final class TransceiverScreen extends Screen {
 		this.button(this.bool("transmitting") ? "停止" : "发射", x, y, controlWidth, 18, "ptt");
 		x += controlWidth + gap;
 		this.button(this.bool("microphoneEnabled") ? "关麦" : "开麦", x, y, controlWidth, 18, "mic_toggle");
+		x += controlWidth + gap;
+		this.button(this.bool("cwKeyed") ? "松键" : "电键", x, y, controlWidth, 18, "cw_key");
 		this.addRenderableWidget(
 			Button.builder(Component.literal("关闭"), b -> this.onClose())
 				.bounds(this.left + this.w - 10 - closeWidth, y, closeWidth, 18)
