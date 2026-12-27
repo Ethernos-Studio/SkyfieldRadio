@@ -470,6 +470,29 @@ public final class SkyfieldMod implements ModInitializer {
 		Identifier.fromNamespaceAndPath(MOD_ID, "cw_beacon"),
 		new BlockEntityType<>(CwBeaconBlockEntity::new, Set.of(CW_BEACON))
 	);
+	public static final Identifier TOWER_SECTION_ID = Identifier.fromNamespaceAndPath(MOD_ID, "tower_section");
+	public static final TowerSectionBlock TOWER_SECTION = Registry.register(
+		BuiltInRegistries.BLOCK, TOWER_SECTION_ID,
+		new TowerSectionBlock(BlockBehaviour.Properties.of().strength(3.0F, 8.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, TOWER_SECTION_ID)))
+	);
+	public static final Identifier TOWER_ANCHOR_ID = Identifier.fromNamespaceAndPath(MOD_ID, "tower_anchor");
+	public static final TowerAnchorBlock TOWER_ANCHOR = Registry.register(
+		BuiltInRegistries.BLOCK, TOWER_ANCHOR_ID,
+		new TowerAnchorBlock(BlockBehaviour.Properties.of().strength(4.0F, 10.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, TOWER_ANCHOR_ID)))
+	);
+	public static final Identifier TOWER_2M_ID = Identifier.fromNamespaceAndPath(MOD_ID, "tower_section_2m");
+	public static final Item TOWER_2M_ITEM = Registry.register(BuiltInRegistries.ITEM, TOWER_2M_ID,
+		new TowerItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, TOWER_2M_ID)).stacksTo(16), 2));
+	public static final Identifier TOWER_5M_ID = Identifier.fromNamespaceAndPath(MOD_ID, "tower_section_5m");
+	public static final Item TOWER_5M_ITEM = Registry.register(BuiltInRegistries.ITEM, TOWER_5M_ID,
+		new TowerItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, TOWER_5M_ID)).stacksTo(16), 5));
+	public static final Item TOWER_ANCHOR_ITEM = Registry.register(
+		BuiltInRegistries.ITEM, TOWER_ANCHOR_ID,
+		new BlockItem(TOWER_ANCHOR, new Item.Properties()
+			.setId(ResourceKey.create(Registries.ITEM, TOWER_ANCHOR_ID)).stacksTo(16).useBlockDescriptionPrefix())
+	);
 
 	@Override
 	public void onInitialize() {
@@ -589,6 +612,9 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(DUPLEXER_ITEM);
 					output.accept(AT_100_ITEM);
 					output.accept(CW_BEACON_ITEM);
+					output.accept(TOWER_ANCHOR_ITEM);
+					output.accept(TOWER_2M_ITEM);
+					output.accept(TOWER_5M_ITEM);
 				})
 				.build()
 		);
