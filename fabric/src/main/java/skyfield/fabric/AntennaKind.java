@@ -26,11 +26,11 @@ public enum AntennaKind {
 			case YAGI_U5V3_15 -> AntennaBlockEntity.YAGI_U5V3_15.swr50(frequencyHz);
 			case YAGI_U7V4_15 -> AntennaBlockEntity.YAGI_U7V4_15.swr50(frequencyHz);
 			case HF_DP_070 -> interp(frequencyHz / 1e6, new double[]{7, 7.05, 7.10, 7.15, 7.20},
-				new double[]{1.82, 1.66, 1.59, 1.62, 1.73});
+				new double[]{1.75, 1.61, 1.57, 1.63, 1.77});
 			case HF_IV_070 -> interp(frequencyHz / 1e6, new double[]{7, 7.05, 7.10, 7.15, 7.20},
-				new double[]{1.19, 1.18, 1.39, 1.67, 2.00});
+				new double[]{1.16, 1.13, 1.36, 1.66, 2.00});
 			case HF_GP_070 -> interp(frequencyHz / 1e6, new double[]{7, 7.05, 7.10, 7.15, 7.20},
-				new double[]{1.31, 1.38, 1.54, 1.74, 1.98});
+				new double[]{1.30, 1.38, 1.54, 1.74, 1.98});
 			case HF_LV_070 -> interp(frequencyHz / 1e6, new double[]{7, 7.05, 7.10, 7.15, 7.20},
 				new double[]{5.45, 4.75, 5.42, 7.39, 10.60});
 			case HF_FD_3B -> {
@@ -45,16 +45,16 @@ public enum AntennaKind {
 			}
 			case HF_EF_100 -> interp(frequencyHz / 1e6,
 				new double[]{3.5, 7.0, 7.05, 10.1, 14.1, 18.1, 21.1, 24.9, 28.5, 29.7},
-				new double[]{499.85, 1.18, 1.29, 60.88, 2.61, 36.02, 6.01, 25.49, 6.95, 1.51});
+				new double[]{499.85, 1.18, 1.38, 60.88, 2.66, 36.02, 6.07, 25.49, 6.95, 1.51});
 		};
 	}
 
 	public double maxGainDbi(long frequencyHz) {
 		return switch (this) {
-			case HF_DP_070 -> 6.02; case HF_IV_070 -> 2.02; case HF_GP_070 -> -0.45;
-			case HF_FD_3B -> frequencyHz >= 27_000_000L ? 7.68 : frequencyHz >= 13_000_000L ? 7.30 : 6.03;
-			case HF_EF_100 -> frequencyHz < 10_000_000L ? 5.67 : frequencyHz < 18_000_000L ? 6.34
-				: frequencyHz < 25_000_000L ? 7.84 : 9.62;
+			case HF_DP_070 -> 6.05; case HF_IV_070 -> 2.25; case HF_GP_070 -> -0.46;
+			case HF_FD_3B -> frequencyHz >= 27_000_000L ? 7.68 : frequencyHz >= 13_000_000L ? 7.30 : 6.06;
+			case HF_EF_100 -> frequencyHz < 10_000_000L ? 5.97 : frequencyHz < 18_000_000L ? 6.30
+				: frequencyHz < 25_000_000L ? 7.66 : 9.62;
 			case HF_LV_070 -> -8.56;
 			default -> 0.0;
 		};
@@ -88,11 +88,11 @@ public enum AntennaKind {
 	private double hfElevationGain(long frequencyHz, double elevationDeg) {
 		return switch (this) {
 			case HF_IV_070 -> interp(elevationDeg, new double[]{0, 15, 30, 45, 60, 75, 90},
-				new double[]{-6.5, -5.59, -2.36, 0.14, 1.26, 1.87, 2.02});
+				new double[]{-6.2, -5.37, -2.13, 0.37, 1.49, 2.10, 2.25});
 			case HF_DP_070 -> interp(elevationDeg, new double[]{0, 15, 30, 45, 60, 75, 90},
-				new double[]{-1.5, -0.32, 3.80, 5.55, 5.98, 6.01, 5.80});
+				new double[]{-1.5, -0.29, 3.83, 5.57, 6.01, 6.04, 5.85});
 			case HF_GP_070 -> interp(elevationDeg, new double[]{0, 15, 26, 30, 45, 60, 75, 90},
-				new double[]{-2.0, -1.18, -0.45, -0.55, -1.95, -5.37, -10.82, -15.0});
+				new double[]{-2.0, -1.19, -0.46, -0.56, -1.96, -5.38, -10.83, -15.0});
 			case HF_LV_070 -> interp(elevationDeg, new double[]{0, 15, 30, 45, 60, 75, 90},
 				new double[]{-15.0, -9.58, -8.56, -9.43, -12.21, -17.24, -22.0});
 			case HF_FD_3B -> {
@@ -102,18 +102,18 @@ public enum AntennaKind {
 				if (f >= 13.0) yield interp(elevationDeg, new double[]{0, 15, 30, 45, 60, 75, 90},
 					new double[]{-2.0, 5.37, 7.28, 5.29, -0.05, -4.67, -8.0});
 				yield interp(elevationDeg, new double[]{0, 15, 30, 45, 60, 75, 90},
-					new double[]{-1.0, -0.35, 3.78, 5.54, 5.99, 6.03, 6.0});
+					new double[]{-1.0, -0.32, 3.81, 5.57, 6.02, 6.06, 6.0});
 			}
 			case HF_EF_100 -> {
 				double f = frequencyHz / 1e6;
 				if (f >= 25.0) yield interp(elevationDeg, new double[]{0, 15, 30, 45, 60, 75, 90},
 					new double[]{-3.0, 8.96, 8.75, 3.26, -7.14, -2.48, -4.0});
 				if (f >= 19.0) yield interp(elevationDeg, new double[]{0, 15, 30, 45, 60, 75, 90},
-					new double[]{-3.0, 5.83, 7.84, 6.54, 1.60, -0.87, -3.0});
+					new double[]{-3.0, 5.65, 7.66, 6.36, 1.37, -1.11, -3.0});
 				if (f >= 11.0) yield interp(elevationDeg, new double[]{0, 15, 30, 45, 60, 75, 90},
-					new double[]{-3.0, 1.90, 5.40, 6.34, 5.95, 2.60, 0.0});
+					new double[]{-3.0, 1.86, 5.37, 6.30, 5.91, 2.56, 0.0});
 				yield interp(elevationDeg, new double[]{0, 15, 30, 45, 60, 75, 90},
-					new double[]{-4.0, -2.87, 1.64, 4.01, 5.03, 5.55, 5.50});
+					new double[]{-4.0, -2.58, 1.93, 4.31, 5.32, 5.85, 6.10});
 			}
 			default -> 0.0;
 		};
