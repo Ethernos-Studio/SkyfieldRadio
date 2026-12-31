@@ -44,6 +44,14 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 	private String callsign = "SKYFIELD";
 	private boolean[] identKeying = buildIdentKeying("SKYFIELD");
 	private long statusTick = Long.MIN_VALUE;
+	/** Input CTCSS tone squelch in Hz (0 = any open-squelch carrier keys the repeater). */
+	private double rxCtcssHz;
+	/** Outbound CTCSS tone transmitted by the repeater while keyed (0 = none). */
+	private double txCtcssHz;
+	private final Ctcss.Detector rxToneDetector = new Ctcss.Detector();
+	private boolean rxToneOk;
+	private double hpX1, hpY1, hpX2, hpY2;
+	private static final double HP_ALPHA = Math.exp(-2.0 * Math.PI * 260.0 / 48_000.0);
 
 	public RepeaterControllerBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.REPEATER_CONTROLLER_ENTITY, pos, state);
@@ -55,6 +63,42 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 
 	public boolean repeaterEnabled() {
 		return controller.repeaterEnabled();
+	}
+
+	public double rxCtcssHz() { return this.rxCtcssHz; }
+	public double txCtcssHz() { return this.txCtcssHz; }
+	public boolean rxToneOk() { return this.rxToneOk; }
+
+	public void setRxCtcssHz(double hz) {
+		double clean = Ctcss.sanitizeHz(hz);
+		if (clean < 0.0) return;
+		this.rxCtcssHz = clean;
+		this.rxToneDetector.reset();
+		this.rxToneOk = false;
+		setChanged();
+	}
+
+	public void setTxCtcssHz(double hz) {
+		double clean = Ctcss.sanitizeHz(hz);
+		if (clean < 0.0) return;
+		this.txCtcssHz = clean;
+		setChanged();
+	}
+
+	/** Two-pole 260 Hz high-pass on forwarded user audio so incoming CTCSS is not re-radiated. */
+	private double[] highPassUserAudio(double[] in) {
+		double[] out = new double[in.length];
+		double x1 = hpX1, y1 = hpY1, x2 = hpX2, y2 = hpY2;
+		for (int i = 0; i < in.length; i++) {
+			double x = in[i];
+			double y1n = HP_ALPHA * (y1 + x - x1);
+			x1 = x; y1 = y1n;
+			double y2n = HP_ALPHA * (y2 + y1n - x2);
+			x2 = y1n; y2 = y2n;
+			out[i] = y2n;
+		}
+		hpX1 = x1; hpY1 = y1; hpX2 = x2; hpY2 = y2;
+		return out;
 	}
 
 	public void toggleEnabled() {
@@ -96,9 +140,13 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		}
 		rc.lastStationPos = station.getBlockPos();
 		ReceptionService.Result reception = ReceptionService.receive(serverLevel, station, FRAME_SAMPLES);
-		boolean rxActive = reception != null && !reception.squelched();
-		double[] rxAudio = reception == null ? rc.silence : reception.audio();
-		rc.dtmf.push(rxAudio);
+		boolean carrierOpen = reception != null && !reception.squelched();
+		double[] rawDemod = reception == null ? rc.silence : reception.audio();
+		rc.rxToneDetector.push(rawDemod);
+		rc.rxToneOk = rc.rxCtcssHz > 0.0 && carrierOpen && rc.rxToneDetector.detected(rc.rxCtcssHz, serverLevel.getGameTime());
+		boolean rxActive = carrierOpen && (rc.rxCtcssHz <= 0.0 || rc.rxToneOk);
+		double[] rxAudio = carrierOpen ? rawDemod : rc.silence;
+		rc.dtmf.push(rxActive ? rxAudio : rc.silence);
 		RepeaterController.Output output = rc.controller.tick(rxActive);
 		if (output.identActive()) {
 			if (!rc.identWasActive) rc.identStartTick = serverLevel.getGameTime();
@@ -111,12 +159,14 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 			&& !station.hasSharedDuplexer();
 		boolean controlLinked = rc.getBlockPos().equals(station.controlUnitPos);
 		if (output.transmitterKeyed() && !splitNeedsDuplexer && controlLinked) {
-			if (output.userAudioForwarded()) station.acceptSamples(rxAudio);
+			station.setExternalCtcss(rc.txCtcssHz, serverLevel.getGameTime());
+			if (output.userAudioForwarded()) station.acceptSamples(rc.highPassUserAudio(rxAudio));
 			else if (output.identActive()) station.acceptSamples(rc.identAudio(serverLevel.getGameTime()));
 			else station.acceptSamples(rc.silence);
 			station.setTransmitting(true);
 			rc.keyedLastTick = true;
 		} else {
+			station.clearExternalCtcss();
 			station.setTransmitting(false);
 			rc.keyedLastTick = false;
 		}
@@ -142,6 +192,7 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		if (!keyed && lastStationPos != null && level.hasChunkAt(lastStationPos)
 			&& level.getBlockEntity(lastStationPos) instanceof TransceiverBlockEntity station
 			) {
+			station.clearExternalCtcss();
 			station.setTransmitting(false);
 		}
 		keyedLastTick = keyed;
@@ -189,9 +240,9 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 
 	void sendStatus(ServerPlayer player) {
 		player.sendSystemMessage(Component.literal(String.format(Locale.ROOT,
-			"RC-100 中继控制台 · 状态=%s · 转发=%s · 能量=%d/%d E · 功率 %d E/t",
+			"RC-100 中继控制台 · 状态=%s · 转发=%s · 接收CTCSS=%s · 发射CTCSS=%s · 能量=%d/%d E",
 			controller.state(), controller.repeaterEnabled() ? "开" : "关",
-			energyStorage.amount, CAPACITY, ENERGY_PER_TICK)));
+			Ctcss.formatHz(rxCtcssHz), Ctcss.formatHz(txCtcssHz), energyStorage.amount, CAPACITY)));
 	}
 
 	@Override
@@ -199,6 +250,8 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		super.loadAdditional(input);
 		energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
 		setCallsign(input.getStringOr("callsign", "SKYFIELD"));
+		rxCtcssHz = Math.max(0.0, Ctcss.sanitizeHz(input.getDoubleOr("rx_ctcss_hz", 0.0)));
+		txCtcssHz = Math.max(0.0, Ctcss.sanitizeHz(input.getDoubleOr("tx_ctcss_hz", 0.0)));
 		energyStorage.amount = Math.clamp(input.getLongOr("energy", 0L), 0L, CAPACITY);
 	}
 
@@ -207,5 +260,7 @@ public final class RepeaterControllerBlockEntity extends BlockEntity {
 		super.saveAdditional(output);
 		output.putLong("energy", energyStorage.amount);
 		output.putString("callsign", callsign);
+		output.putDouble("rx_ctcss_hz", rxCtcssHz);
+		output.putDouble("tx_ctcss_hz", txCtcssHz);
 	}
 }

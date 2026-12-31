@@ -50,6 +50,14 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	 * frequencyHz for both directions.
 	 */
 	public long rxFrequencyHz = 145_500_000L;
+	/** F1-111 repeater/split mode: TX uses frequencyHz, RX uses rxFrequencyHz. */
+	public boolean repeaterSplit;
+	/** Sub-audio CTCSS transmit tone in Hz (0 = off). */
+	public double ctcssTxHz;
+	/** Sub-audio CTCSS receive squelch tone in Hz (0 = off). */
+	public double ctcssRxHz;
+	private double externalCtcssHz;
+	private long externalCtcssTick = Long.MIN_VALUE;
 	public String coaxLabel = "";
 	public BlockPos audioSourcePos;
 	public int audioCableMeters;
@@ -412,6 +420,9 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		this.transmitting = input.getBooleanOr("transmitting", false);
 		this.microphoneEnabled = input.getBooleanOr("microphone_enabled", false);
 		this.battery = input.read("battery", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+		this.repeaterSplit = input.getBooleanOr("repeater_split", false) && this.getBlockState().getBlock() == SkyfieldMod.TRANSCEIVER;
+		this.ctcssTxHz = Math.max(0.0, Ctcss.sanitizeHz(input.getDoubleOr("ctcss_tx_hz", 0.0)));
+		this.ctcssRxHz = Math.max(0.0, Ctcss.sanitizeHz(input.getDoubleOr("ctcss_rx_hz", 0.0)));
 		for (int i = 0; i < 6; i++) {
 			this.memFreqHz[i] = input.getLongOr("mem_f" + i, 0L);
 			try {
@@ -448,6 +459,9 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		output.putBoolean("transmitting", this.transmitting);
 		output.putBoolean("microphone_enabled", this.microphoneEnabled);
 		output.store("battery", ItemStack.OPTIONAL_CODEC, this.battery);
+		output.putBoolean("repeater_split", this.repeaterSplit);
+		output.putDouble("ctcss_tx_hz", this.ctcssTxHz);
+		output.putDouble("ctcss_rx_hz", this.ctcssRxHz);
 		for (int i = 0; i < 6; i++) {
 			output.putLong("mem_f" + i, this.memFreqHz[i]);
 			output.putString("mem_m" + i, this.memMode[i].name());
@@ -519,9 +533,63 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		return this.getBlockState().getBlock() == SkyfieldMod.F3_151_E;
 	}
 
-	/** Frequency used by the receiver; split only for the E model. */
+	/** Frequency used by the receiver; split for the E model or F1-111 with repeaterSplit enabled. */
 	public long receiveFrequencyHz() {
-		return this.isDuplex() ? this.rxFrequencyHz : this.frequencyHz;
+		return (this.isDuplex() || this.repeaterSplit) ? this.rxFrequencyHz : this.frequencyHz;
+	}
+
+	/** External CTCSS override pushed by a linked repeater controller each tick it keys this radio. */
+	void setExternalCtcss(double hz, long gameTick) {
+		this.externalCtcssHz = hz;
+		this.externalCtcssTick = gameTick;
+	}
+
+	void clearExternalCtcss() {
+		this.externalCtcssTick = Long.MIN_VALUE;
+	}
+
+	/** CTCSS tone actually modulated onto this radio's FM carrier. */
+	public double activeCtcssTxHz(long gameTick) {
+		return (this.externalCtcssTick != Long.MIN_VALUE && gameTick - this.externalCtcssTick <= 3L)
+			? this.externalCtcssHz : this.ctcssTxHz;
+	}
+
+	public void setRepeaterSplit(boolean enabled) {
+		if (this.getBlockState().getBlock() != SkyfieldMod.TRANSCEIVER && !this.isDuplex()) {
+			this.repeaterSplit = false;
+			return;
+		}
+		if (enabled && !this.repeaterSplit) this.rxFrequencyHz = this.frequencyHz;
+		this.repeaterSplit = enabled;
+		this.sync();
+	}
+
+	/** Atomically set TX (uplink) and RX (downlink) frequencies for split/repeater mode. */
+	public boolean setSplitFrequencies(long txHz, long rxHz) {
+		if (this.getBlockState().getBlock() != SkyfieldMod.TRANSCEIVER && !this.isDuplex()) return false;
+		var bands = this.definition().bands();
+		if (bands.stream().noneMatch(b -> b.contains(txHz)) || bands.stream().noneMatch(b -> b.contains(rxHz))) {
+			return false;
+		}
+		this.frequencyHz = txHz;
+		this.rxFrequencyHz = rxHz;
+		this.repeaterSplit = txHz != rxHz;
+		this.sync();
+		return true;
+	}
+
+	public void setCtcssTxHz(double hz) {
+		double clean = Ctcss.sanitizeHz(hz);
+		if (clean < 0.0) return;
+		this.ctcssTxHz = clean;
+		this.sync();
+	}
+
+	public void setCtcssRxHz(double hz) {
+		double clean = Ctcss.sanitizeHz(hz);
+		if (clean < 0.0) return;
+		this.ctcssRxHz = clean;
+		this.sync();
 	}
 
 	/** A split-frequency E station can receive while its transmitter is keyed. */
@@ -602,22 +670,45 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public void tune(long deltaHz) {
-		this.frequencyHz = tuneWithin(this.definition(), this.frequencyHz, deltaHz);
+		if (this.repeaterSplit && !this.isDuplex()) {
+			// In F1-111 split mode the main VFO tunes the listening RX frequency and shifts TX by the same amount.
+			long nextRx = tuneWithin(this.definition(), this.rxFrequencyHz, deltaHz);
+			long applied = nextRx - this.rxFrequencyHz;
+			this.rxFrequencyHz = nextRx;
+			this.frequencyHz = tuneWithin(this.definition(), this.frequencyHz, applied);
+		} else {
+			this.frequencyHz = tuneWithin(this.definition(), this.frequencyHz, deltaHz);
+		}
 		this.sync();
 	}
 	/** Direct entry in MHz; rejects frequencies outside this radio's bands. */
 	public boolean setFrequencyHz(long hz) {
 		if (this.definition().bands().stream().noneMatch(b -> b.contains(hz))) return false;
 		this.frequencyHz = hz;
-		if (!this.isDuplex()) this.rxFrequencyHz = hz;
+		if (!this.isDuplex() && !this.repeaterSplit) this.rxFrequencyHz = hz;
 		this.sync();
 		return true;
 	}
 
 	public void tuneRx(long deltaHz) {
-		if (!this.isDuplex()) return;
+		if (!this.isDuplex() && !this.repeaterSplit) return;
 		this.rxFrequencyHz = tuneWithin(this.definition(), this.rxFrequencyHz, deltaHz);
 		this.sync();
+	}
+
+	/** Set RX frequency directly in MHz; in F1-111 split mode preserves the TX-RX offset. */
+	public boolean setReceiveFrequencyHz(long hz) {
+		if (this.definition().bands().stream().noneMatch(b -> b.contains(hz))) return false;
+		if (this.repeaterSplit && !this.isDuplex()) {
+			long nextTx = tuneWithin(this.definition(), this.frequencyHz, hz - this.rxFrequencyHz);
+			this.rxFrequencyHz = hz;
+			this.frequencyHz = nextTx;
+		} else {
+			this.rxFrequencyHz = hz;
+			if (!this.isDuplex()) this.frequencyHz = hz;
+		}
+		this.sync();
+		return true;
 	}
 
 	private static long tuneWithin(RadioDefinition definition, long currentHz, long deltaHz) {

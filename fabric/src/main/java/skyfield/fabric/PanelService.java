@@ -46,6 +46,10 @@ final class PanelService {
 		json.addProperty("frequencyText", mhzGroups(station.frequencyHz));
 		json.addProperty("duplex", station.isDuplex());
 		json.addProperty("rxFrequencyHz", station.receiveFrequencyHz());
+		json.addProperty("txFrequencyHz", station.frequencyHz);
+		json.addProperty("repeaterSplit", station.repeaterSplit);
+		json.addProperty("ctcssTxHz", station.ctcssTxHz);
+		json.addProperty("ctcssRxHz", station.ctcssRxHz);
 		json.addProperty("rxFrequencyText", "RX " + mhzGroups(station.receiveFrequencyHz()));
 		json.addProperty("mode", station.mode.name());
 		json.addProperty("power", station.powerWatts());
@@ -226,6 +230,10 @@ final class PanelService {
 				case "rc_toggle" -> rc.toggleEnabled();
 				case "rc_ident" -> rc.requestIdent();
 				case "rc_callsign" -> rc.setCallsign(action.arg());
+				case "rc_ctcss_rx" -> rc.setRxCtcssHz(parseCtcssHzArg(action.arg()));
+				case "rc_ctcss_tx" -> rc.setTxCtcssHz(parseCtcssHzArg(action.arg()));
+				case "rc_ctcss_rx_step" -> rc.setRxCtcssHz(Ctcss.stepStandardHz(rc.rxCtcssHz(), parseDirection(action.arg())));
+				case "rc_ctcss_tx_step" -> rc.setTxCtcssHz(Ctcss.stepStandardHz(rc.txCtcssHz(), parseDirection(action.arg())));
 				case "rc_refresh" -> {
 				}
 				default -> {
@@ -315,6 +323,37 @@ final class PanelService {
 			case "mem_store" -> station.storeMemory(parseSlot(action.arg()));
 			case "mem_recall" -> station.recallMemory(parseSlot(action.arg()));
 			case "mem_clear" -> station.clearMemory(parseSlot(action.arg()));
+			case "repeater_split" -> station.setRepeaterSplit(!station.repeaterSplit);
+			case "repeater_offset" -> {
+				try {
+					double offMhz = Double.parseDouble(action.arg().trim());
+					long rxHz = station.receiveFrequencyHz();
+					long txHz = Math.round(rxHz + offMhz * 1_000_000.0);
+					if (!station.setSplitFrequencies(txHz, rxHz)) {
+						player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("中继上下行频率超出波段范围"));
+					}
+				} catch (NumberFormatException ignored) { }
+			}
+			case "tx_freq_set" -> {
+				try {
+					long hz = Math.round(Double.parseDouble(action.arg().trim()) * 1_000_000.0);
+					if (!station.setFrequencyHz(hz)) {
+						player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("发射频率超出波段范围"));
+					}
+				} catch (NumberFormatException ignored) { }
+			}
+			case "rx_freq_set" -> {
+				try {
+					long hz = Math.round(Double.parseDouble(action.arg().trim()) * 1_000_000.0);
+					if (!station.setReceiveFrequencyHz(hz)) {
+						player.sendOverlayMessage(net.minecraft.network.chat.Component.literal("接收频率超出波段范围"));
+					}
+				} catch (NumberFormatException ignored) { }
+			}
+			case "ctcss_tx_step" -> station.setCtcssTxHz(Ctcss.stepStandardHz(station.ctcssTxHz, parseDirection(action.arg())));
+			case "ctcss_rx_step" -> station.setCtcssRxHz(Ctcss.stepStandardHz(station.ctcssRxHz, parseDirection(action.arg())));
+			case "ctcss_tx_set" -> station.setCtcssTxHz(parseCtcssHzArg(action.arg()));
+			case "ctcss_rx_set" -> station.setCtcssRxHz(parseCtcssHzArg(action.arg()));
 			case "ptt" -> station.toggleTransmitting();
 			case "ptt_on" -> station.setTransmitting(true);
 			case "ptt_off" -> station.setTransmitting(false);
@@ -336,6 +375,18 @@ final class PanelService {
 	private static int parseSlot(String arg) {
 		try { return Math.clamp(Integer.parseInt(arg.trim()), 0, 5); }
 		catch (NumberFormatException e) { return 0; }
+	}
+
+	private static int parseDirection(String arg) {
+		try { return Integer.parseInt(arg.trim()) >= 0 ? 1 : -1; }
+		catch (NumberFormatException e) { return 1; }
+	}
+
+	private static double parseCtcssHzArg(String arg) {
+		String t = arg == null ? "" : arg.trim().toLowerCase(java.util.Locale.ROOT);
+		if (t.isEmpty() || t.equals("0") || t.equals("off") || t.equals("关")) return 0.0;
+		try { return Double.parseDouble(t); }
+		catch (NumberFormatException e) { return -1.0; }
 	}
 
 	private static void insertBatteryFromInventory(ServerPlayer player, BatteryChargerBlockEntity charger) {

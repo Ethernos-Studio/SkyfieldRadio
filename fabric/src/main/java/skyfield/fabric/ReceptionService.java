@@ -74,6 +74,7 @@ final class ReceptionService {
 	private static final Map<Long, ComplexLowPass> FM_IF_FILTERS = new HashMap<>();
 	private static final Map<Long, ComplexLowPass> FM_SIGNAL_FILTERS = new HashMap<>();
 	private static final Map<Long, SquelchGate> FM_SQUELCH_GATES = new HashMap<>();
+	private static final Map<Long, Ctcss.Detector> RX_CTCSS_DETECTORS = new HashMap<>();
 	private static final Map<Long, CachedEnv> ENV_CACHE = new HashMap<>();
 	private static final double FM_CAPTURE_RATIO_DB = 6.0;
 	private static volatile long lastCoChannelLogTick = Long.MIN_VALUE;
@@ -82,6 +83,8 @@ final class ReceptionService {
 		final FmModulator modulator = new FmModulator();
 		long tick = Long.MIN_VALUE;
 		long offsetHz = Long.MIN_VALUE;
+		double ctcssHz = -1.0;
+		double ctcssPhase;
 		Complex[] frame;
 	}
 
@@ -365,7 +368,8 @@ final class ReceptionService {
 				audio = new double[samples];
 			}
 			if (!modesCompatible(receiverMode, tx.mode)) continue;
-			transmitters.add(new Transmitter(offsetHz, receivedDbm, audio, tx.getBlockPos().asLong(), tx.mode));
+			double txCtcss = (tx.mode == Mode.FM || tx.mode == Mode.NFM) ? tx.activeCtcssTxHz(level.getGameTime()) : 0.0;
+			transmitters.add(new Transmitter(offsetHz, receivedDbm, audio, tx.getBlockPos().asLong(), tx.mode, txCtcss));
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			for (ServerPlayer player : serverLevel.getServer().getPlayerList().getPlayers()) {
@@ -421,7 +425,7 @@ final class ReceptionService {
 				}
 				if (!modesCompatible(receiverMode, Mode.FM)) continue;
 				transmitters.add(new Transmitter(offsetHz, receivedDbm, audio,
-					player.getUUID().getMostSignificantBits() ^ player.getUUID().getLeastSignificantBits(), Mode.FM));
+					player.getUUID().getMostSignificantBits() ^ player.getUUID().getLeastSignificantBits(), Mode.FM, 0.0));
 			}
 		}
 		if (level instanceof ServerLevel serverLevel) {
@@ -445,12 +449,19 @@ final class ReceptionService {
 			Complex[] signal;
 			if (transmitter.mode() == Mode.FM || transmitter.mode() == Mode.NFM) {
 				if (state.tick == gameTick && state.frame != null && state.offsetHz == transmitter.offsetHz()
-					&& state.frame.length == transmitter.audio().length) {
+					&& state.ctcssHz == transmitter.ctcssHz() && state.frame.length == transmitter.audio().length) {
 					signal = state.frame;
 				} else {
-					signal = state.modulator.modulate(transmitter.audio(), SAMPLE_RATE, DEVIATION_HZ, transmitter.offsetHz());
+					double[] modAudio = transmitter.audio();
+					if (transmitter.ctcssHz() > 0.0) {
+						double[] ph = { state.ctcssPhase };
+						modAudio = Ctcss.mixTone(modAudio, transmitter.ctcssHz(), SAMPLE_RATE, ph);
+						state.ctcssPhase = ph[0];
+					}
+					signal = state.modulator.modulate(modAudio, SAMPLE_RATE, DEVIATION_HZ, transmitter.offsetHz());
 					state.tick = gameTick;
 					state.offsetHz = transmitter.offsetHz();
+					state.ctcssHz = transmitter.ctcssHz();
 					state.frame = signal;
 				}
 			} else {
@@ -503,7 +514,18 @@ final class ReceptionService {
 			double noiseDensity = Math.pow(10.0, noiseFloorDbm / 10.0) / Math.max(100.0, receiverMode.ifBandwidthHz());
 			Awgn.add(baseband, noiseDensity * SAMPLE_RATE, 0x5EEDL + noiseSeed + receiverFrequencyHz);
 			Complex[] filtered = ifFilter.process(baseband);
-			double[] audio = open ? FmBaseband.discriminate(filtered, SAMPLE_RATE, DEVIATION_HZ) : new double[samples];
+			// Demodulate baseband unconditionally (sub-audio CTCSS rides on it); AudioStreamService
+			// and repeater gate audio output using result.squelched(). Receiver CTCSS squelch adds
+			// a tone-present requirement on top of the SNR squelch gate when configured.
+			double[] audio = FmBaseband.discriminate(filtered, SAMPLE_RATE, DEVIATION_HZ);
+			double rxCtcssHz = receiverBlockPos != null
+				&& level.getBlockEntity(receiverBlockPos) instanceof TransceiverBlockEntity rst ? rst.ctcssRxHz : 0.0;
+			if (rxCtcssHz > 0.0) {
+				if (RX_CTCSS_DETECTORS.size() > 512) RX_CTCSS_DETECTORS.clear();
+				Ctcss.Detector det = RX_CTCSS_DETECTORS.computeIfAbsent(receiverBlockPos.asLong(), ignored -> new Ctcss.Detector());
+				det.push(audio);
+				open = open && det.detected(rxCtcssHz, gameTick);
+			}
 			double smoothedDbm = agc.update(powerDbm);
 			SMeter meter = SMeter.of(smoothedDbm, true);
 			return new Result(true, smoothedDbm, snrDb, meter.sUnits(), meter.display(), !open, audio);
@@ -646,7 +668,7 @@ final class ReceptionService {
 		for (Transmitter transmitter : all) {
 			long oscillatorOffset = Math.floorMod(transmitter.key(), 5L) - 2L;
 			interfered.add(new Transmitter(transmitter.offsetHz() + oscillatorOffset,
-				transmitter.receivedDbm(), transmitter.audio(), transmitter.key(), transmitter.mode()));
+				transmitter.receivedDbm(), transmitter.audio(), transmitter.key(), transmitter.mode(), transmitter.ctcssHz()));
 		}
 		return interfered;
 	}
@@ -701,7 +723,7 @@ final class ReceptionService {
 					try { txMode = Mode.valueOf(modeName); } catch (IllegalArgumentException ignored) { }
 				}
 				out.add(new Transmitter(offsetHz, receivedDbm, audio,
-					((UUID)row[0]).getMostSignificantBits() ^ ((UUID)row[0]).getLeastSignificantBits(), txMode));
+					((UUID)row[0]).getMostSignificantBits() ^ ((UUID)row[0]).getLeastSignificantBits(), txMode, 0.0));
 			} catch (RuntimeException ignored) {
 			}
 		}
@@ -877,7 +899,7 @@ final class ReceptionService {
 		return out;
 	}
 
-	private record Transmitter(long offsetHz, double receivedDbm, double[] audio, long key, Mode mode) {
+	private record Transmitter(long offsetHz, double receivedDbm, double[] audio, long key, Mode mode, double ctcssHz) {
 	}
 
 	private static final double FM_AUDIO_IF_HZ = 46_000.0;

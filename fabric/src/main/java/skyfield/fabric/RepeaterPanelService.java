@@ -24,6 +24,9 @@ final class RepeaterPanelService {
 		json.addProperty("capacity", rc.energyStorage.capacity);
 		json.addProperty("energyPerTick", RepeaterControllerBlockEntity.ENERGY_PER_TICK);
 		json.addProperty("callsign", rc.callsign());
+		json.addProperty("rxCtcssHz", rc.rxCtcssHz());
+		json.addProperty("txCtcssHz", rc.txCtcssHz());
+		json.addProperty("rxToneOk", rc.rxToneOk());
 		json.addProperty("txFrequencyText", "--");
 		json.addProperty("rxFrequencyText", "--");
 		for (var radioPos : CoaxLinkIndex.radios(player.level())) {

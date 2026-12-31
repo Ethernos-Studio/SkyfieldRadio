@@ -37,10 +37,12 @@ final class F111Screen extends Screen {
 	private String lastJson;
 	private int left, top;
 
-	private int page = 0;               // 0 VFO, 1 menu, 2 memory, 3 RF detail
+	private int page = 0;               // 0 VFO, 1 menu, 2 memory, 3 RF detail, 4 repeater/CTCSS
 	private boolean freqEntry = false;
 	private String entryBuf = "";
-	private int memSel = 0, menuSel = 0;
+	private int entryTarget = 0;        // 0 main freq, 1 RX freq, 2 TX freq, 3 TX CTCSS Hz, 4 RX CTCSS Hz
+	private int entryReturnPage = 0;
+	private int memSel = 0, menuSel = 0, rptSel = 0;
 	private float knobAngleDeg = 35f;
 	private String flashMsg = "";
 	private long flashUntilMs = 0L;
@@ -112,6 +114,7 @@ final class F111Screen extends Screen {
 		if (freqEntry) return true;
 		if (page == 1) menuSel = (menuSel + (sy > 0 ? -1 : 1) + MENU_COUNT) % MENU_COUNT;
 		else if (page == 2) memSel = (memSel + (sy > 0 ? -1 : 1) + 6) % 6;
+		else if (page == 4) rptSel = (rptSel + (sy > 0 ? -1 : 1) + 5) % 5;
 		else tuneStep(sy > 0 ? 1 : -1);
 		return true;
 	}
@@ -145,6 +148,18 @@ final class F111Screen extends Screen {
 					else if (in(x, y, 326, ry, 32, 12)) menuAdjust(r, 1);
 					else if (r == MENU_COUNT - 1 && doubleClick) openEntry();
 					else if (wasSelected && doubleClick) menuToggle(r);
+					return true;
+				}
+			}
+		} else if (!freqEntry && page == 4) {
+			for (int r = 0; r < 5; r++) {
+				int ry = 42 + r * 14;
+				if (in(x, y, 21, ry, 338, 12)) {
+					boolean wasSelected = rptSel == r;
+					rptSel = r;
+					if (in(x, y, 240, ry, 28, 12)) rptAdjust(r, -1);
+					else if (in(x, y, 334, ry, 25, 12)) rptAdjust(r, 1);
+					else if (wasSelected && doubleClick) rptActivate(r);
 					return true;
 				}
 			}
@@ -199,6 +214,7 @@ final class F111Screen extends Screen {
 			if (freqEntry) return true;
 			if (page == 1) menuSel = (menuSel + MENU_COUNT - 1) % MENU_COUNT;
 			else if (page == 2) memSel = (memSel + 5) % 6;
+			else if (page == 4) rptSel = (rptSel + 4) % 5;
 			else tuneStep(1);
 			return true;
 		}
@@ -206,11 +222,12 @@ final class F111Screen extends Screen {
 			if (freqEntry) return true;
 			if (page == 1) menuSel = (menuSel + 1) % MENU_COUNT;
 			else if (page == 2) memSel = (memSel + 1) % 6;
+			else if (page == 4) rptSel = (rptSel + 1) % 5;
 			else tuneStep(-1);
 			return true;
 		}
-		if (k == 263) { if (!freqEntry && page == 1) menuAdjust(menuSel, -1); else tuneStep(-1); return true; }
-		if (k == 262) { if (!freqEntry && page == 1) menuAdjust(menuSel, 1); else tuneStep(1); return true; }
+		if (k == 263) { if (!freqEntry && page == 1) menuAdjust(menuSel, -1); else if (!freqEntry && page == 4) rptAdjust(rptSel, -1); else tuneStep(-1); return true; }
+		if (k == 262) { if (!freqEntry && page == 1) menuAdjust(menuSel, 1); else if (!freqEntry && page == 4) rptAdjust(rptSel, 1); else tuneStep(1); return true; }
 		return super.keyPressed(event);
 	}
 
@@ -236,15 +253,63 @@ final class F111Screen extends Screen {
 
 	private void tuneStep(int dir) {
 		if (freqEntry) return;
+		if (page == 4) { rptAdjust(rptSel, dir); return; }
 		knobAngleDeg = (knobAngleDeg + dir * 12.5f) % 360f;
 		send(dir < 0 ? "vfo_down" : "vfo_up");
 	}
 
+	private void openEntryFor(int target, int returnPage) {
+		freqEntry = true;
+		entryBuf = "";
+		entryTarget = target;
+		entryReturnPage = returnPage;
+		flashMsg = "";
+	}
+
+	private void rptAdjust(int row, int dir) {
+		long step = (long) num("tuneStepHz");
+		if (step <= 0) step = 12_500L;
+		switch (row) {
+			case 0 -> send("repeater_split");
+			case 1 -> {
+				long hz = Math.round(num("rxFrequencyHz")) + dir * step;
+				send("rx_freq_set", String.format(Locale.ROOT, "%.6f", hz / 1_000_000.0));
+			}
+			case 2 -> {
+				long hz = (long) num("frequencyHz") + dir * step;
+				send("tx_freq_set", String.format(Locale.ROOT, "%.6f", hz / 1_000_000.0));
+			}
+			case 3 -> send("ctcss_tx_step", dir >= 0 ? "1" : "-1");
+			case 4 -> send("ctcss_rx_step", dir >= 0 ? "1" : "-1");
+			default -> { }
+		}
+	}
+
+	private void rptActivate(int row) {
+		switch (row) {
+			case 0 -> send("repeater_split");
+			case 1 -> openEntryFor(1, 4);
+			case 2 -> openEntryFor(2, 4);
+			case 3 -> openEntryFor(3, 4);
+			case 4 -> openEntryFor(4, 4);
+			default -> { }
+		}
+	}
+
 	private void onDigitKey(String s) {
 		if (!freqEntry) {
-			freqEntry = true;
+			int target = 0, ret = 0;
+			if (page == 4) {
+				ret = 4;
+				target = switch (rptSel) {
+					case 2 -> 2;
+					case 3 -> 3;
+					case 4 -> 4;
+					default -> 1;
+				};
+			}
+			openEntryFor(target, ret);
 			entryBuf = s.equals(".") ? "0." : s;
-			flashMsg = "";
 			return;
 		}
 		if (".".equals(s)) {
@@ -268,6 +333,19 @@ final class F111Screen extends Screen {
 
 	private void onEnterKey() {
 		if (freqEntry) {
+			int target = entryTarget;
+			if (target >= 3) {
+				double hz;
+				try { hz = entryBuf.trim().isEmpty() ? 0.0 : Double.parseDouble(entryBuf.trim()); }
+				catch (NumberFormatException e) { flash("输入无效"); return; }
+				if (hz != 0.0 && (hz < 67.0 || hz > 254.1)) { flash("亚音频范围 67–254.1 Hz 或 0"); return; }
+				send(target == 3 ? "ctcss_tx_set" : "ctcss_rx_set", String.format(Locale.ROOT, "%.1f", hz));
+				freqEntry = false;
+				entryBuf = "";
+				page = entryReturnPage;
+				flash("亚音频已设定");
+				return;
+			}
 			double mhz = parseEntryMhz();
 			if (!Double.isFinite(mhz)) { flash("输入无效"); return; }
 			long hz = Math.round(mhz * 1_000_000.0);
@@ -275,15 +353,19 @@ final class F111Screen extends Screen {
 				flash("超出波段范围");
 				return;
 			}
-			send("set_frequency", String.format(Locale.ROOT, "%.6f", mhz));
+			String arg = String.format(Locale.ROOT, "%.6f", mhz);
+			if (target == 1) send("rx_freq_set", arg);
+			else if (target == 2) send("tx_freq_set", arg);
+			else send("set_frequency", arg);
 			freqEntry = false;
 			entryBuf = "";
-			page = 0;
-			flash("频率已设定");
+			page = entryReturnPage;
+			flash(target == 1 ? "下行 RX 已设定" : target == 2 ? "上行 TX 已设定" : "频率已设定");
 			return;
 		}
 		if (page == 1) menuToggle(menuSel);
 		else if (page == 2) recallMemory(memSel);
+		else if (page == 4) rptActivate(rptSel);
 	}
 
 	private void onClr() {
@@ -302,23 +384,33 @@ final class F111Screen extends Screen {
 	}
 
 	private void openEntry() {
-		freqEntry = true;
-		entryBuf = "";
-		flashMsg = "";
+		if (page == 4) {
+			rptActivate(rptSel == 0 ? 1 : rptSel);
+			return;
+		}
+		openEntryFor(0, 0);
 	}
 
 	private void onExit() {
-		if (freqEntry) { freqEntry = false; entryBuf = ""; flashMsg = ""; }
-		else page = 0;
+		if (freqEntry) {
+			freqEntry = false;
+			entryBuf = "";
+			page = entryReturnPage;
+			flashMsg = "";
+		} else page = 0;
 	}
 
 	private String[] softLabels() {
-		if (freqEntry) return new String[]{"取消", "退格", "确定", "145.0", "145.5", "146.0"};
+		if (freqEntry) {
+			if (entryTarget >= 3) return new String[]{"取消", "退格", "确定", "88.5", "100.0", "OFF"};
+			return new String[]{"取消", "退格", "确定", "145.0", "145.5", "146.0"};
+		}
 		return switch (page) {
 			case 1 -> new String[]{"◀ 减", "增 ▶", "切换", "上移", "下移", "返回"};
 			case 2 -> new String[]{"调入", "存入", "清除", "上移", "下移", "返回"};
 			case 3 -> new String[]{"频率", "信道", "菜单", "刷新", "步进+", "返回"};
-			default -> new String[]{"模式", "功率", "信道", "菜单", "输频", "状态"};
+			case 4 -> new String[]{"同频", "-0.6M", "+0.6M", "-5M", "+5M", "返回"};
+			default -> new String[]{"模式", "中继", "信道", "菜单", "输频", "状态"};
 		};
 	}
 
@@ -328,9 +420,12 @@ final class F111Screen extends Screen {
 				case 0 -> onExit();
 				case 1 -> onClr();
 				case 2 -> onEnterKey();
-				case 3 -> quickEntryFreq("145.000");
-				case 4 -> quickEntryFreq("145.500");
-				case 5 -> quickEntryFreq("146.000");
+				case 3 -> quickEntryFreq(entryTarget >= 3 ? "88.5" : "145.000");
+				case 4 -> quickEntryFreq(entryTarget >= 3 ? "100.0" : "145.500");
+				case 5 -> {
+					if (entryTarget >= 3) quickEntryFreq("0");
+					else quickEntryFreq("146.000");
+				}
 			}
 			return;
 		}
@@ -365,10 +460,20 @@ final class F111Screen extends Screen {
 					case 5 -> page = 0;
 				}
 			}
+			case 4 -> {
+				switch (i) {
+					case 0 -> { send("repeater_offset", "0"); flash("已切回同频收发"); }
+					case 1 -> { send("repeater_offset", "-0.6"); flash("上行 = 下行 -0.6 MHz"); }
+					case 2 -> { send("repeater_offset", "0.6"); flash("上行 = 下行 +0.6 MHz"); }
+					case 3 -> { send("repeater_offset", "-5"); flash("上行 = 下行 -5 MHz"); }
+					case 4 -> { send("repeater_offset", "5"); flash("上行 = 下行 +5 MHz"); }
+					case 5 -> page = 0;
+				}
+			}
 			default -> {
 				switch (i) {
 					case 0 -> send("mode");
-					case 1 -> send("power");
+					case 1 -> page = 4;
 					case 2 -> page = 2;
 					case 3 -> page = 1;
 					case 4 -> openEntry();
@@ -583,6 +688,7 @@ final class F111Screen extends Screen {
 		else if (page == 1) drawMenuPage(g);
 		else if (page == 2) drawMemoryPage(g);
 		else if (page == 3) drawDetailPage(g);
+		else if (page == 4) drawRepeaterPage(g);
 		else drawMainPage(g);
 
 		// Bottom softkey tabs inside LCD, aligned 1:1 with the physical softkeys below.
@@ -615,7 +721,8 @@ final class F111Screen extends Screen {
 				case 1 -> "参数菜单";
 				case 2 -> "存储信道";
 				case 3 -> "电台状态";
-				default -> freqEntry ? "频率直输" : "";
+				case 4 -> "中继与亚音频";
+				default -> freqEntry ? "频率直输" : (page == 0 && bool("repeaterSplit") ? "中继异频" : "");
 			};
 		}
 		if (!tag.isEmpty()) text(g, font.plainSubstrByWidth(tag, 104), 104, 29, tagColor);
@@ -631,10 +738,15 @@ final class F111Screen extends Screen {
 	}
 
 	private void drawMainPage(GuiGraphicsExtractor g) {
-		String freqStr = formatFreqDigits((long) num("frequencyHz"));
+		long mainHz = bool("repeaterSplit") ? (long) num("rxFrequencyHz") : (long) num("frequencyHz");
+		String freqStr = formatFreqDigits(mainHz);
 		sevenSegmentText(g, freqStr, left + 27, top + 44, 15, 29, 3, C_MINT, C_GHOST);
 		text(g, "MHz", 27, 77, C_MINT_HI);
-		text(g, String.format(Locale.ROOT, "步进 %.1f kHz", num("tuneStepHz") / 1000.0), 62, 77, C_MINT_DIM);
+		if (bool("repeaterSplit")) {
+			text(g, String.format(Locale.ROOT, "TX %.3f", num("frequencyHz") / 1e6), 62, 77, C_AMBER);
+		} else {
+			text(g, String.format(Locale.ROOT, "步进 %.1f kHz", num("tuneStepHz") / 1000.0), 62, 77, C_MINT_DIM);
+		}
 
 		int mx = 194, mw = 158;
 		text(g, bool("transmitting") ? "发射功率 PWR" : "接收信号 S 表", mx, 43, bool("transmitting") ? C_AMBER : C_MINT_DIM);
@@ -675,10 +787,10 @@ final class F111Screen extends Screen {
 	}
 
 	private void drawEntryPage(GuiGraphicsExtractor g) {
-		text(g, "数字键输入频率 · ENT 确认 · CLR 退格", 25, 43, C_MINT_HI);
+		text(g, entryTarget >= 3 ? "输入亚音频 Hz（67–254.1，0 关闭）" : "数字键输入频率 · ENT 确认 · CLR 退格", 25, 43, C_MINT_HI);
 
 		String disp = entryBuf;
-		if (!disp.contains(".") && disp.length() > 3) {
+		if (entryTarget < 3 && !disp.contains(".") && disp.length() > 3) {
 			disp = disp.substring(0, 3) + "." + disp.substring(3);
 		}
 		if (disp.isEmpty()) disp = " ";
@@ -689,6 +801,13 @@ final class F111Screen extends Screen {
 			g.fill(cx, top + 87, cx + 9, top + 90, C_AMBER);
 		}
 
+		if (entryTarget >= 3) {
+			double hzVal = 0.0;
+			try { if (!entryBuf.trim().isEmpty()) hzVal = Double.parseDouble(entryBuf.trim()); } catch (NumberFormatException ignored) { }
+			boolean ok = hzVal == 0.0 || (hzVal >= 67.0 && hzVal <= 254.1);
+			text(g, String.format(Locale.ROOT, ok ? "→ %.1f Hz（ENT 确认，0 为关闭）" : "→ 超出范围（需 67–254.1 Hz 或 0）", hzVal), 25, 100, ok ? C_MINT : C_AMBER);
+			return;
+		}
 		double mhz = parseEntryMhz();
 		if (Double.isFinite(mhz)) {
 			long hz = Math.round(mhz * 1_000_000.0);
@@ -759,6 +878,32 @@ final class F111Screen extends Screen {
 			text(g, font.plainSubstrByWidth(rows[r][1], 98), 80, y + 1, C_MINT_HI);
 			text(g, rows[r][2], 188, y + 1, C_MINT_DIM);
 			text(g, font.plainSubstrByWidth(rows[r][3], 108), 242, y + 1, C_MINT_HI);
+		}
+	}
+
+	private void drawRepeaterPage(GuiGraphicsExtractor g) {
+		String[] names = {"中继异频开关", "下行 RX (接收)", "上行 TX (发射)", "发射 CTCSS", "接收 CTCSS"};
+		String[] vals = {
+			bool("repeaterSplit") ? "已开启" : "关闭（同频）",
+			String.format(Locale.ROOT, "%.4f MHz", num("rxFrequencyHz") / 1e6),
+			String.format(Locale.ROOT, "%.4f MHz", num("frequencyHz") / 1e6),
+			num("ctcssTxHz") <= 0.0 ? "OFF 关闭" : String.format(Locale.ROOT, "%.1f Hz", num("ctcssTxHz")),
+			num("ctcssRxHz") <= 0.0 ? "OFF 关闭" : String.format(Locale.ROOT, "%.1f Hz", num("ctcssRxHz"))
+		};
+		for (int r = 0; r < 5; r++) {
+			int y = 42 + r * 14;
+			boolean sel = r == rptSel;
+			if (sel) g.fill(left + 21, top + y, left + 359, top + y + 12, C_LCD_SEL);
+			text(g, (sel ? "> " : "  ") + names[r], 25, y + 1, sel ? C_MINT_HI : C_MINT);
+			if (r > 0) {
+				text(g, "<", 250, y + 1, sel ? C_AMBER : C_MINT_DIM);
+				String v = vals[r];
+				g.text(font, v, left + 297 - font.width(v) / 2, top + y + 1, sel ? C_MINT_HI : C_TEXT, false);
+				text(g, ">", 342, y + 1, sel ? C_AMBER : C_MINT_DIM);
+			} else {
+				String v = vals[r];
+				g.text(font, v, left + 297 - font.width(v) / 2, top + y + 1, bool("repeaterSplit") ? C_AMBER : C_MINT_DIM, false);
+			}
 		}
 	}
 
