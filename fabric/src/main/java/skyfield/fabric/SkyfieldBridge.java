@@ -43,7 +43,7 @@ public final class SkyfieldBridge {
 			double[] audio = tx.transmitAudio(FRAME_SAMPLES);
 			if (audio == null) audio = new double[FRAME_SAMPLES];
 			UUID id = new UUID(SKYFIELD_BLOCK_NAMESPACE, pos.asLong());
-			var center = net.minecraft.world.phys.Vec3.atCenterOf(txAntenna.getBlockPos());
+			var center = txAntenna.feedPoint();
 			result.add(new Object[]{id, "SKY-BLOCK-" + pos.getX() + "_" + pos.getZ(), center.x, center.y, center.z,
 				tx.frequencyHz, tx.foldedPowerWatts(), audio, tx.mode.name()});
 		}

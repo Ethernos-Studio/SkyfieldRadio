@@ -1,7 +1,8 @@
 {
   "variants": {
-    "": {
-      "model": "skyfield:block/cw_beacon"
-    }
+    "facing=north": { "model": "skyfield:block/cw_beacon" },
+    "facing=east": { "model": "skyfield:block/cw_beacon", "y": 90 },
+    "facing=south": { "model": "skyfield:block/cw_beacon", "y": 180 },
+    "facing=west": { "model": "skyfield:block/cw_beacon", "y": 270 }
   }
 }

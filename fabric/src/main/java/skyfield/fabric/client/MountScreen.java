@@ -58,7 +58,17 @@ final class MountScreen extends Screen {
 
 	void update(JsonObject next) {
 		if (next.toString().equals(lastJson)) return;
-		this.data = next; this.lastJson = next.toString(); this.init();
+		this.data = next; this.lastJson = next.toString();
+		PanelEdits.reinitPreservingEdits(this, this::init);
+	}
+
+	@Override public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+		if (event.key() == 257 || event.key() == 335) {
+			if (yawBox != null && yawBox.isFocused()) { send("mount_set_angle", yawBox.getValue() + " " + pitchBox.getValue()); yawBox.setFocused(false); return true; }
+			if (pitchBox != null && pitchBox.isFocused()) { send("mount_set_angle", yawBox.getValue() + " " + pitchBox.getValue()); pitchBox.setFocused(false); return true; }
+			if (idBox != null && idBox.isFocused()) { send("mount_set_id", idBox.getValue().trim()); idBox.setFocused(false); return true; }
+		}
+		return super.keyPressed(event);
 	}
 
 	private double n(String key) { return data.has(key) ? data.get(key).getAsDouble() : 0.0; }

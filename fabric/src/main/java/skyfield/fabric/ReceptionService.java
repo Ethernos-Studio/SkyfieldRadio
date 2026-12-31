@@ -248,7 +248,7 @@ final class ReceptionService {
 	}
 
 	static Result receive(Level level, TransceiverBlockEntity receiver, int samples) {
-		if (receiver.transmitting && !receiver.receivesWhileTransmitting()) return null;
+		if (receiver.isRadiatingNow() && !receiver.receivesWhileTransmitting()) return null;
 		// A receiver needs a connected antenna and at least some energy.
 		AntennaEndpoint rxAntenna = receiver.rxAntenna();
 		if (rxAntenna == null || receiver.energyStorage.amount <= 0L) {
@@ -287,7 +287,7 @@ final class ReceptionService {
 			if (!level.hasChunkAt(pos)) {
 				continue;
 			}
-			if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity tx) || !tx.transmitting
+			if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity tx) || !tx.isRadiatingNow()
 				|| tx.txAntenna() == null) {
 				continue;
 			}
@@ -341,7 +341,7 @@ final class ReceptionService {
 					tx.frequencyHz, tx.foldedPowerWatts());
 				pathLossDb = gatewayLoss != null ? gatewayLoss
 					: FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
-						+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, txAnt.getBlockPos(), rxHeightPos, tx.frequencyHz);
+						+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, BlockPos.containing(txAntenna), rxHeightPos, tx.frequencyHz);
 			}
 			double txSwr = txAnt.swrAtCurrentModel(tx.frequencyHz);
 			double tunerLossDb = txAnt instanceof At100BlockEntity atu ? atu.insertionLossDb(tx.frequencyHz) : 0.0;
@@ -419,8 +419,6 @@ final class ReceptionService {
 		if (level instanceof ServerLevel serverLevel) {
 			addHamRadioTransmitters(serverLevel, rxAntenna, rxHeightPos, receiverFrequencyHz,
 				receiverCoaxLossDb, samples, transmitters);
-			addCwBeacons(serverLevel, rxAntenna, rxHeightPos, receiverBlockPos, receiverFrequencyHz,
-				receiverMode, receiverCoaxLossDb, samples, transmitters);
 		}
 		if (transmitters.isEmpty()) {
 			return null;
@@ -675,35 +673,6 @@ final class ReceptionService {
 					((UUID)row[0]).getMostSignificantBits() ^ ((UUID)row[0]).getLeastSignificantBits(), txMode));
 			} catch (RuntimeException ignored) {
 			}
-		}
-	}
-
-	private static void addCwBeacons(ServerLevel level, Vec3 rxAntenna, BlockPos rxHeightPos, BlockPos receiverBlockPos,
-			long receiverFrequencyHz, Mode receiverMode, double receiverCoaxLossDb, int samples,
-			List<Transmitter> out) {
-		if (receiverMode != Mode.CW) return;
-		long offsetHz = CwBeaconBlockEntity.FREQUENCY_HZ - receiverFrequencyHz;
-		if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) return;
-		for (BlockPos pos : BeaconIndex.beacons(level)) {
-			if (!level.hasChunkAt(pos) || !(level.getBlockEntity(pos) instanceof CwBeaconBlockEntity beacon) || !beacon.enabled) continue;
-			Vec3 txPoint = new Vec3(pos.getX() + 0.5, pos.getY() + 1.7, pos.getZ() + 0.5);
-			double dx = rxAntenna.x - txPoint.x;
-			double dy = rxAntenna.y - txPoint.y;
-			double dz = rxAntenna.z - txPoint.z;
-			double txGainDbi = 1.5; // built-in low-power vertical wire element
-			boolean skywavePath = skywaveFor(level, txPoint, rxAntenna, CwBeaconBlockEntity.FREQUENCY_HZ).supported();
-			Polarization rxPol = receiverPolarization(level, receiverBlockPos, receiverFrequencyHz);
-			double rxGainDbi = skywavePath
-				? receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz)
-				: groundWaveAzimuthGainDbi(level, receiverBlockPos, -dx, -dz, receiverFrequencyHz);
-			double pathLossDb = skywavePath
-				? skywaveFor(level, txPoint, rxAntenna, CwBeaconBlockEntity.FREQUENCY_HZ).lossDb()
-				: hfGroundWaveLoss(level, txPoint, rxAntenna, CwBeaconBlockEntity.FREQUENCY_HZ, Polarization.VERTICAL, rxPol);
-			double polLossDb = skywavePath ? 0.0
-				: polarizationLossDb(Polarization.VERTICAL, rxPol);
-			double receivedDbm = RfMath.wattsToDbm(5.0) + txGainDbi - pathLossDb + rxGainDbi - receiverCoaxLossDb - polLossDb;
-			out.add(new Transmitter(offsetHz, receivedDbm, beacon.keying(samples, level.getGameTime()),
-				pos.asLong(), Mode.CW));
 		}
 	}
 

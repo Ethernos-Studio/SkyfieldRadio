@@ -58,9 +58,20 @@ final class RepeaterControllerScreen extends Screen {
 
 	void update(JsonObject next) {
 		if (next.toString().equals(this.lastJson)) return;
+		String prevEnabled = str("enabled");
 		this.data = next;
 		this.lastJson = next.toString();
-		this.init();
+		if (!prevEnabled.equals(str("enabled"))) PanelEdits.reinitPreservingEdits(this, this::init);
+	}
+
+	@Override
+	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+		if ((event.key() == 257 || event.key() == 335) && this.callsignBox != null && this.callsignBox.isFocused()) {
+			this.saveCallsign();
+			this.callsignBox.setFocused(false);
+			return true;
+		}
+		return super.keyPressed(event);
 	}
 
 	private double num(String key) {

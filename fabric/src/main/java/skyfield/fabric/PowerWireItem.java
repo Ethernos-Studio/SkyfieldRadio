@@ -34,6 +34,14 @@ public final class PowerWireItem extends Item {
 	}
 
 	@Override
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		if (!level.isClientSide() && player instanceof ServerPlayer sp && SELECTED_ADAPTER.remove(sp.getUUID()) != null) {
+			sp.sendOverlayMessage(Component.literal("已取消电源线选择"));
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		if (context.getPlayer() == null) {
 			return InteractionResult.PASS;
@@ -60,7 +68,7 @@ public final class PowerWireItem extends Item {
 		if (serverLevel.getBlockEntity(clicked) instanceof PowerAdapterBlockEntity node) {
 			SELECTED_ADAPTER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters()));
 		String kind = node.isHub() ? "电源集线器" : node.isAdvanced() ? "PB-1 电源适配器 Pro" : "PB-1 电源适配器";
-			serverPlayer.sendOverlayMessage(Component.literal("已选择" + kind + "（" + wire.meters() + " 米线）；右键收发信机完成连接"));
+			serverPlayer.sendOverlayMessage(Component.literal("已选择" + kind + "（" + wire.meters() + " 米线）；右键收发信机、信标或充电设备连接（右键空气取消）"));
 			return InteractionResult.SUCCESS;
 		}
 		if (pending == null) {

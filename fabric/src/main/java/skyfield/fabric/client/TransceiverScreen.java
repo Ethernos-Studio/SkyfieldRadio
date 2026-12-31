@@ -36,7 +36,7 @@ final class TransceiverScreen extends Screen {
 		String archetype = this.str("archetype");
 		boolean handheld = archetype.equals("HANDHELD");
 		this.w = Math.min(handheld ? 300 : 380, this.width - 12);
-		this.h = Math.min(handheld ? 146 : 184, this.height - 12);
+		this.h = Math.min(handheld ? 176 : 184, this.height - 12);
 		this.left = (this.width - this.w) / 2;
 		this.top = (this.height - this.h) / 2;
 
@@ -57,41 +57,63 @@ final class TransceiverScreen extends Screen {
 					.build()
 			);
 		}
-		int y = this.top + this.h - 28;
-		int gap = 3;
-		int closeWidth = 46;
-		int controlWidth = Math.max(24, (this.w - 20 - gap * 7 - closeWidth) / 7);
-		int x = this.left + 10;
-		this.button("VFO −", x, y, controlWidth, 18, "vfo_down");
-		x += controlWidth + gap;
-		this.button("VFO +", x, y, controlWidth, 18, "vfo_up");
-		x += controlWidth + gap;
-		this.button("模式", x, y, controlWidth, 18, "mode");
-		x += controlWidth + gap;
-		this.button("功率", x, y, controlWidth, 18, "power");
-		x += controlWidth + gap;
-		this.button(this.bool("transmitting") ? "停止" : "发射", x, y, controlWidth, 18, "ptt");
-		x += controlWidth + gap;
-		this.button(this.bool("microphoneEnabled") ? "关麦" : "开麦", x, y, controlWidth, 18, "mic_toggle");
-		x += controlWidth + gap;
-		this.button(this.bool("cwKeyed") ? "松键" : "电键", x, y, controlWidth, 18, "cw_key");
-		this.addRenderableWidget(
-			Button.builder(Component.literal("关闭"), b -> this.onClose())
-				.bounds(this.left + this.w - 10 - closeWidth, y, closeWidth, 18)
-				.build()
-		);
-		if (this.bool("duplex")) {
-			int rxY = y - 22;
-			this.button("RX −", this.left + 10, rxY, 48, 18, "rx_down");
-			this.button("RX +", this.left + 62, rxY, 48, 18, "rx_up");
+		int y = this.top + this.h - 26;
+		int gap = 4;
+		if (handheld) {
+			int inner = this.w - 20;
+			int bw = (inner - 3 * gap) / 4;
+			int rowA = y - 22;
+			String[][] topOps = {{"VFO −", "vfo_down"}, {"VFO +", "vfo_up"}, {"模式", "mode"}, {"功率", "power"}};
+			String[][] botOps = {{this.bool("transmitting") ? "停止" : "发射", "ptt"},
+				{this.bool("microphoneEnabled") ? "关麦" : "开麦", "mic_toggle"},
+				{this.bool("cwKeyed") ? "松键" : "电键", "cw_key"}, {"关闭", "__close"}};
+			for (int i = 0; i < 4; i++) {
+				final String op = botOps[i][1];
+				int bx = this.left + 10 + i * (bw + gap);
+				this.button(topOps[i][0], bx, rowA, bw, 18, topOps[i][1]);
+				if ("__close".equals(op)) {
+					this.addRenderableWidget(Button.builder(Component.literal("关闭"), b -> this.onClose()).bounds(bx, y, bw, 18).build());
+				} else {
+					this.button(botOps[i][0], bx, y, bw, 18, op);
+				}
+			}
+		} else {
+			int closeWidth = 46;
+			int controlWidth = Math.max(32, (this.w - 20 - gap * 7 - closeWidth) / 7);
+			int x = this.left + 10;
+			this.button("VFO −", x, y, controlWidth, 18, "vfo_down");
+			x += controlWidth + gap;
+			this.button("VFO +", x, y, controlWidth, 18, "vfo_up");
+			x += controlWidth + gap;
+			this.button("模式", x, y, controlWidth, 18, "mode");
+			x += controlWidth + gap;
+			this.button("功率", x, y, controlWidth, 18, "power");
+			x += controlWidth + gap;
+			this.button(this.bool("transmitting") ? "停止" : "发射", x, y, controlWidth, 18, "ptt");
+			x += controlWidth + gap;
+			this.button(this.bool("microphoneEnabled") ? "关麦" : "开麦", x, y, controlWidth, 18, "mic_toggle");
+			x += controlWidth + gap;
+			this.button(this.bool("cwKeyed") ? "松键" : "电键", x, y, controlWidth, 18, "cw_key");
+			this.addRenderableWidget(
+				Button.builder(Component.literal("关闭"), b -> this.onClose())
+					.bounds(this.left + this.w - 10 - closeWidth, y, closeWidth, 18)
+					.build()
+			);
+			if (this.bool("duplex")) {
+				int rxY = y - 22;
+				this.button("RX −", this.left + 10, rxY, 48, 18, "rx_down");
+				this.button("RX +", this.left + 62, rxY, 48, 18, "rx_up");
+			}
 		}
 		if (!handheld && !this.bool("duplex")) {
-			frequencyBox = new EditBox(this.font, this.left + 10, this.top + 132, 116, 18, Component.literal("频率 MHz"));
+			int boxY = y - 24;
+			frequencyBox = new EditBox(this.font, this.left + 10, boxY, 116, 18, Component.literal("频率 MHz"));
 			frequencyBox.setMaxLength(12);
 			frequencyBox.setValue(String.format(java.util.Locale.ROOT, "%.3f", this.num("frequencyHz") / 1_000_000.0));
 			this.addRenderableWidget(frequencyBox);
-			this.addRenderableWidget(Button.builder(Component.literal("设定频率"), b -> this.send("set_frequency", frequencyBox.getValue().trim()))
-				.bounds(this.left + 130, this.top + 131, 64, 20).build());
+			EditBox freqRef = frequencyBox;
+			this.addRenderableWidget(Button.builder(Component.literal("设定频率"), b -> this.send("set_frequency", freqRef.getValue().trim()))
+				.bounds(this.left + 130, boxY, 64, 20).build());
 		}
 		RadioMic.update(this.data.has("pos") ? this.data.get("pos").getAsLong() : 0L,
 			this.bool("transmitting") && this.bool("microphoneEnabled"));
@@ -141,9 +163,40 @@ final class TransceiverScreen extends Screen {
 		if (json.equals(this.lastJson)) {
 			return;
 		}
+		String prevKey = controlStateKey(this.data);
 		this.data = next;
 		this.lastJson = json;
-		this.init();
+		if (!prevKey.equals(controlStateKey(next))) {
+			PanelEdits.reinitPreservingEdits(this, this::init);
+		} else if (this.frequencyBox != null && !this.frequencyBox.isFocused()) {
+			// Keep unfocused frequency box in sync when VFO buttons change frequency elsewhere.
+			double newFreqHz = this.num("frequencyHz");
+			if (Math.abs(numFromBox(this.frequencyBox.getValue()) - newFreqHz) > 1.0) {
+				this.frequencyBox.setValue(String.format(java.util.Locale.ROOT, "%.3f", newFreqHz / 1_000_000.0));
+			}
+		}
+	}
+
+	private static String controlStateKey(JsonObject d) {
+		StringBuilder sb = new StringBuilder();
+		for (String k : new String[]{"transmitting", "microphoneEnabled", "cwKeyed", "monitoring", "duplex", "handheld"}) {
+			sb.append(d.has(k) ? d.get(k).getAsString() : "").append('|');
+		}
+		return sb.toString();
+	}
+
+	private static double numFromBox(String s) {
+		try { return Double.parseDouble(s.trim()) * 1_000_000.0; } catch (Exception e) { return -1.0; }
+	}
+
+	@Override
+	public boolean keyPressed(net.minecraft.client.input.KeyEvent event) {
+		if ((event.key() == 257 || event.key() == 335) && this.frequencyBox != null && this.frequencyBox.isFocused()) {
+			this.send("set_frequency", this.frequencyBox.getValue().trim());
+			this.frequencyBox.setFocused(false);
+			return true;
+		}
+		return super.keyPressed(event);
 	}
 
 	private String str(String key) {

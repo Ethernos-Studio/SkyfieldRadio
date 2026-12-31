@@ -54,6 +54,13 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public int audioCableMeters;
 	public String audioCableLabel = "";
 	public ItemStack battery = ItemStack.EMPTY;
+	/** Optional BC-7030 CW beacon keyer bound to this radio's KEY port. */
+	public BlockPos keyerPos;
+	public int keyerCableMeters;
+	/** Transient per-tick heartbeat from the linked external CW keyer; never persisted. */
+	private BlockPos externalKeyerPos;
+	private long externalKeyTick = Long.MIN_VALUE;
+	private boolean paDenied;
 
 	public final SimpleEnergyStorage energyStorage;
 	private static final int MIC_BUFFER_SAMPLES = 4_800;
@@ -261,7 +268,29 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			station.audioCableLabel = "";
 			station.sync();
 		}
-		if (station.transmitting && station.antennaPos != null
+		if (station.controlUnitPos != null && level.hasChunkAt(station.controlUnitPos)
+			&& !(level.getBlockEntity(station.controlUnitPos) instanceof RepeaterControllerBlockEntity)) {
+			int dropMeters = station.controlCableMeters;
+			station.controlUnitPos = null;
+			station.controlCableMeters = 0;
+			station.sync();
+			if (dropMeters > 0) net.minecraft.world.level.block.Block.popResource(level, pos,
+				new ItemStack(SkyfieldMod.controlCable(dropMeters)));
+		}
+		if (station.keyerPos != null && level.hasChunkAt(station.keyerPos)) {
+			var be = level.getBlockEntity(station.keyerPos);
+			if (!(be instanceof CwBeaconBlockEntity kb) || !pos.equals(kb.transceiverPos)) {
+				int dropMeters = station.keyerCableMeters;
+				station.keyerPos = null;
+				station.keyerCableMeters = 0;
+				station.sync();
+				if (dropMeters > 0) net.minecraft.world.level.block.Block.popResource(level, pos,
+					new ItemStack(SkyfieldMod.controlCable(dropMeters)));
+			}
+		}
+		boolean externalKey = station.beaconKeyingActive();
+		station.paDenied = false;
+		if ((station.transmitting || externalKey) && station.antennaPos != null
 			&& station.txAntenna() != null) {
 			long required = SkyfieldRadios.paEnergyPerTick(station.definition(), station.foldedPowerWatts());
 			if (station.energyStorage.amount >= required) {
@@ -269,7 +298,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 				station.setChanged();
 			} else {
 				// No power for even one PA tick: drop out of transmit instead of radiating for free.
-				station.setTransmitting(false);
+				station.paDenied = true;
+				if (station.transmitting) station.setTransmitting(false);
 			}
 		} else if (!station.transmitting) {
 			// A powered base station continuously draws receiver/standby power.
@@ -315,6 +345,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		this.rxCoaxMeters = normalizeCoaxMeters(input.getIntOr("rx_coax_meters", 2));
 		this.rxCoaxLabel = input.getStringOr("rx_coax_label", "");
 		this.controlUnitPos = input.getLongOr("control_unit_pos", 0L) == 0L ? null : BlockPos.of(input.getLongOr("control_unit_pos", 0L));
+		this.keyerPos = input.getLongOr("keyer_pos", 0L) == 0L ? null : BlockPos.of(input.getLongOr("keyer_pos", 0L));
+		this.keyerCableMeters = normalizeCoaxMeters(input.getIntOr("keyer_cable_meters", 2));
 		this.controlCableMeters = normalizeCoaxMeters(input.getIntOr("control_cable_meters", 2));
 		long packedAudio = input.getLongOr("audio_source_pos", 0L);
 		this.audioSourcePos = packedAudio == 0L ? null : BlockPos.of(packedAudio);
@@ -345,6 +377,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		output.putInt("rx_coax_meters", this.rxCoaxMeters);
 		output.putString("rx_coax_label", this.rxCoaxLabel);
 		output.putLong("control_unit_pos", this.controlUnitPos == null ? 0L : this.controlUnitPos.asLong());
+		output.putLong("keyer_pos", this.keyerPos == null ? 0L : this.keyerPos.asLong());
+		output.putInt("keyer_cable_meters", this.keyerCableMeters);
 		output.putInt("control_cable_meters", this.controlCableMeters);
 		output.putLong("audio_source_pos", this.audioSourcePos == null ? 0L : this.audioSourcePos.asLong());
 		output.putInt("audio_cable_meters", this.audioCableMeters);
@@ -550,9 +584,46 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	}
 
 	public double[] cwKeying(int samples) {
+		if (this.beaconKeyingActive() && this.level.getBlockEntity(this.externalKeyerPos) instanceof CwBeaconBlockEntity beacon) {
+			return beacon.keying(samples, this.level.getGameTime());
+		}
 		double[] envelope = new double[samples];
 		if (this.cwKeyed && this.transmitting) java.util.Arrays.fill(envelope, 1.0);
 		return envelope;
+	}
+
+	public boolean setMode(Mode next) {
+		if (next == null || !this.definition().modes().contains(next)) return false;
+		if (this.mode != next) {
+			this.mode = next;
+			if (next != Mode.CW) this.cwKeyed = false;
+			this.sync();
+		}
+		return true;
+	}
+
+	public void feedExternalCwKeying(BlockPos beaconPos) {
+		this.externalKeyerPos = beaconPos;
+		this.externalKeyTick = this.level != null ? this.level.getGameTime() : Long.MIN_VALUE;
+	}
+
+	/** True while a linked, enabled BC-7030 is actively driving this radio's CW key port. */
+	public boolean beaconKeyingActive() {
+		if (this.level == null || this.mode != Mode.CW || this.externalKeyerPos == null
+			|| this.keyerPos == null || !this.externalKeyerPos.equals(this.keyerPos)
+			|| this.level.getGameTime() - this.externalKeyTick > 1L) {
+			return false;
+		}
+		if (!this.level.hasChunkAt(this.externalKeyerPos)) return false;
+		if (!(this.level.getBlockEntity(this.externalKeyerPos) instanceof CwBeaconBlockEntity beacon)) return false;
+		return beacon.enabled && beacon.energyStorage.amount >= CwBeaconBlockEntity.ENERGY_PER_TICK
+			&& this.getBlockPos().equals(beacon.transceiverPos) && this.txAntenna() != null;
+	}
+
+	/** True when RF is actually being radiated (operator PTT or beacon keying, with antenna and non-denied PA power). */
+	public boolean isRadiatingNow() {
+		return (this.transmitting || this.beaconKeyingActive()) && !this.paDenied
+			&& this.antennaPos != null && this.txAntenna() != null;
 	}
 
 	public void toggleMicrophone() {

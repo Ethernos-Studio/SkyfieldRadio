@@ -7,6 +7,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -15,10 +16,14 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntity;
 
-/** Fixed-length coaxial feedline: first right-click a transceiver, then an antenna. */
+/**
+ * Fixed-length coaxial feedline.
+ * Right-click a source (radio, DL-1 or AT-100 ANT OUT) to select it, then right-click
+ * the target to connect (no sneak required). Click the same multi-port source to
+ * cycle ports, click it again when it has one port (or right-click air) to cancel.
+ */
 public final class CoaxWireItem extends Item {
-	private static final Map<UUID, Pending> SELECTED_TRANSCEIVER = new HashMap<>();
-	private static final Map<UUID, Map<Long, Integer>> PORT_SELECTION = new HashMap<>();
+	private static final Map<UUID, Pending> SELECTED = new HashMap<>();
 	private final int meters;
 
 	public CoaxWireItem(Properties properties, int meters) {
@@ -28,155 +33,168 @@ public final class CoaxWireItem extends Item {
 
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
-		if (context.getPlayer() == null) {
-			return InteractionResult.PASS;
-		}
+		if (context.getPlayer() == null) return InteractionResult.PASS;
 		return useOnBlock(context.getPlayer(), context.getLevel(), context.getClickedPos(), context.getItemInHand());
+	}
+
+	@Override
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		if (!level.isClientSide() && player instanceof ServerPlayer sp) {
+			if (SELECTED.remove(sp.getUUID()) != null) {
+				sp.sendOverlayMessage(Component.literal("已取消同轴馈线选择"));
+			}
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	static InteractionResult useOnBlock(Player player, Level level, BlockPos clicked, ItemStack coaxStack) {
 		if (level.isClientSide() || !(player instanceof ServerPlayer serverPlayer) || !(level instanceof ServerLevel serverLevel)) {
 			return InteractionResult.SUCCESS;
 		}
-		if (!(coaxStack.getItem() instanceof CoaxWireItem wire)) {
-			return InteractionResult.PASS;
-		}
+		if (!(coaxStack.getItem() instanceof CoaxWireItem wire)) return InteractionResult.PASS;
 		BlockEntity clickedEntity = serverLevel.getBlockEntity(clicked);
-		boolean multiPort = clickedEntity instanceof DuplexerBlockEntity
-			|| (clickedEntity instanceof TransceiverBlockEntity tr && tr.isDuplex());
-		Pending pending = SELECTED_TRANSCEIVER.get(serverPlayer.getUUID());
-		if (multiPort && pending != null && pending.source.equals(clicked)) {
-			if (!player.isShiftKeyDown()) {
-				int index = cyclePort(serverPlayer, clicked, clickedEntity);
-				SELECTED_TRANSCEIVER.put(serverPlayer.getUUID(), new Pending(pending.source, pending.meters,
-					pending.duplexer, portName(clickedEntity, index)));
+		Pending pending = SELECTED.get(serverPlayer.getUUID());
+
+		if (pending != null && pending.source.equals(clicked)) {
+			if (portCount(clickedEntity) > 1) {
+				int next = (pending.portIndex() + 1) % portCount(clickedEntity);
+				SELECTED.put(serverPlayer.getUUID(), new Pending(pending.source(), pending.meters(),
+					pending.duplexer(), portName(clickedEntity, next), next));
+				serverPlayer.sendOverlayMessage(Component.literal("端口切换为 " + portChoices(clickedEntity, next)
+					+ "；请右键目标设备连接，或右键空气取消"));
 			} else {
-				int index = currentPort(serverPlayer, clicked);
-				serverPlayer.sendOverlayMessage(Component.literal("端口：" + portChoices(clickedEntity, index)
-					+ " 已选定，请右键目标设备完成连接"));
+				SELECTED.remove(serverPlayer.getUUID());
+				serverPlayer.sendOverlayMessage(Component.literal("已取消同轴馈线选择"));
 			}
 			return InteractionResult.SUCCESS;
 		}
-		if (multiPort && pending == null && !player.isShiftKeyDown()) {
-			cyclePort(serverPlayer, clicked, clickedEntity);
-			return InteractionResult.SUCCESS;
+
+		if (pending != null) {
+			ConnectResult result = tryConnect(serverPlayer, serverLevel, pending, clicked, clickedEntity, coaxStack);
+			if (result != ConnectResult.NOT_TARGET) return InteractionResult.SUCCESS;
 		}
+
+		// No pending selection (or clicked is a new source rather than a target): select clicked as source.
 		if (clickedEntity instanceof TransceiverBlockEntity radio) {
-			String port = portName(clickedEntity, currentPort(serverPlayer, clicked));
-			if ("TX".equals(port) && radio.antennaPos != null || "RX".equals(port) && radio.rxAntennaPos != null
-				|| "ANT".equals(port) && radio.antennaPos != null) {
-				serverPlayer.sendOverlayMessage(Component.literal("该接口已经连接了同轴馈线：" + port));
+			int index = 0;
+			String port = portName(radio, index);
+			SELECTED.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, radio.isDuplex(), port, index));
+			String hint = portBusy(radio, port) ? "（该口已有馈线，点同源可切端口）" : "";
+			serverPlayer.sendOverlayMessage(Component.literal("已选收发信机 " + portChoices(radio, index) + "（" + wire.meters
+				+ " 米同轴）" + hint + "：点目标直接连接，右键空气取消"));
+		} else if (clickedEntity instanceof At100BlockEntity atu) {
+			if (atu.antennaPos != null) {
+				serverPlayer.sendOverlayMessage(Component.literal("AT-100 的 ANT OUT 已连接天线（如需换接，可在天调面板点「断开天线馈线」）"));
 			} else {
-				SELECTED_TRANSCEIVER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, false, port));
-				serverPlayer.sendOverlayMessage(Component.literal("已选择 " + (multiPort ? "F3-151E " + port + " 接口" : "收发信机 ANT 接口")
-					+ "；端口：" + portChoices(clickedEntity, currentPort(serverPlayer, clicked))
-					+ " 右键切换，潜行+右键连接"));
+				SELECTED.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, false, "OUT", 0));
+				serverPlayer.sendOverlayMessage(Component.literal("已选 AT-100 ANT OUT（" + wire.meters
+					+ " 米同轴）：右键目标天线完成连接，右键空气取消"));
 			}
-			return InteractionResult.SUCCESS;
-		}
-		if (clickedEntity instanceof DuplexerBlockEntity dl && pending == null) {
-			String port = portName(clickedEntity, currentPort(serverPlayer, clicked));
-			SELECTED_TRANSCEIVER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, true, port));
-			serverPlayer.sendOverlayMessage(Component.literal("已选择 DL-1；端口：" + portChoices(clickedEntity, currentPort(serverPlayer, clicked))
-				+ " 右键切换，潜行+右键连接"));
-			return InteractionResult.SUCCESS;
-		}
-		if (clickedEntity instanceof At100BlockEntity atu && pending == null) {
-			SELECTED_TRANSCEIVER.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, false, "OUT"));
-			serverPlayer.sendOverlayMessage(Component.literal("已选择 AT-100 天调 ANT OUT；请用同长度同轴馈线潜行+右键连接天线"));
-			return InteractionResult.SUCCESS;
-		}
-		if (pending == null) {
-			serverPlayer.sendOverlayMessage(Component.literal("先用同轴馈线右键收发信机或 DL-1 选择端口；再潜行+右键连接"));
-			return InteractionResult.SUCCESS;
-		}
-		if (wire.meters != pending.meters) {
-			serverPlayer.sendOverlayMessage(Component.literal("请继续使用刚才那一卷 " + pending.meters + " 米同轴馈线"));
-			return InteractionResult.SUCCESS;
-		}
-		double distance = Math.sqrt(pending.source.distSqr(clicked));
-		if (distance > pending.meters + 1.0E-6) {
-			serverPlayer.sendOverlayMessage(Component.literal(String.format(java.util.Locale.ROOT,
-				"同轴馈线太短：需要 %.1f 米，这是 %d 米线", distance, pending.meters)));
-			return InteractionResult.SUCCESS;
-		}
-		boolean connected = false;
-		String targetPort = "";
-		if (serverLevel.getBlockEntity(pending.source) instanceof At100BlockEntity atu) {
-			if (!"OUT".equals(pending.port) || !(clickedEntity instanceof AntennaEndpoint)
-				|| clickedEntity instanceof At100BlockEntity) {
-				serverPlayer.sendOverlayMessage(Component.literal("AT-100 只有 ANT OUT 可以连接实际天线（需要 HT/GP/偶极等天线端点）"));
-				return InteractionResult.SUCCESS;
-			}
-			connected = atu.connectAntenna(clicked, pending.meters);
-			if (connected) {
-				SELECTED_TRANSCEIVER.remove(serverPlayer.getUUID());
-				coaxStack.shrink(1);
-				serverPlayer.sendOverlayMessage(Component.literal("已连接 " + pending.meters + " 米同轴馈线 → AT-100 ANT OUT；请把电台 ANT 接到 AT-100 ANT IN"));
-			} else {
-				serverPlayer.sendOverlayMessage(Component.literal("AT-100 的 ANT OUT 已经连接了天线"));
-			}
-			return InteractionResult.SUCCESS;
-		}
-		if (pending.duplexer) {
-			BlockEntity src = serverLevel.getBlockEntity(pending.source);
-			if (!(src instanceof DuplexerBlockEntity dl)) {
-				SELECTED_TRANSCEIVER.remove(serverPlayer.getUUID());
-				serverPlayer.sendOverlayMessage(Component.literal("所选 DL-1 已不存在"));
-				return InteractionResult.SUCCESS;
-			}
-			if (!(clickedEntity instanceof AntennaEndpoint) || !"ANT".equals(pending.port)) {
-				serverPlayer.sendOverlayMessage(Component.literal("DL-1 只有 ANT 接口可以连接天线；当前接口：" + pending.port));
-				return InteractionResult.SUCCESS;
-			}
-			connected = dl.connectAntenna(clicked, pending.meters);
-			targetPort = "ANT";
+		} else if (clickedEntity instanceof DuplexerBlockEntity dl) {
+			int index = 0;
+			SELECTED.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, true, portName(dl, index), index));
+			serverPlayer.sendOverlayMessage(Component.literal("已选 DL-1 双工器 " + portChoices(dl, index) + "（" + wire.meters
+				+ " 米同轴）：点同源切换端口，点目标连接，右键空气取消"));
+		} else if (pending != null) {
+			serverPlayer.sendOverlayMessage(Component.literal("此处不是当前端口的连接目标；右键电台、AT-100 或 DL-1 可改选起点，右键空气取消"));
 		} else {
-			BlockEntity src = serverLevel.getBlockEntity(pending.source);
-			if (!(src instanceof TransceiverBlockEntity radio)) {
-				SELECTED_TRANSCEIVER.remove(serverPlayer.getUUID());
-				serverPlayer.sendOverlayMessage(Component.literal("所选收发信机已不存在"));
-				return InteractionResult.SUCCESS;
-			}
-			if (clickedEntity instanceof AntennaEndpoint) {
-				if (!pending.port.equals("ANT") && !pending.port.equals("TX") && !pending.port.equals("RX")) {
-					serverPlayer.sendOverlayMessage(Component.literal("未知同轴接口"));
-					return InteractionResult.SUCCESS;
-				}
-				connected = pending.port.equals("RX") ? radio.connectRxAntenna(clicked, pending.meters)
-					: radio.connectAntenna(clicked, pending.meters);
-				targetPort = clickedEntity instanceof AntennaEndpoint ? "ANT" : pending.port;
-			} else if (clickedEntity instanceof DuplexerBlockEntity) {
-				connected = pending.port.equals("RX") ? radio.connectRxAntenna(clicked, pending.meters)
-					: radio.connectAntenna(clicked, pending.meters);
-				targetPort = pending.port.equals("RX") ? "RX" : "TX";
-			} else {
-				serverPlayer.sendOverlayMessage(Component.literal("同轴线的另一端必须是天线或 DL-1 双工器"));
-				return InteractionResult.SUCCESS;
-			}
-		}
-		if (connected) {
-			SELECTED_TRANSCEIVER.remove(serverPlayer.getUUID());
-			coaxStack.shrink(1);
-			serverPlayer.sendOverlayMessage(Component.literal("已连接 " + pending.meters + " 米同轴馈线 → " + targetPort + " 接口；手持线缆工具可见"));
-		} else {
-			serverPlayer.sendOverlayMessage(Component.literal("该接口已经连接同轴线"));
+			serverPlayer.sendOverlayMessage(Component.literal("先用同轴右键电台、DL-1 或 AT-100（作为起点），再右键目标设备连接；右键空气取消选择"));
 		}
 		return InteractionResult.SUCCESS;
 	}
 
-	private static int currentPort(ServerPlayer player, BlockPos pos) {
-		Map<Long, Integer> map = PORT_SELECTION.computeIfAbsent(player.getUUID(), ignored -> new java.util.HashMap<>());
-		return map.getOrDefault(pos.asLong(), 0);
+	private enum ConnectResult { OK, KEEP_PENDING, NOT_TARGET }
+
+	private static ConnectResult tryConnect(ServerPlayer player, ServerLevel level, Pending pending, BlockPos clicked,
+			BlockEntity targetEntity, ItemStack stack) {
+		BlockEntity sourceEntity = level.getBlockEntity(pending.source());
+		if (sourceEntity == null) {
+			SELECTED.remove(player.getUUID());
+			player.sendOverlayMessage(Component.literal("起点设备已不存在，已清除选择"));
+			return ConnectResult.NOT_TARGET;
+		}
+		if (!level.hasChunkAt(pending.source())) return ConnectResult.KEEP_PENDING;
+		if (stack.getItem() instanceof CoaxWireItem wire && wire.meters != pending.meters()) {
+			player.sendOverlayMessage(Component.literal("请继续使用刚才那一卷 " + pending.meters() + " 米同轴馈线（或右键空气取消）"));
+			return ConnectResult.KEEP_PENDING;
+		}
+		double distance = Math.sqrt(pending.source().distSqr(clicked));
+		if (distance > pending.meters() + 1.0E-6) {
+			player.sendOverlayMessage(Component.literal(String.format(java.util.Locale.ROOT,
+				"同轴馈线太短：两端相距 %.1f 米，当前是 %d 米线（右键空气取消）", distance, pending.meters())));
+			return ConnectResult.KEEP_PENDING;
+		}
+
+		boolean connected = false;
+		String targetLabel = pending.port();
+		if (sourceEntity instanceof At100BlockEntity atu) {
+			if ("OUT".equals(pending.port())) {
+				if (!(targetEntity instanceof AntennaEndpoint) || targetEntity instanceof At100BlockEntity) {
+					return ConnectResult.NOT_TARGET;
+				}
+				connected = atu.connectAntenna(clicked, pending.meters());
+				targetLabel = "AT-100 ANT OUT → 天线";
+			}
+		} else if (sourceEntity instanceof DuplexerBlockEntity dl) {
+			if ("ANT".equals(pending.port()) && targetEntity instanceof AntennaEndpoint && !(targetEntity instanceof At100BlockEntity)) {
+				if (dl.antennaPos != null) {
+					player.sendOverlayMessage(Component.literal("DL-1 的 ANT 口已连接天线（右键空气可取消选择）"));
+					return ConnectResult.KEEP_PENDING;
+				}
+				connected = dl.connectAntenna(clicked, pending.meters());
+				targetLabel = "DL-1 ANT → 天线";
+			} else if (("TX".equals(pending.port()) || "RX".equals(pending.port())) && targetEntity instanceof TransceiverBlockEntity radio) {
+				boolean rxSide = "RX".equals(pending.port());
+				if ((rxSide ? radio.rxAntennaPos : radio.antennaPos) != null) {
+					player.sendOverlayMessage(Component.literal("该电台对应同轴接口已被占用，请先断开（右键空气取消）"));
+					return ConnectResult.KEEP_PENDING;
+				}
+				connected = rxSide ? radio.connectRxAntenna(dl.getBlockPos(), pending.meters())
+					: radio.connectAntenna(dl.getBlockPos(), pending.meters());
+				targetLabel = "DL-1 " + pending.port() + " → 电台";
+			} else {
+				return ConnectResult.NOT_TARGET;
+			}
+		} else if (sourceEntity instanceof TransceiverBlockEntity radio) {
+			String port = pending.port();
+			if (portBusy(radio, port)) {
+				player.sendOverlayMessage(Component.literal("所选 " + port + " 接口已连接馈线，可点击同源切换端口或右键空气取消"));
+				return ConnectResult.KEEP_PENDING;
+			}
+			if (targetEntity instanceof AntennaEndpoint) {
+				if (!"ANT".equals(port) && !"TX".equals(port) && !"RX".equals(port)) {
+					player.sendOverlayMessage(Component.literal("未知同轴接口"));
+					return ConnectResult.KEEP_PENDING;
+				}
+				connected = "RX".equals(port) ? radio.connectRxAntenna(clicked, pending.meters())
+					: radio.connectAntenna(clicked, pending.meters());
+				if (targetEntity instanceof At100BlockEntity) targetLabel = port + " → AT-100 ANT IN";
+				else targetLabel = port + " → 天线";
+			} else if (targetEntity instanceof DuplexerBlockEntity) {
+				connected = "RX".equals(port) ? radio.connectRxAntenna(clicked, pending.meters())
+					: radio.connectAntenna(clicked, pending.meters());
+				targetLabel = port + " → DL-1";
+			} else {
+				return ConnectResult.NOT_TARGET;
+			}
+		} else {
+			return ConnectResult.NOT_TARGET;
+		}
+
+		if (connected) {
+			SELECTED.remove(player.getUUID());
+			stack.shrink(1);
+			player.sendOverlayMessage(Component.literal("已连接 " + pending.meters() + " 米同轴馈线（" + targetLabel
+				+ "）；如需改接可手持线缆工具对准线缆潜行右键剪断"));
+			return ConnectResult.OK;
+		}
+		player.sendOverlayMessage(Component.literal("该接口已连接馈线，未能重复连接（右键空气取消）"));
+		return ConnectResult.KEEP_PENDING;
 	}
 
-	private static int cyclePort(ServerPlayer player, BlockPos pos, BlockEntity entity) {
-		int count = portCount(entity);
-		Map<Long, Integer> map = PORT_SELECTION.computeIfAbsent(player.getUUID(), ignored -> new java.util.HashMap<>());
-		int next = (map.getOrDefault(pos.asLong(), 0) + 1) % count;
-		map.put(pos.asLong(), next);
-		player.sendOverlayMessage(Component.literal("端口：" + portChoices(entity, next) + " 右键切换，潜行+右键连接"));
-		return next;
+	private static boolean portBusy(TransceiverBlockEntity radio, String port) {
+		if ("RX".equals(port)) return radio.rxAntennaPos != null;
+		return radio.antennaPos != null;
 	}
 
 	private static String portChoices(BlockEntity entity, int selected) {
@@ -207,6 +225,6 @@ public final class CoaxWireItem extends Item {
 		return "ANT";
 	}
 
-	private record Pending(BlockPos source, int meters, boolean duplexer, String port) {
+	private record Pending(BlockPos source, int meters, boolean duplexer, String port, int portIndex) {
 	}
 }

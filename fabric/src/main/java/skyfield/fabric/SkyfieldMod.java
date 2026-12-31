@@ -484,9 +484,9 @@ public final class SkyfieldMod implements ModInitializer {
 		AT_100_ID,
 		new DescribedBlockItem(AT_100, new Item.Properties()
 			.setId(ResourceKey.create(Registries.ITEM, AT_100_ID)).stacksTo(64).useBlockDescriptionPrefix(),
-			java.util.List.of("外置自动天线调谐器：ANT IN ← 电台 ANT，ANT OUT → 实际天线",
-				"空手右键打开面板，TUNE 自动匹配并记忆窄窗；匹配后呈现残余 SWR + 0.5–1.5 dB 插损",
-				"未匹配/失谐按原始 SWR 折返功率；高 SWR 长线、端馈天线建议串在电台与天线之间"))
+			java.util.List.of("外置自动天线调谐器：电台 ANT 同轴 → 本机，本机 ANT OUT 同轴 → 实际天线",
+				"空手右键打开面板：接好两端后点 TUNE（2 秒），匹配后按当前频率窗口与调谐负载记忆生效",
+				"天线方向/负载明显变化后需重新 TUNE；面板可直接断开天线馈线或旋转 90°，潜行空手右键也可旋转"))
 	);
 	public static final BlockEntityType<At100BlockEntity> AT_100_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
@@ -503,9 +503,10 @@ public final class SkyfieldMod implements ModInitializer {
 		BuiltInRegistries.ITEM, CW_BEACON_ID,
 		new DescribedBlockItem(CW_BEACON, new Item.Properties()
 			.setId(ResourceKey.create(Registries.ITEM, CW_BEACON_ID)).stacksTo(16).useBlockDescriptionPrefix(),
-			java.util.List.of("BC-7030 专业 7.030 MHz CW 自动信标，固定 5 W，内置天线",
-				"空手右键打开 GUI：可改呼号、速度 5–40 WPM、开始/停止发报、查看键控状态",
-				"用 F4-112 在 007.030.000 MHz / CW 接收；报文 CQ CQ CQ DE 呼号 BEACON 7030 KHZ K"))
+			java.util.List.of("BC-7030 CW 信标激励器：本身不直接发射，必须供电并连接收发信机与天线",
+				"用 PB-1 电源线给信标供电，用控制线连接信标与电台（也可在面板一键绑定附近电台）",
+				"电台需处于 CW 模式并接好天线；信标按电台频率、功率与天线方向图发报，频率默认从 7.030 MHz 起步",
+				"放置时正面朝玩家；潜行空手右键或面板按钮可旋转 90°"))
 	);
 	public static final BlockEntityType<CwBeaconBlockEntity> CW_BEACON_ENTITY = Registry.register(
 		BuiltInRegistries.BLOCK_ENTITY_TYPE,
@@ -589,6 +590,7 @@ public final class SkyfieldMod implements ModInitializer {
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, CHUNK_ANCHOR_ENTITY);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, AUDIO_CONSOLE_ENTITY);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, REPEATER_CONTROLLER_ENTITY);
+		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, CW_BEACON_ENTITY);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, BATTERY_STORAGE_ENTITY);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, MOUNT_ENTITY);
 		LOGGER.info("Skyfield Radio loaded: transceiver + power adapter, hidden wire links, Team Reborn Energy on adapter, panel packets registered");
@@ -722,12 +724,22 @@ public final class SkyfieldMod implements ModInitializer {
 	}
 
 	public static Item audioCable(int meters) {
-		return switch (meters) {
+			return switch (meters) {
 			case 5 -> AUDIO_CABLE_5M;
 			case 10 -> AUDIO_CABLE_10M;
 			case 20 -> AUDIO_CABLE_20M;
 			case 50 -> AUDIO_CABLE_50M;
 			default -> AUDIO_CABLE_2M;
+		};
+	}
+
+	public static Item controlCable(int meters) {
+		return switch (meters) {
+			case 5 -> CONTROL_CABLE_5M;
+			case 10 -> CONTROL_CABLE_10M;
+			case 20 -> CONTROL_CABLE_20M;
+			case 50 -> CONTROL_CABLE_50M;
+			default -> CONTROL_CABLE_2M;
 		};
 	}
 }

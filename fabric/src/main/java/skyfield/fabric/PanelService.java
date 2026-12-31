@@ -90,6 +90,7 @@ final class PanelService {
 		json.addProperty("swrMismatchLossDb", mismatchLossDb);
 		json.addProperty("effectivePowerWatts", foldedPowerWatts * Math.pow(10.0, -(feedlineLossDb + mismatchLossDb) / 10.0));
 		json.addProperty("transmitting", station.transmitting);
+		json.addProperty("beaconKeying", station.beaconKeyingActive());
 		json.addProperty("microphoneEnabled", station.microphoneEnabled);
 		json.addProperty("cwKeyed", station.cwKeyed);
 		ReceptionService.Result reception = ReceptionService.receive(player.level(), station);

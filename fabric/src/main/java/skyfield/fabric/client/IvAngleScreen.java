@@ -107,7 +107,7 @@ final class IvAngleScreen extends Screen {
 		if (next.toString().equals(lastJson)) return;
 		this.data = next;
 		this.lastJson = next.toString();
-		this.init();
+		PanelEdits.reinitPreservingEdits(this, this::init);
 	}
 
 	@Override
