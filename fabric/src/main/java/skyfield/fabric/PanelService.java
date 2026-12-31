@@ -135,6 +135,10 @@ final class PanelService {
 		if (player.distanceToSqr(Vec3.atCenterOf(pos)) > Math.pow(player.blockInteractionRange() + 1.5, 2.0)) {
 			return;
 		}
+		if (level.getBlockEntity(pos) instanceof GroundHfAntennaBlockEntity ghbe && ghbe.kind() == AntennaKind.HF_IV_070) {
+			IvPanelService.handleAction(player, ghbe, action.op(), action.arg());
+			return;
+		}
 		if (level.getBlockEntity(pos) instanceof AudioConsoleBlockEntity console) {
 			switch (action.op()) {
 				case "console_toggle" -> console.toggleBroadcasting();

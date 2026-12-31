@@ -203,7 +203,7 @@ final class TransceiverScreen extends Screen {
 		if (this.data.has("hasSignal") && this.data.get("hasSignal").getAsBoolean()) {
 			signal = String.format(java.util.Locale.ROOT, "信号 %.1f dBm · %s · SNR %.1f dB · %s",
 				this.num("signalDbm"), this.str("sMeterText"), this.num("snrDb"),
-				this.bool("squelched") ? "静噪关闭" : "静噪开启");
+				this.bool("squelched") ? "静噪抑制" : "静噪开放");
 		} else {
 			signal = "接收：无信号";
 		}

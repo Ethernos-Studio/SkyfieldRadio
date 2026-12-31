@@ -57,6 +57,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 			boolean mpc100m = data.has("kind") && "mpc_100m".equals(data.get("kind").getAsString());
 			boolean atu = data.has("kind") && "atu".equals(data.get("kind").getAsString());
 			boolean cwBeacon = data.has("kind") && "cw_beacon".equals(data.get("kind").getAsString());
+			boolean ivAngle = data.has("kind") && "iv_angle".equals(data.get("kind").getAsString());
 			if ("open".equals(op)) {
 				if (adapter) {
 					RadioAudio.stop();
@@ -92,6 +93,9 @@ public final class SkyfieldClient implements ClientModInitializer {
 				} else if (cwBeacon) {
 					RadioAudio.stop();
 					client.gui.setScreen(new BeaconScreen(data));
+				} else if (ivAngle) {
+					RadioAudio.stop();
+					client.gui.setScreen(new IvAngleScreen(data));
 				} else {
 					QuickPtt.setActivePos(data.has("pos") ? data.get("pos").getAsLong() : 0L);
 					RadioAudio.start();
@@ -114,6 +118,8 @@ public final class SkyfieldClient implements ClientModInitializer {
 			} else if (atu && client.gui.screen() instanceof AtuScreen screen) {
 				screen.update(data);
 			} else if (cwBeacon && client.gui.screen() instanceof BeaconScreen screen) {
+				screen.update(data);
+			} else if ("update".equals(op) && ivAngle && client.gui.screen() instanceof IvAngleScreen screen) {
 				screen.update(data);
 			} else if ("update".equals(op) && client.gui.screen() instanceof TransceiverScreen screen) {
 				screen.update(data);

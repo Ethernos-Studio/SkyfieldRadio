@@ -31,6 +31,8 @@ final class GroundHfAntennaRenderer implements BlockEntityRenderer<GroundHfAnten
 
 	static final class State extends BlockEntityRenderState {
 		AntennaKind kind = AntennaKind.HF_LV_070;
+		double armAngleDeg = GroundHfAntennaBlockEntity.DEFAULT_IV_ANGLE_DEG;
+		double yawDeg = 0.0;
 		BlockPos pos;
 		int packedLight = 0xF000F0;
 	}
@@ -41,6 +43,8 @@ final class GroundHfAntennaRenderer implements BlockEntityRenderer<GroundHfAnten
 	public void extractRenderState(GroundHfAntennaBlockEntity be, State s, float tickDelta, Vec3 cameraPos, CrumblingOverlay crumbling) {
 		BlockEntityRenderer.super.extractRenderState(be, s, tickDelta, cameraPos, crumbling);
 		s.kind = be.kind();
+		s.armAngleDeg = be.armAngleDeg();
+		s.yawDeg = be.yawDeg();
 		s.pos = be.getBlockPos();
 		if (Minecraft.getInstance().level != null) {
 			int sky = Math.max(0, Minecraft.getInstance().level.getBrightness(LightLayer.SKY, s.pos) - Minecraft.getInstance().level.getSkyDarken());
@@ -51,6 +55,14 @@ final class GroundHfAntennaRenderer implements BlockEntityRenderer<GroundHfAnten
 
 	@Override
 	public void submit(State s, PoseStack pose, SubmitNodeCollector nodes, CameraRenderState camera) {
+		if (s.kind == AntennaKind.HF_IV_070) {
+			// Programmatic inverted V: arm angle and azimuth come from the block entity.
+			pose.pushPose();
+			pose.translate(0.5f, 0.0f, 0.5f);
+			IvProgrammaticRenderer.submit(pose, nodes, s.armAngleDeg, s.yawDeg, s.packedLight);
+			pose.popPose();
+			return;
+		}
 		BlockStateModelSet models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
 		int index = switch (s.kind) {
 			case HF_GP_070 -> 14;

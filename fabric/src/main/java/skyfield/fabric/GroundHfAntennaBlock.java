@@ -71,4 +71,26 @@ public final class GroundHfAntennaBlock extends BaseEntityBlock {
 	}
 	@Override protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return shape(); }
 	@Override protected VoxelShape getCollisionShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context) { return shape(); }
+
+	@Override
+	protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level,
+			net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player,
+			net.minecraft.world.phys.BlockHitResult hit) {
+		if (kind != AntennaKind.HF_IV_070) return super.useWithoutItem(state, level, pos, player, hit);
+		if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
+				&& level.getBlockEntity(pos) instanceof GroundHfAntennaBlockEntity be) {
+			IvPanelService.sendState(serverPlayer, be, "open");
+		}
+		return net.minecraft.world.InteractionResult.SUCCESS;
+	}
+
+	@Override
+	protected net.minecraft.world.InteractionResult useItemOn(net.minecraft.world.item.ItemStack stack, BlockState state,
+			net.minecraft.world.level.Level level, net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player,
+			net.minecraft.world.InteractionHand hand, net.minecraft.world.phys.BlockHitResult hit) {
+		if (stack.getItem() instanceof CoaxWireItem) {
+			return CoaxWireItem.useOnBlock(player, level, pos, stack);
+		}
+		return useWithoutItem(state, level, pos, player, hit);
+	}
 }

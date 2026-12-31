@@ -22,6 +22,7 @@ import dev.groundwave.propagation.Deygout;
 import dev.groundwave.propagation.SmoothEarthDiffraction;
 import dev.groundwave.propagation.Atmosphere;
 import dev.groundwave.propagation.Skywave;
+import dev.groundwave.propagation.GroundWave;
 import dev.groundwave.propagation.GroundReflection;
 import dev.groundwave.core.rf.Coax;
 import dev.groundwave.core.rf.RfMath;
@@ -66,6 +67,10 @@ final class ReceptionService {
 	private static final Map<Long, FmState> FM_STATES = new HashMap<>();
 	/** Persistent per-receiver IF filter state; rebuilding it every 50 ms frame caused a 20 Hz boundary click. */
 	private static final Map<Long, ComplexLowPass> HF_FILTERS = new HashMap<>();
+	/** Parallel signal-only IF filters used to measure true post-IF signal power (excluding noise). */
+	private static final Map<Long, ComplexLowPass> HF_SIGNAL_FILTERS = new HashMap<>();
+	private static final Map<Long, Double> HF_NOISE_FACTORS = new HashMap<>();
+	private static final Map<Long, CachedEnv> ENV_CACHE = new HashMap<>();
 	private static final double FM_CAPTURE_RATIO_DB = 6.0;
 	private static volatile long lastCoChannelLogTick = Long.MIN_VALUE;
 
@@ -165,23 +170,54 @@ final class ReceptionService {
 	}
 
 	/**
-	 * A lightweight local-environment estimate from the receiver's loaded
-	 * chunk: vanilla-only terrain is rural; machine-dense chunks become
-	 * suburban/city for the P.372 man-made-noise term.
+	 * Local man-made noise environment index for ITU-R P.372 tables, aligned
+	 * with HamRadio's 0=quiet, 1=rural, 2=suburban, 3=urban rows. Samples ground
+	 * surface blocks rather than block entities, so a field of antennas is not
+	 * mistaken for an urban noise source. Cached per chunk for 10 seconds.
 	 */
-	private static RfNoise.Environment noiseEnvironment(Level level, BlockPos pos) {
-		if (!level.hasChunkAt(pos)) {
-			return RfNoise.Environment.RURAL;
-		}
-		int machines = 0;
-		for (var be : level.getChunkAt(pos).getBlockEntities().values()) {
-			var key = net.minecraft.core.registries.BuiltInRegistries.BLOCK_ENTITY_TYPE.getKey(be.getType());
-			if (key != null && !key.getNamespace().equals("minecraft")) {
-				machines++;
+	private static int noiseEnvironmentIndex(Level level, BlockPos pos) {
+		long key = ((long)(pos.getX() >> 4) << 32) ^ (pos.getZ() >> 4) & 0xFFFFFFFFL;
+		long now = level.getGameTime();
+		CachedEnv cached = ENV_CACHE.get(key);
+		if (cached != null && now - cached.tick() < 200L) return cached.index();
+		int index = computeEnvironmentIndex(level, pos);
+		if (ENV_CACHE.size() > 1024) ENV_CACHE.clear();
+		ENV_CACHE.put(key, new CachedEnv(now, index));
+		return index;
+	}
+
+	private record CachedEnv(long tick, int index) {
+	}
+
+	private static int computeEnvironmentIndex(Level level, BlockPos pos) {
+		if (!level.hasChunkAt(pos)) return 0;
+		BlockPos block = BlockPos.containing(pos.getX(), pos.getY(), pos.getZ());
+		int[] counts = {0, 0};
+		for (int dx = -64; dx <= 64; dx += 8) {
+			for (int dz = -64; dz <= 64; dz += 8) {
+				if (dx * dx + dz * dz <= 64 * 64) {
+					sampleSurfaceNoise(level, block.getX() + dx, block.getZ() + dz, counts);
+				}
 			}
 		}
-		return machines >= 12 ? RfNoise.Environment.CITY
-			: machines >= 3 ? RfNoise.Environment.SUBURBAN : RfNoise.Environment.RURAL;
+		int hit = counts[0], loaded = counts[1];
+		if (loaded < 4) return 0;
+		// 0 = quiet rural (manMade row 0), 1 = rural (row 1), 2 = suburban (row 2), 3 = urban (row 3).
+		return hit * 2 >= loaded ? 3 : hit * 5 >= loaded ? 2 : hit > 0 ? 1 : 0;
+	}
+
+	private static void sampleSurfaceNoise(Level level, int x, int z, int[] counts) {
+		if (!level.hasChunkAt(new BlockPos(x, level.getSeaLevel(), z))) return;
+		int y = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z) - 1;
+		var state = level.getBlockState(new BlockPos(x, y, z));
+		var id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(state.getBlock());
+		String path = id.getPath();
+		counts[1]++;
+		if (!id.getNamespace().equals("minecraft") || path.contains("brick") || path.contains("concrete")
+			|| path.contains("planks") || path.contains("terracotta") || path.contains("glass")
+			|| path.contains("redstone") || path.startsWith("cut_copper")) {
+			counts[0]++;
+		}
 	}
 
 	private static GroundReflection.Material groundMaterial(Level level, int x, int z) {
@@ -234,11 +270,7 @@ final class ReceptionService {
 
 	private static Result receiveAt(Level level, Vec3 rxAntenna, BlockPos rxHeightPos, BlockPos receiverBlockPos,
 	long receiverFrequencyHz, int receiverCoaxMeters, int samples, UUID excludePlayer, long noiseSeed, Mode receiverMode) {
-		int environmentIndex = switch (noiseEnvironment(level, rxHeightPos)) {
-			case RURAL -> 1;
-			case SUBURBAN -> 2;
-			case CITY -> 3;
-		};
+		int environmentIndex = noiseEnvironmentIndex(level, rxHeightPos);
 		double noiseFloorDbm = ReceiverNoise.floor(receiverFrequencyHz, (int)receiverMode.ifBandwidthHz(),
 			environmentIndex, level.getSkyDarken() < 4 ? 1.0 : 0.0, 0.0,
 			level.isThundering() ? 1.0 : 0.0);
@@ -269,11 +301,14 @@ final class ReceptionService {
 			double dy = rxAntenna.y - txAntenna.y;
 			double dz = rxAntenna.z - txAntenna.z;
 			double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
-			double txGainDbi = txAnt.gainDbiToward(dx, dy, dz, tx.frequencyHz);
-			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
-			Skywave.Result hfSky = tx.frequencyHz >= Skywave.MIN_HF_HZ && tx.frequencyHz <= Skywave.MAX_HF_HZ
+			boolean hfBand = tx.frequencyHz >= Skywave.MIN_HF_HZ && tx.frequencyHz <= Skywave.MAX_HF_HZ;
+			Skywave.Result hfSky = hfBand
 				? skywaveFor(level, txAntenna, rxAntenna, tx.frequencyHz) : null;
-			if (hfSky != null && hfSky.supported()) {
+			boolean skywavePath = hfSky != null && hfSky.supported();
+			double txGainDbi, rxGainDbi;
+			if (skywavePath) {
+				txGainDbi = txAnt.gainDbiToward(dx, dy, dz, tx.frequencyHz);
+				rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
 				double horizontal = Math.hypot(dx, dz);
 				if (horizontal > 1.0e-6) {
 					double el = hfSky.takeoffElevationRad();
@@ -283,12 +318,24 @@ final class ReceptionService {
 					rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos,
 						-sx * 32.0, sy * 32.0, -sz * 32.0, receiverFrequencyHz);
 				}
+			} else if (hfBand) {
+				// Terrestrial HF groundwave: use relative azimuth pattern at a valid sky
+				// elevation instead of far-field pattern values below the horizon.
+				txGainDbi = groundWaveAzimuthGainDbi(txAnt, dx, dz, tx.frequencyHz);
+				rxGainDbi = groundWaveAzimuthGainDbi(
+					level, receiverBlockPos, -dx, -dz, receiverFrequencyHz);
+			} else {
+				// Terrestrial VHF/UHF: far-field patterns over ground are not defined below
+				// the local horizon; ground reflection/diffraction is handled in path loss.
+				txGainDbi = txAnt.gainDbiToward(dx, Math.max(dy, 0.0), dz, tx.frequencyHz);
+				rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, Math.max(-dy, 0.0), -dz, receiverFrequencyHz);
 			}
+			Polarization txPol = txAnt.polarizationAt(tx.frequencyHz);
+			Polarization rxPol = receiverPolarization(level, receiverBlockPos, receiverFrequencyHz);
 			double pathLossDb;
-			if (tx.frequencyHz >= Skywave.MIN_HF_HZ && tx.frequencyHz <= Skywave.MAX_HF_HZ) {
-				pathLossDb = hfSky != null && hfSky.supported() ? hfSky.lossDb()
-					: hfPathLoss(level, txAntenna, rxAntenna, txAnt.getBlockPos(), rxHeightPos,
-						tx.frequencyHz, tx.foldedPowerWatts());
+			if (hfBand) {
+				pathLossDb = skywavePath ? hfSky.lossDb()
+					: hfGroundWaveLoss(level, txAntenna, rxAntenna, tx.frequencyHz, txPol, rxPol);
 			} else {
 				Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos,
 					tx.frequencyHz, tx.foldedPowerWatts());
@@ -298,8 +345,6 @@ final class ReceptionService {
 			}
 			double txSwr = txAnt.swrAtCurrentModel(tx.frequencyHz);
 			double tunerLossDb = txAnt instanceof At100BlockEntity atu ? atu.insertionLossDb(tx.frequencyHz) : 0.0;
-			Polarization txPol = txAnt.polarizationAt(tx.frequencyHz);
-			Polarization rxPol = receiverPolarization(level, receiverBlockPos, receiverFrequencyHz);
 			double polLossDb = hfSky != null && hfSky.supported() ? 0.0 : polarizationLossDb(txPol, rxPol);
 			double eirpDbm = RfMath.wattsToDbm(tx.foldedPowerWatts())
 				- Coax.matchedLossDb(tx.txCoaxMeters(), tx.frequencyHz) - RfMath.mismatchLossDb(txSwr)
@@ -336,11 +381,17 @@ final class ReceptionService {
 				double dz = rxAntenna.z - txAntenna.z;
 			double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
 			double txGainDbi = AntennaBlockEntity.handheldGainDbiToward(dx, dy, dz);
-			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
+			boolean hhSky = txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ
+				&& skywaveFor(level, txAntenna, rxAntenna, txFrequency).supported();
+			double rxGainDbi = hhSky
+				? receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz)
+				: receiverAntennaGainDbi(level, receiverBlockPos, -dx, Math.max(-dy, 0.0), -dz, receiverFrequencyHz);
 				double pathLossDb;
 				if (txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ) {
-					pathLossDb = hfPathLoss(level, txAntenna, rxAntenna, player.blockPosition(), rxHeightPos,
-						txFrequency, HandheldStationService.foldedPowerWatts(handheld));
+					pathLossDb = hhSky
+						? skywaveFor(level, txAntenna, rxAntenna, txFrequency).lossDb()
+						: hfGroundWaveLoss(level, txAntenna, rxAntenna, txFrequency,
+							Polarization.VERTICAL, receiverPolarization(level, receiverBlockPos, receiverFrequencyHz));
 				} else {
 					Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos,
 						txFrequency, HandheldStationService.foldedPowerWatts(handheld));
@@ -410,7 +461,6 @@ final class ReceptionService {
 				baseband[i] = baseband[i].add(signal[i].scale(amplitude));
 			}
 		}
-		Awgn.add(baseband, Math.pow(10.0, noiseFloorDbm / 10.0), 0x5EEDL + noiseSeed + receiverFrequencyHz);
 		// Audio/IF path must pass the full 5 kHz deviation plus SSTV/data sidebands.
 		// The legacy 15 kHz setting was a 7.5 kHz three-pole ComplexLowPass and
 		// removed several dB of 5-7 kHz sidebands, breaking SSTV decoding.
@@ -418,6 +468,7 @@ final class ReceptionService {
 			? BLOCK_METERS.computeIfAbsent(receiverBlockPos.asLong(), ignored -> new SMeterAgc())
 			: HANDHELD_METERS.computeIfAbsent(excludePlayer, ignored -> new SMeterAgc());
 		if (receiverMode == Mode.FM || receiverMode == Mode.NFM) {
+			Awgn.add(baseband, Math.pow(10.0, noiseFloorDbm / 10.0), 0x5EEDL + noiseSeed + receiverFrequencyHz);
 			if (level.getGameTime() % 20L == 0L) org.slf4j.LoggerFactory.getLogger("Skyfield Radio").info(
 				"Skyfield dsp path=FM receiverMode={} frequencyHz={} txCount={} txModes={}",
 				receiverMode, receiverFrequencyHz, transmitters.size(),
@@ -442,12 +493,43 @@ final class ReceptionService {
 		// sidebands (0..4.5 kHz), which distorts the envelope at zero beat.
 		// Keep the pre-envelope AM path nearly flat; reject adjacent channels
 		// gently after envelope detection instead.
-		if (HF_FILTERS.size() > 512) HF_FILTERS.clear();
+		if (HF_FILTERS.size() > 512) {
+			HF_FILTERS.clear();
+			HF_SIGNAL_FILTERS.clear();
+			HF_NOISE_FACTORS.clear();
+		}
 		long hfFilterKey = noiseSeed * 0x9E3779B97F4A7C15L + receiverMode.ordinal();
 		ComplexLowPass ifFilter = HF_FILTERS.computeIfAbsent(hfFilterKey,
 			ignored -> receiverMode == Mode.AM
 				? new ComplexLowPass(8_000.0, SAMPLE_RATE, 1)
 				: new ComplexLowPass(ifCutoff, SAMPLE_RATE, 4));
+		ComplexLowPass signalFilter = HF_SIGNAL_FILTERS.computeIfAbsent(hfFilterKey,
+			ignored -> receiverMode == Mode.AM
+				? new ComplexLowPass(8_000.0, SAMPLE_RATE, 1)
+				: new ComplexLowPass(ifCutoff, SAMPLE_RATE, 4));
+		// Equivalent noise bandwidth factor (enbw / sampleRate) via Parseval integration.
+		double noiseFactor = HF_NOISE_FACTORS.computeIfAbsent(hfFilterKey, key -> {
+			ComplexLowPass probe = receiverMode == Mode.AM
+				? new ComplexLowPass(8_000.0, SAMPLE_RATE, 1)
+				: new ComplexLowPass(ifCutoff, SAMPLE_RATE, 4);
+			double sum = 0.0;
+			int bins = 4096;
+			for (int k = 0; k < bins; k++) {
+				double m = probe.magnitudeAt(k * (SAMPLE_RATE / bins));
+				sum += m * m;
+			}
+			return sum / bins;
+		});
+		// Signal-only power through the same IF filter (before adding noise).
+		Complex[] sigOnly = signalFilter.process(baseband);
+		double signalPower = 0.0;
+		for (int i = 0; i < samples; i++) signalPower += sigOnly[i].abs() * sigOnly[i].abs();
+		signalPower /= Math.max(1, samples);
+		// White noise variance per complex sample so that pre-filter noise spectral
+		// density matches ReceiverNoise's power in the nominal IF bandwidth.
+		double bwHz = Math.max(100.0, receiverMode.ifBandwidthHz());
+		double noiseSpectralDensity = Math.pow(10.0, noiseFloorDbm / 10.0) / bwHz;
+		Awgn.add(baseband, noiseSpectralDensity * SAMPLE_RATE, 0x5EEDL + noiseSeed + receiverFrequencyHz);
 		Complex[] filtered = ifFilter.process(baseband);
 		// AM envelope detection is defined for a unit-amplitude carrier. The
 		// received baseband is scaled to real dBm power, so normalise by its
@@ -476,12 +558,11 @@ final class ReceptionService {
 			}
 			default -> new double[samples];
 		};
-		double power = 0.0;
-		for (int i = 0; i < samples; i++) power += filtered[i].abs() * filtered[i].abs();
-		double powerDbm = 10.0 * Math.log10(Math.max(1.0e-20, power / Math.max(1, samples)));
-		double snrDb = Math.max(0.0, powerDbm - noiseFloorDbm);
+		double noiseInIfPower = noiseSpectralDensity * (noiseFactor * SAMPLE_RATE);
+		double powerDbm = 10.0 * Math.log10(Math.max(1.0e-20, signalPower));
+		double snrDb = powerDbm - 10.0 * Math.log10(Math.max(1.0e-20, noiseInIfPower));
 		double smoothedDbm = agc.update(powerDbm);
-		SMeter meter = SMeter.of(smoothedDbm, true);
+		SMeter meter = SMeter.of(smoothedDbm, false);
 		if (receiverMode == Mode.USB || receiverMode == Mode.LSB) demod = conditionHfAudio(demod);
 		if (receiverMode == Mode.AM) demod = lowPassAudio(demod, 4_500.0, 1);
 		if (level.getGameTime() % 20L == 0L) {
@@ -495,7 +576,12 @@ final class ReceptionService {
 				carrierMagnitude, demodRms, powerDbm, snrDb);
 		}
 		for (int i = 0; i < demod.length; i++) demod[i] = Math.clamp(demod[i], -1.0, 1.0);
-		return new Result(true, smoothedDbm, snrDb, meter.sUnits(), meter.display(), snrDb < 6.0, demod);
+		double squelchThresholdDb = switch (receiverMode) {
+			case CW -> 0.0;
+			case AM, USB, LSB -> 3.0;
+			default -> 3.0;
+		};
+		return new Result(true, smoothedDbm, snrDb, meter.sUnits(), meter.display(), snrDb < squelchThresholdDb, demod);
 	}
 
 	/**
@@ -568,7 +654,9 @@ final class ReceptionService {
 				double watts = ((Number)row[6]).doubleValue();
 				double pathLossDb;
 				if (txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ) {
-					pathLossDb = hfPathLoss(level, txAntenna, rxAntenna, BlockPos.containing(txAntenna), rxHeightPos, txFrequency, watts);
+					Skywave.Result sky = skywaveFor(level, txAntenna, rxAntenna, txFrequency);
+					pathLossDb = sky.supported() ? sky.lossDb()
+						: hfGroundWaveLoss(level, txAntenna, rxAntenna, txFrequency, Polarization.HORIZONTAL, receiverPolarization(level, rxHeightPos, receiverFrequencyHz));
 				} else {
 					Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos, txFrequency, watts);
 					pathLossDb = gatewayLoss != null ? gatewayLoss
@@ -603,12 +691,16 @@ final class ReceptionService {
 			double dy = rxAntenna.y - txPoint.y;
 			double dz = rxAntenna.z - txPoint.z;
 			double txGainDbi = 1.5; // built-in low-power vertical wire element
-			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
-			double pathLossDb = hfPathLoss(level, txPoint, rxAntenna, pos, rxHeightPos,
-				CwBeaconBlockEntity.FREQUENCY_HZ, 5.0);
 			boolean skywavePath = skywaveFor(level, txPoint, rxAntenna, CwBeaconBlockEntity.FREQUENCY_HZ).supported();
+			Polarization rxPol = receiverPolarization(level, receiverBlockPos, receiverFrequencyHz);
+			double rxGainDbi = skywavePath
+				? receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz)
+				: groundWaveAzimuthGainDbi(level, receiverBlockPos, -dx, -dz, receiverFrequencyHz);
+			double pathLossDb = skywavePath
+				? skywaveFor(level, txPoint, rxAntenna, CwBeaconBlockEntity.FREQUENCY_HZ).lossDb()
+				: hfGroundWaveLoss(level, txPoint, rxAntenna, CwBeaconBlockEntity.FREQUENCY_HZ, Polarization.VERTICAL, rxPol);
 			double polLossDb = skywavePath ? 0.0
-				: polarizationLossDb(Polarization.VERTICAL, receiverPolarization(level, receiverBlockPos, receiverFrequencyHz));
+				: polarizationLossDb(Polarization.VERTICAL, rxPol);
 			double receivedDbm = RfMath.wattsToDbm(5.0) + txGainDbi - pathLossDb + rxGainDbi - receiverCoaxLossDb - polLossDb;
 			out.add(new Transmitter(offsetHz, receivedDbm, beacon.keying(samples, level.getGameTime()),
 				pos.asLong(), Mode.CW));
@@ -622,24 +714,53 @@ final class ReceptionService {
 	}
 
 	/**
-	 * HF: skywave uses a virtual globe scale so ordinary map distances are not
-	 * interpreted as hundreds of kilometres. Day/night ionosphere comes from
-	 * the world clock. When no skywave hop is supported (the near range or an
-	 * above-MUF frequency), fall back to the groundwave/terrain path instead of
-	 * silencing the whole band.
+	 * Terrestrial HF groundwave path loss between feed points. Uses coherent
+	 * two-ray ground reflection plus near-field coupling (GroundWave) instead of
+	 * free-space loss combined with underground far-field pattern nulls.
 	 */
-	private static double hfPathLoss(Level level, Vec3 tx, Vec3 rx, BlockPos txPos, BlockPos rxPos,
-			long frequencyHz, double foldedPowerWatts) {
-		double dx = rx.x - tx.x;
-		double dy = rx.y - tx.y;
-		double dz = rx.z - tx.z;
-		Skywave.Result sky = skywaveFor(level, tx, rx, frequencyHz);
-		if (sky.supported()) return sky.lossDb();
-		Double gatewayLoss = groundwaveVhfLoss(level, tx, rx, rxPos, frequencyHz, foldedPowerWatts);
-		if (gatewayLoss != null) return gatewayLoss;
-		double distance = Math.max(1.0, Math.sqrt(dx * dx + dy * dy + dz * dz));
-		return FresnelDiffraction.freeSpaceLossDb(distance, frequencyHz)
-			+ terrainDiffractionLossDb(level, tx, rx, txPos, rxPos, frequencyHz);
+	private static double hfGroundWaveLoss(Level level, Vec3 tx, Vec3 rx, long frequencyHz,
+			Polarization txPol, Polarization rxPol) {
+		double horizontal = Math.max(0.5, Math.hypot(rx.x - tx.x, rx.z - tx.z));
+		double hTx = feedHeightAboveGround(level, tx);
+		double hRx = feedHeightAboveGround(level, rx);
+		boolean horizontalPol = !(txPol == Polarization.VERTICAL && rxPol == Polarization.VERTICAL);
+		return GroundWave.pathLossDb(horizontal, hTx, hRx, frequencyHz, horizontalPol);
+	}
+
+	private static double feedHeightAboveGround(Level level, Vec3 point) {
+		int bx = (int)Math.floor(point.x), bz = (int)Math.floor(point.z);
+		if (!level.hasChunkAt(new BlockPos(bx, 0, bz))) return 2.0;
+		double groundSurfaceY = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz);
+		return Math.max(0.3, point.y - groundSurfaceY);
+	}
+
+	/**
+	 * Azimuth directivity relative to the antenna's best direction at a 15° sky
+	 * elevation, bounded to [-10, 0] dB. Preserves Yagi forward preference on
+	 * groundwave links without applying near-field/grazing ground nulls.
+	 */
+	private static double groundWaveAzimuthGainDbi(AntennaEndpoint ant, double dx, double dz, long frequencyHz) {
+		if (ant == null) return 0.0;
+		double dh = Math.hypot(dx, dz);
+		double ux = dh < 1.0e-9 ? 0.0 : dx / dh, uz = dh < 1.0e-9 ? -1.0 : dz / dh;
+		double el = Math.toRadians(15.0), ce = Math.cos(el), se = Math.sin(el);
+		double gTarget = ant.gainDbiToward(ux * ce * 32.0, se * 32.0, uz * ce * 32.0, frequencyHz);
+		double maxG = -200.0;
+		for (int i = 0; i < 16; i++) {
+			double a = i * (2.0 * Math.PI / 16.0);
+			double g = ant.gainDbiToward(Math.cos(a) * ce * 32.0, se * 32.0, Math.sin(a) * ce * 32.0, frequencyHz);
+			if (g > maxG) maxG = g;
+		}
+		if (!Double.isFinite(gTarget) || !Double.isFinite(maxG)) return 0.0;
+		return Math.clamp(gTarget - maxG, -10.0, 0.0);
+	}
+
+	private static double groundWaveAzimuthGainDbi(Level level, BlockPos receiverBlockPos, double dx, double dz, long frequencyHz) {
+		if (receiverBlockPos != null && level.getBlockEntity(receiverBlockPos) instanceof TransceiverBlockEntity receiver
+			&& receiver.rxAntenna() != null) {
+			return groundWaveAzimuthGainDbi(receiver.rxAntenna(), dx, dz, frequencyHz);
+		}
+		return 0.0;
 	}
 
 	private static Skywave.Result skywaveFor(Level level, Vec3 tx, Vec3 rx, long frequencyHz) {
