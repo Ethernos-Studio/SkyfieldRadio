@@ -57,7 +57,16 @@ final class CableLabelScreen extends Screen {
 		int y = (this.height - h) / 2;
 		g.fill(x, y, x + w, y + h, 0xFF0A0F14);
 		g.fill(x + 4, y + 4, x + w - 4, y + h - 4, 0xFF1A2633);
-		g.text(this.font, "线缆标签（最多 32 字符，留空清除）", x + 12, y + 10, 0xFFE8EEF2, false);
+		String type = this.data.has("cableType") ? this.data.get("cableType").getAsString() : "";
+		String kindLabel = switch (type) {
+			case "power" -> "电源线";
+			case "coax" -> "同轴馈线";
+			case "audio" -> "音频线";
+			case "control_rc" -> "RC-100 控制线";
+			case "control_beacon" -> "信标键控控制线";
+			default -> "线缆";
+		};
+		g.text(this.font, kindLabel + "标签（最多 32 字符，留空清除）", x + 12, y + 10, 0xFFE8EEF2, false);
 		super.extractRenderState(g, mouseX, mouseY, delta);
 	}
 }

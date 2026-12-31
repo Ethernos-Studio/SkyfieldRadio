@@ -58,6 +58,12 @@ final class CableLabelService {
 			} else if (target.equals(radio.audioSourcePos)) {
 				radio.setAudioCableLabel(label);
 				stored = true;
+			} else if (target.equals(radio.controlUnitPos)) {
+				radio.setControlCableLabel(label);
+				stored = true;
+			} else if (target.equals(radio.keyerPos)) {
+				radio.setKeyerCableLabel(label);
+				stored = true;
 			}
 		}
 		player.sendOverlayMessage(Component.literal(stored ? (label.isEmpty() ? "已清除线缆标签" : "已保存线缆标签：" + label) : "线缆已不存在"));

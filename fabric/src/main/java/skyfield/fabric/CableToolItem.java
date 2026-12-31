@@ -9,14 +9,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Cable tool. Holding it shows the invisible power links as white lines.
- * Shift+right-click while aiming at a line cuts that specific link and drops
- * its matching wire reel at the hit point.
+ * Cable tool. Holding it highlights power, coax, audio and control links.
+ * Right-click shows the aimed cable's label, Alt+right-click opens the label editor,
+ * and Shift+right-click cuts that specific link and drops its matching cable reel.
  */
 public final class CableToolItem extends Item {
+	enum Kind { POWER, COAX, AUDIO, CONTROL_RC, CONTROL_BEACON }
+
 	public CableToolItem(Properties properties) {
 		super(properties);
 	}
@@ -44,23 +47,47 @@ public final class CableToolItem extends Item {
 			return InteractionResult.SUCCESS;
 		}
 		if (!player.isShiftKeyDown()) {
-			serverPlayer.sendOverlayMessage(Component.literal(best.label.isEmpty() ? "线缆标签：（无）" : "线缆标签：" + best.label));
+			serverPlayer.sendOverlayMessage(Component.literal(best.label.isEmpty()
+				? best.typeLabel() + "标签：（无）" : best.typeLabel() + "标签：" + best.label));
 			return InteractionResult.SUCCESS;
 		}
-		if (best.adapter != null) {
-			if (best.adapter.removeLink(best.target, level, best.point)) {
-				serverPlayer.sendOverlayMessage(Component.literal("已剪断电源线并回收线盘"));
+		switch (best.kind) {
+			case POWER -> {
+				if (level.getBlockEntity(best.source) instanceof PowerAdapterBlockEntity adapter
+					&& adapter.removeLink(best.target, level, best.point)) {
+					serverPlayer.sendOverlayMessage(Component.literal("已剪断电源线并回收线盘"));
+				}
 			}
-		} else if (best.radio != null) {
-			if (best.audio) {
-				if (best.radio.removeAudioSource(level, best.point)) {
+			case COAX -> {
+				if (radioAt(level, best.source) instanceof TransceiverBlockEntity radio
+					&& radio.removeAntenna(level, best.point)) {
+					serverPlayer.sendOverlayMessage(Component.literal("已剪断同轴馈线并回收线材"));
+				}
+			}
+			case AUDIO -> {
+				if (radioAt(level, best.source) instanceof TransceiverBlockEntity radio
+					&& radio.removeAudioSource(level, best.point)) {
 					serverPlayer.sendOverlayMessage(Component.literal("已剪断音频线并回收线材"));
 				}
-			} else if (best.radio.removeAntenna(level, best.point)) {
-				serverPlayer.sendOverlayMessage(Component.literal("已剪断同轴馈线并回收线材"));
+			}
+			case CONTROL_RC -> {
+				if (radioAt(level, best.source) instanceof TransceiverBlockEntity radio
+					&& radio.removeControlCable(level, best.point)) {
+					serverPlayer.sendOverlayMessage(Component.literal("已剪断 RC-100 控制线并回收线材"));
+				}
+			}
+			case CONTROL_BEACON -> {
+				if (radioAt(level, best.source) instanceof TransceiverBlockEntity radio
+					&& radio.removeKeyerCable(level, best.point)) {
+					serverPlayer.sendOverlayMessage(Component.literal("已剪断信标控制线并回收线材，信标已停止键控链路"));
+				}
 			}
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	private static TransceiverBlockEntity radioAt(Level level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof TransceiverBlockEntity radio ? radio : null;
 	}
 
 	static Hit findAimedLink(Player player, Level level) {
@@ -74,45 +101,51 @@ public final class CableToolItem extends Item {
 			}
 			Vec3 start = Vec3.atCenterOf(adapterPos);
 			for (PowerAdapterBlockEntity.PowerLink link : adapter.links()) {
-				Vec3 end = Vec3.atCenterOf(link.target());
-				Closest closest = closestOnRayAndSegment(eye, look, start, end);
-				if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
-					continue;
-				}
-				if (best == null || closest.rayDistance < best.rayDistance) {
-					best = new Hit(adapter, null, link.target(), closest.point, closest.rayDistance, false, link.label());
-				}
+				best = nearer(best, pick(Kind.POWER, adapterPos, link.target(), eye, look, reach,
+					link.meters(), link.label(), start));
 			}
 		}
 		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
-			if (!(level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio) || radio.antennaPos == null) {
+			if (!(level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio)) {
 				continue;
 			}
 			Vec3 start = Vec3.atCenterOf(radioPos);
-			Vec3 end = Vec3.atCenterOf(radio.antennaPos);
-			Closest closest = closestOnRayAndSegment(eye, look, start, end);
-			if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
-				continue;
+			if (radio.antennaPos != null) {
+				best = nearer(best, pick(Kind.COAX, radioPos, radio.antennaPos, eye, look, reach,
+					radio.coaxMeters, radio.coaxLabel, start));
 			}
-			if (best == null || closest.rayDistance < best.rayDistance) {
-				best = new Hit(null, radio, radio.antennaPos, closest.point, closest.rayDistance, false, radio.coaxLabel);
+			if (radio.audioSourcePos != null) {
+				best = nearer(best, pick(Kind.AUDIO, radioPos, radio.audioSourcePos, eye, look, reach,
+					radio.audioCableMeters, radio.audioCableLabel, start));
 			}
-		}
-		for (BlockPos radioPos : CoaxLinkIndex.radios(level)) {
-			if (!(level.getBlockEntity(radioPos) instanceof TransceiverBlockEntity radio) || radio.audioSourcePos == null) {
-				continue;
+			if (radio.controlUnitPos != null && level.hasChunkAt(radio.controlUnitPos)
+				&& level.getBlockEntity(radio.controlUnitPos) instanceof RepeaterControllerBlockEntity) {
+				best = nearer(best, pick(Kind.CONTROL_RC, radioPos, radio.controlUnitPos, eye, look, reach,
+					radio.controlCableMeters, radio.controlCableLabel, start));
 			}
-			Vec3 start = Vec3.atCenterOf(radioPos);
-			Vec3 end = Vec3.atCenterOf(radio.audioSourcePos);
-			Closest closest = closestOnRayAndSegment(eye, look, start, end);
-			if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
-				continue;
-			}
-			if (best == null || closest.rayDistance < best.rayDistance) {
-				best = new Hit(null, radio, radio.audioSourcePos, closest.point, closest.rayDistance, true, radio.audioCableLabel);
+			if (radio.keyerPos != null && level.hasChunkAt(radio.keyerPos)
+				&& level.getBlockEntity(radio.keyerPos) instanceof CwBeaconBlockEntity) {
+				best = nearer(best, pick(Kind.CONTROL_BEACON, radioPos, radio.keyerPos, eye, look, reach,
+					radio.keyerCableMeters, radio.keyerCableLabel, start));
 			}
 		}
 		return best;
+	}
+
+	private static Hit pick(Kind kind, BlockPos source, BlockPos target, Vec3 eye, Vec3 look, double reach,
+			int meters, String label, Vec3 start) {
+		Vec3 end = Vec3.atCenterOf(target);
+		Closest closest = closestOnRayAndSegment(eye, look, start, end);
+		if (closest.distance > 0.14 || closest.rayDistance < 0.0 || closest.rayDistance > reach) {
+			return null;
+		}
+		return new Hit(kind, source, target, closest.point, closest.rayDistance, Math.max(2, meters),
+			label == null ? "" : label);
+	}
+
+	private static Hit nearer(Hit best, Hit candidate) {
+		if (candidate == null) return best;
+		return (best == null || candidate.rayDistance < best.rayDistance) ? candidate : best;
 	}
 
 	static LabelTarget findLabelTarget(Player player, Level level) {
@@ -120,10 +153,14 @@ public final class CableToolItem extends Item {
 		if (hit == null) {
 			return null;
 		}
-		if (hit.adapter != null) {
-			return new LabelTarget("power", hit.adapter.getBlockPos(), hit.target, hit.label);
-		}
-		return new LabelTarget(hit.audio ? "audio" : "coax", hit.radio.getBlockPos(), hit.target, hit.label);
+		String type = switch (hit.kind) {
+			case POWER -> "power";
+			case COAX -> "coax";
+			case AUDIO -> "audio";
+			case CONTROL_RC -> "control_rc";
+			case CONTROL_BEACON -> "control_beacon";
+		};
+		return new LabelTarget(type, hit.source, hit.target, hit.label);
 	}
 
 	private static Closest closestOnRayAndSegment(Vec3 eye, Vec3 look, Vec3 start, Vec3 end) {
@@ -162,6 +199,15 @@ public final class CableToolItem extends Item {
 	record LabelTarget(String type, BlockPos source, BlockPos target, String label) {
 	}
 
-	record Hit(PowerAdapterBlockEntity adapter, TransceiverBlockEntity radio, BlockPos target, Vec3 point, double rayDistance, boolean audio, String label) {
+	record Hit(Kind kind, BlockPos source, BlockPos target, Vec3 point, double rayDistance, int meters, String label) {
+		String typeLabel() {
+			return switch (kind) {
+				case POWER -> "电源线";
+				case COAX -> "同轴馈线";
+				case AUDIO -> "音频线";
+				case CONTROL_RC -> "RC-100 控制线";
+				case CONTROL_BEACON -> "信标控制线";
+			};
+		}
 	}
 }

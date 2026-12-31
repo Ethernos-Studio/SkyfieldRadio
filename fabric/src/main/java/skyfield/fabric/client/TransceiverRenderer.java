@@ -78,6 +78,10 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		state.coaxMeters = station.coaxMeters;
 		state.audioSourcePos = station.audioSourcePos;
 		state.audioCableMeters = station.audioCableMeters;
+		state.controlUnitPos = station.controlUnitPos;
+		state.controlCableMeters = station.controlCableMeters;
+		state.keyerPos = station.keyerPos;
+		state.keyerCableMeters = station.keyerCableMeters;
 		state.stationPos = station.getBlockPos();
 		state.cameraPos = cameraPos;
 	}
@@ -93,9 +97,18 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 				this.drawLinkLine(state, pose, nodes, state.antennaPos,
 					CableColors.lineColor(CableColors.Type.COAX, state.coaxMeters));
 			}
-			if (state.audioSourcePos != null && minecraft.level.getBlockEntity(state.audioSourcePos) instanceof AudioConsoleBlockEntity) {
+			if (state.audioSourcePos != null && (minecraft.level.getBlockEntity(state.audioSourcePos) instanceof AudioConsoleBlockEntity
+				|| minecraft.level.getBlockEntity(state.audioSourcePos) instanceof skyfield.fabric.RepeaterControllerBlockEntity)) {
 				this.drawLinkLine(state, pose, nodes, state.audioSourcePos,
 					CableColors.lineColor(CableColors.Type.AUDIO, state.audioCableMeters));
+			}
+			if (state.controlUnitPos != null && minecraft.level.getBlockEntity(state.controlUnitPos) instanceof skyfield.fabric.RepeaterControllerBlockEntity) {
+				this.drawLinkLine(state, pose, nodes, state.controlUnitPos,
+					CableColors.lineColor(CableColors.Type.CONTROL, state.controlCableMeters));
+			}
+			if (state.keyerPos != null && minecraft.level.getBlockEntity(state.keyerPos) instanceof skyfield.fabric.CwBeaconBlockEntity) {
+				this.drawLinkLine(state, pose, nodes, state.keyerPos,
+					CableColors.lineColor(CableColors.Type.CONTROL, state.keyerCableMeters));
 			}
 		}
 		if (state.energy <= 0L) {
@@ -180,6 +193,10 @@ final class TransceiverRenderer implements BlockEntityRenderer<TransceiverBlockE
 		int coaxMeters;
 		BlockPos audioSourcePos;
 		int audioCableMeters;
+		BlockPos controlUnitPos;
+		int controlCableMeters;
+		BlockPos keyerPos;
+		int keyerCableMeters;
 		BlockPos stationPos = BlockPos.ZERO;
 		Vec3 cameraPos = Vec3.ZERO;
 	}

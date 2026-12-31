@@ -44,6 +44,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	public String rxCoaxLabel = "";
 	public BlockPos controlUnitPos;
 	public int controlCableMeters;
+	public String controlCableLabel = "";
 	/**
 	 * F3-151E receive VFO. Legacy single-frequency transceivers always use
 	 * frequencyHz for both directions.
@@ -57,6 +58,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 	/** Optional BC-7030 CW beacon keyer bound to this radio's KEY port. */
 	public BlockPos keyerPos;
 	public int keyerCableMeters;
+	public String keyerCableLabel = "";
 	/** Transient per-tick heartbeat from the linked external CW keyer; never persisted. */
 	private BlockPos externalKeyerPos;
 	private long externalKeyTick = Long.MIN_VALUE;
@@ -221,6 +223,52 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		return true;
 	}
 
+	boolean removeControlCable(Level level, Vec3 dropPoint) {
+		if (this.controlUnitPos == null) {
+			return false;
+		}
+		int meters = Math.max(2, this.controlCableMeters);
+		this.controlUnitPos = null;
+		this.controlCableMeters = 0;
+		this.controlCableLabel = "";
+		this.transmitting = false;
+		this.sync();
+		ItemEntity drop = new ItemEntity(level, dropPoint.x, dropPoint.y, dropPoint.z, new ItemStack(SkyfieldMod.controlCable(meters)));
+		drop.setDefaultPickUpDelay();
+		level.addFreshEntity(drop);
+		return true;
+	}
+
+	boolean removeKeyerCable(Level level, Vec3 dropPoint) {
+		if (this.keyerPos == null) {
+			return false;
+		}
+		int meters = Math.max(2, this.keyerCableMeters);
+		BlockPos beaconPos = this.keyerPos;
+		this.keyerPos = null;
+		this.keyerCableMeters = 0;
+		this.keyerCableLabel = "";
+		this.externalKeyerPos = null;
+		this.sync();
+		if (level.hasChunkAt(beaconPos) && level.getBlockEntity(beaconPos) instanceof CwBeaconBlockEntity kb) {
+			kb.unlinkTransceiver(level, false);
+		}
+		ItemEntity drop = new ItemEntity(level, dropPoint.x, dropPoint.y, dropPoint.z, new ItemStack(SkyfieldMod.controlCable(meters)));
+		drop.setDefaultPickUpDelay();
+		level.addFreshEntity(drop);
+		return true;
+	}
+
+	void setControlCableLabel(String label) {
+		this.controlCableLabel = label;
+		this.sync();
+	}
+
+	void setKeyerCableLabel(String label) {
+		this.keyerCableLabel = label;
+		this.sync();
+	}
+
 	public boolean hasActiveAudioConsole(Level level) {
 		return this.audioSourcePos != null && level.hasChunkAt(this.audioSourcePos)
 			&& level.getBlockEntity(this.audioSourcePos) instanceof AudioConsoleBlockEntity console
@@ -273,6 +321,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			int dropMeters = station.controlCableMeters;
 			station.controlUnitPos = null;
 			station.controlCableMeters = 0;
+			station.controlCableLabel = "";
 			station.sync();
 			if (dropMeters > 0) net.minecraft.world.level.block.Block.popResource(level, pos,
 				new ItemStack(SkyfieldMod.controlCable(dropMeters)));
@@ -283,6 +332,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 				int dropMeters = station.keyerCableMeters;
 				station.keyerPos = null;
 				station.keyerCableMeters = 0;
+				station.keyerCableLabel = "";
 				station.sync();
 				if (dropMeters > 0) net.minecraft.world.level.block.Block.popResource(level, pos,
 					new ItemStack(SkyfieldMod.controlCable(dropMeters)));
@@ -348,6 +398,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		this.keyerPos = input.getLongOr("keyer_pos", 0L) == 0L ? null : BlockPos.of(input.getLongOr("keyer_pos", 0L));
 		this.keyerCableMeters = normalizeCoaxMeters(input.getIntOr("keyer_cable_meters", 2));
 		this.controlCableMeters = normalizeCoaxMeters(input.getIntOr("control_cable_meters", 2));
+		this.controlCableLabel = input.getStringOr("control_cable_label", "");
+		this.keyerCableLabel = input.getStringOr("keyer_cable_label", "");
 		long packedAudio = input.getLongOr("audio_source_pos", 0L);
 		this.audioSourcePos = packedAudio == 0L ? null : BlockPos.of(packedAudio);
 		this.audioCableMeters = normalizeCoaxMeters(input.getIntOr("audio_cable_meters", 2));
@@ -380,6 +432,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		output.putLong("keyer_pos", this.keyerPos == null ? 0L : this.keyerPos.asLong());
 		output.putInt("keyer_cable_meters", this.keyerCableMeters);
 		output.putInt("control_cable_meters", this.controlCableMeters);
+		output.putString("control_cable_label", this.controlCableLabel);
+		output.putString("keyer_cable_label", this.keyerCableLabel);
 		output.putLong("audio_source_pos", this.audioSourcePos == null ? 0L : this.audioSourcePos.asLong());
 		output.putInt("audio_cable_meters", this.audioCableMeters);
 		output.putString("audio_cable_label", this.audioCableLabel);

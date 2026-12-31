@@ -141,7 +141,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 			if (level.isClientSide() && player.getItemInHand(hand).getItem() instanceof CableToolItem) {
 				if (altDown()) {
 					ClientPlayNetworking.send(new SkyfieldPackets.CableEditRequest());
-				} else {
+				} else if (!player.isShiftKeyDown()) {
 					ClientPlayNetworking.send(new SkyfieldPackets.CableShowRequest());
 				}
 				return InteractionResult.SUCCESS;

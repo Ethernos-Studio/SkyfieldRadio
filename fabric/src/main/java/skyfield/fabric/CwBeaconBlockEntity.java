@@ -151,6 +151,7 @@ public final class CwBeaconBlockEntity extends BlockEntity {
 			&& worldPosition.equals(st.keyerPos)) {
 			st.keyerPos = null;
 			st.keyerCableMeters = 0;
+			st.keyerCableLabel = "";
 			st.sync();
 		}
 		if (dropCable && linkCableOwned && linkCableMeters > 0) {

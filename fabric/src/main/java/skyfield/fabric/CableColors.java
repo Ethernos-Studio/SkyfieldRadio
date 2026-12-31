@@ -5,7 +5,8 @@ public final class CableColors {
 	public enum Type {
 		POWER(0xE28A3E),
 		COAX(0x5F9BE1),
-		AUDIO(0x54CDA0);
+		AUDIO(0x54CDA0),
+		CONTROL(0xE6C84F);
 
 		private final int rgb;
 
