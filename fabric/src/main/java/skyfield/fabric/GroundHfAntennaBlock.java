@@ -33,7 +33,7 @@ public final class GroundHfAntennaBlock extends BaseEntityBlock {
 			case HF_GP_070 -> Shapes.or(
 				box(6.5, 0, 6.5, 9.5, 3.2, 9.5),
 				box(7.7, 3.2, 7.7, 8.3, 199.7, 8.3));
-			// IV: ground foot + 6.5m hub/mast (the wire apex is ~5.96m; arms are not collided)
+			// IV: ground foot + 6.5m hub/mast (wire apex 6.50m; arms are not collided)
 			case HF_IV_070 -> Shapes.or(
 				box(1.6, 0, 1.6, 14.4, 6.4, 14.4),
 				box(7.85, 6.4, 7.85, 8.15, 105.6, 8.15));

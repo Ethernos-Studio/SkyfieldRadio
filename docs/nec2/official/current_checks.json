@@ -1,10 +1,16 @@
 {
+  "_note": "Official LLNL NEC-2D cross-checks for 0.4.53 / Groundwave 0.3.2. Yagi checks use the full model including metal boom and support mast (free space, as SWR); legacy AGP-185 uses the original 36/108/180/252/324 deg radials; FD uses the trapped 28.5 MHz model at the restored 20/40 deg fan angles.",
   "A-Y-U4V7-15": {
     "vhf": {
       "freqMHz": 145.5,
       "official": {
-        "r": 32.9,
-        "x": 2.83,
+        "r": 32.85,
+        "x": 2.85,
+        "swr": 1.53
+      },
+      "wasm": {
+        "r": 32.85,
+        "x": 2.85,
         "swr": 1.53
       },
       "status": 0
@@ -12,9 +18,74 @@
     "uhf": {
       "freqMHz": 435,
       "official": {
-        "r": 35.11,
-        "x": -8.27,
-        "swr": 1.5
+        "r": 54.37,
+        "x": 0.85,
+        "swr": 1.09
+      },
+      "wasm": {
+        "r": 54.37,
+        "x": 0.85,
+        "swr": 1.09
+      },
+      "status": 0
+    }
+  },
+  "A-Y-U5V3-15": {
+    "vhf": {
+      "freqMHz": 145.5,
+      "official": {
+        "r": 30.05,
+        "x": -4.2,
+        "swr": 1.68
+      },
+      "wasm": {
+        "r": 30.05,
+        "x": -4.2,
+        "swr": 1.68
+      },
+      "status": 0
+    },
+    "uhf": {
+      "freqMHz": 435,
+      "official": {
+        "r": 51.47,
+        "x": -1.28,
+        "swr": 1.04
+      },
+      "wasm": {
+        "r": 51.47,
+        "x": -1.29,
+        "swr": 1.04
+      },
+      "status": 0
+    }
+  },
+  "A-Y-U7V4-15": {
+    "vhf": {
+      "freqMHz": 145.5,
+      "official": {
+        "r": 37.23,
+        "x": -5.42,
+        "swr": 1.38
+      },
+      "wasm": {
+        "r": 37.23,
+        "x": -5.42,
+        "swr": 1.38
+      },
+      "status": 0
+    },
+    "uhf": {
+      "freqMHz": 435,
+      "official": {
+        "r": 54.54,
+        "x": -1.85,
+        "swr": 1.1
+      },
+      "wasm": {
+        "r": 54.54,
+        "x": -1.85,
+        "swr": 1.1
       },
       "status": 0
     }
@@ -29,7 +100,8 @@
       "r": 59.29,
       "x": -0.01,
       "status": 0
-    }
+    },
+    "_note": "AGP-185 re-checked with the exact 5-radial azimuths 36/108/180/252/324 deg (72 deg apart); AGP-144 unchanged (4 radials at 0/90/180/270)."
   },
   "A-GP-070": {
     "freq": 7.05,
@@ -44,17 +116,71 @@
       "swr": 1.056
     }
   },
-  "A-FD-3B": {
+  "A-IV-070": {
     "freq": 7.05,
     "official": {
-      "r": 55.6,
-      "x": 11.82,
-      "swr": 1.28
+      "r": 54.5,
+      "x": 5.47,
+      "swr": 1.15
     },
     "wasm": {
-      "r": 55.51,
-      "x": 9.36,
-      "swr": 1.23
-    }
+      "r": 57.61,
+      "x": 5.59,
+      "swr": 1.19
+    },
+    "status": 0,
+    "officialSweep": {
+      "7": {
+        "r": 53.28,
+        "x": -3.71,
+        "swr": 1.1
+      },
+      "7.05": {
+        "r": 54.5,
+        "x": 5.47,
+        "swr": 1.15
+      },
+      "7.1": {
+        "r": 55.79,
+        "x": 14.68,
+        "swr": 1.35
+      },
+      "7.15": {
+        "r": 57.08,
+        "x": 23.89,
+        "swr": 1.59
+      },
+      "7.2": {
+        "r": 58.42,
+        "x": 33.13,
+        "swr": 1.86
+      },
+      "7.25": {
+        "r": 59.8,
+        "x": 42.39,
+        "swr": 2.17
+      },
+      "7.3": {
+        "r": 61.2,
+        "x": 51.67,
+        "swr": 2.52
+      }
+    },
+    "note": "Raised apex 6.50 m, arms 10.0 m at 36 deg, 12 mm wire. Near-ground wires make the engines differ slightly in R (official SWR 1.15 vs wasm 1.19 at 7.05 MHz)."
+  },
+  "A-FD-3B": {
+    "freq": 7.05,
+    "model": "common-feed fan at original 20/40 deg with 28.5 MHz parallel-RLC traps (2.35/1.78 m)",
+    "official": {
+      "r": 42.71,
+      "x": -5.52,
+      "swr": 1.22
+    },
+    "wasm": {
+      "r": 42.7,
+      "x": -7.49,
+      "swr": 1.25
+    },
+    "status": 0
   }
 }

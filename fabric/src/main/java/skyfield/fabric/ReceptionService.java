@@ -16,6 +16,7 @@ import dev.groundwave.core.receiver.SMeterAgc;
 import java.util.HashMap;
 import java.util.Map;
 import dev.groundwave.antenna.HalfWaveDipole;
+import dev.groundwave.antenna.Polarization;
 import dev.groundwave.propagation.FresnelDiffraction;
 import dev.groundwave.propagation.Deygout;
 import dev.groundwave.propagation.SmoothEarthDiffraction;
@@ -297,10 +298,13 @@ final class ReceptionService {
 			}
 			double txSwr = txAnt.swrAtCurrentModel(tx.frequencyHz);
 			double tunerLossDb = txAnt instanceof At100BlockEntity atu ? atu.insertionLossDb(tx.frequencyHz) : 0.0;
+			Polarization txPol = txAnt.polarizationAt(tx.frequencyHz);
+			Polarization rxPol = receiverPolarization(level, receiverBlockPos, receiverFrequencyHz);
+			double polLossDb = hfSky != null && hfSky.supported() ? 0.0 : polarizationLossDb(txPol, rxPol);
 			double eirpDbm = RfMath.wattsToDbm(tx.foldedPowerWatts())
 				- Coax.matchedLossDb(tx.txCoaxMeters(), tx.frequencyHz) - RfMath.mismatchLossDb(txSwr)
 				- tx.duplexerLossDb() - tunerLossDb
-				+ txGainDbi;
+				+ txGainDbi - polLossDb;
 			double receivedDbm = eirpDbm - pathLossDb + rxGainDbi - receiverCoaxLossDb;
 			double[] audio = tx.mode == Mode.CW ? tx.cwKeying(samples) : tx.transmitAudio(samples);
 			if (audio == null) {
@@ -345,8 +349,12 @@ final class ReceptionService {
 							+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, player.blockPosition(), rxHeightPos, txFrequency);
 				}
 				double txSwr = AntennaBlockEntity.handheldSwrAt(txFrequency);
+				boolean skywavePath = txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ
+					&& skywaveFor(level, txAntenna, rxAntenna, txFrequency).supported();
+				double polLossDb = skywavePath ? 0.0
+					: polarizationLossDb(Polarization.VERTICAL, receiverPolarization(level, receiverBlockPos, receiverFrequencyHz));
 				double eirpDbm = RfMath.wattsToDbm(HandheldStationService.foldedPowerWatts(handheld))
-					- RfMath.mismatchLossDb(txSwr) + txGainDbi;
+					- RfMath.mismatchLossDb(txSwr) + txGainDbi - polLossDb;
 				double receivedDbm = eirpDbm - pathLossDb + rxGainDbi - receiverCoaxLossDb;
 				double[] audio = HandheldStationService.transmitAudio(player, samples);
 				if (audio == null) {
@@ -598,7 +606,10 @@ final class ReceptionService {
 			double rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
 			double pathLossDb = hfPathLoss(level, txPoint, rxAntenna, pos, rxHeightPos,
 				CwBeaconBlockEntity.FREQUENCY_HZ, 5.0);
-			double receivedDbm = RfMath.wattsToDbm(5.0) + txGainDbi - pathLossDb + rxGainDbi - receiverCoaxLossDb;
+			boolean skywavePath = skywaveFor(level, txPoint, rxAntenna, CwBeaconBlockEntity.FREQUENCY_HZ).supported();
+			double polLossDb = skywavePath ? 0.0
+				: polarizationLossDb(Polarization.VERTICAL, receiverPolarization(level, receiverBlockPos, receiverFrequencyHz));
+			double receivedDbm = RfMath.wattsToDbm(5.0) + txGainDbi - pathLossDb + rxGainDbi - receiverCoaxLossDb - polLossDb;
 			out.add(new Transmitter(offsetHz, receivedDbm, beacon.keying(samples, level.getGameTime()),
 				pos.asLong(), Mode.CW));
 		}
@@ -653,6 +664,25 @@ final class ReceptionService {
 		}
 		if (receiverBlockPos == null) return AntennaBlockEntity.handheldGainDbiToward(dx, dy, dz);
 		return HalfWaveDipole.gainDbi(dx, dy, dz);
+	}
+
+	private static final double CROSS_POLARIZATION_ISOLATION_DB = 20.0;
+
+	private static double polarizationLossDb(Polarization tx, Polarization rx) {
+		return tx == rx ? 0.0 : CROSS_POLARIZATION_ISOLATION_DB;
+	}
+
+	private static Polarization receiverPolarization(Level level, BlockPos receiverBlockPos, long frequencyHz) {
+		if (receiverBlockPos != null) {
+			if (level.getBlockEntity(receiverBlockPos) instanceof TransceiverBlockEntity receiver
+				&& receiver.rxAntenna() != null) {
+				return receiver.rxAntenna().polarizationAt(frequencyHz);
+			}
+			if (level.getBlockEntity(receiverBlockPos) instanceof AntennaEndpoint antenna) {
+				return antenna.polarizationAt(frequencyHz);
+			}
+		}
+		return Polarization.VERTICAL;
 	}
 	private static volatile boolean HAMRADIO_BRIDGE_LOGGED;
 

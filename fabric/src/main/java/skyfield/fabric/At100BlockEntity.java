@@ -88,6 +88,12 @@ public final class At100BlockEntity extends BlockEntity implements AntennaEndpoi
 		return a == null ? Vec3.atCenterOf(worldPosition) : a.feedPoint();
 	}
 
+	@Override
+	public dev.groundwave.antenna.Polarization polarizationAt(long frequencyHz) {
+		AntennaEndpoint a = antenna();
+		return a == null ? dev.groundwave.antenna.Polarization.VERTICAL : a.polarizationAt(frequencyHz);
+	}
+
 	boolean connectAntenna(BlockPos target, int meters) {
 		if (antennaPos != null) return false;
 		antennaPos = target.immutable();

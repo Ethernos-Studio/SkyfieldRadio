@@ -68,7 +68,9 @@ public final class AntennaBlockEntity extends BlockEntity implements AntennaEndp
 			double fx = facing.getStepX(), fz = facing.getStepZ();
 			YagiGeometry yagi = block == SkyfieldMod.A_Y_U4V7_15 ? YAGI_U4V7_15
 				: block == SkyfieldMod.A_Y_U5V3_15 ? YAGI_U5V3_15 : YAGI_U7V4_15;
-			return yagi.gainDbiToward(frequencyHz, dx, dy, dz, fx, fz);
+			double height = 1.953;
+			if (this.level != null) height = AntennaSupport.heightAboveGround(this.level, worldPosition, feedPoint().y);
+			return yagi.gainDbiToward(frequencyHz, dx, dy, dz, fx, fz, height);
 		}
 		return GEOMETRY.gainDbiToward(dx, dy, dz);
 	}
@@ -90,5 +92,16 @@ public final class AntennaBlockEntity extends BlockEntity implements AntennaEndp
 				|| block == SkyfieldMod.A_Y_U7V4_15) height = 1.953;
 		else height = GEOMETRY.feedHeightMeters();
 		return new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + height, worldPosition.getZ() + 0.5);
+	}
+
+	@Override
+	public dev.groundwave.antenna.Polarization polarizationAt(long frequencyHz) {
+		var block = this.getBlockState().getBlock();
+		if (block == SkyfieldMod.A_Y_U4V7_15 || block == SkyfieldMod.A_Y_U5V3_15 || block == SkyfieldMod.A_Y_U7V4_15) {
+			return frequencyHz >= 430_000_000L
+				? dev.groundwave.antenna.Polarization.VERTICAL
+				: dev.groundwave.antenna.Polarization.HORIZONTAL;
+		}
+		return dev.groundwave.antenna.Polarization.VERTICAL;
 	}
 }

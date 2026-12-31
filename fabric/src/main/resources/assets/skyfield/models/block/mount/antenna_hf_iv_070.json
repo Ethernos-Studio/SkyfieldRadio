@@ -1,96 +1,35 @@
 {
   "format_version": "26.3",
-  "credit": "Skyfield Radio · A-IV-070 inverted V, local coords in metres, mount seat at origin, true 36deg",
+  "credit": "Skyfield Radio · A-IV-070 inverted V; wire apex 6.50 m, arms 10.0 m at 36 deg, ends ~0.62 m; trimmed for 50-ohm 12mm-wire match",
   "parent": "minecraft:block/block",
   "textures": {
+    "particle": "skyfield:block/antenna_hf_dipole",
     "w": "skyfield:block/antenna_hf_dipole",
     "d": "skyfield:block/gpa_d_standard",
-    "g": "skyfield:block/gpa_g_standard",
-    "m": "skyfield:block/gpa_d_standard",
-    "particle": "skyfield:block/antenna_hf_dipole"
+    "g": "skyfield:block/gpa_g_standard"
   },
   "elements": [
     {
       "name": "base-collar",
       "from": [
-        -0.4,
+        -0.14,
         0,
-        -0.4
+        -0.14
       ],
       "to": [
-        0.4,
-        0.4,
-        0.4
+        0.16,
+        0.15,
+        0.16
       ],
-      "faces": {
-        "north": {
-          "uv": [
-            15,
-            12,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "east": {
-          "uv": [
-            0,
-            12,
-            3.75,
-            16
-          ],
-          "texture": "#d"
-        },
-        "south": {
-          "uv": [
-            15,
-            12,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "west": {
-          "uv": [
-            0,
-            12,
-            3.75,
-            16
-          ],
-          "texture": "#d"
-        },
-        "up": {
-          "uv": [
-            15,
-            12,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "down": {
-          "uv": [
-            15,
-            12,
-            16,
-            16
-          ],
-          "texture": "#d"
-        }
-      }
-    },
-    {
-      "name": "connector-hub",
-      "from": [
-        -0.26,
-        0.4,
-        -0.26
-      ],
-      "to": [
-        0.26,
-        0.72,
-        0.26
-      ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          -0.24,
+          0,
+          -0.24
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -221,14 +160,23 @@
       "name": "mast-sleeve",
       "from": [
         -0.07,
-        0.72,
+        -0.28,
         -0.07
       ],
       "to": [
         0.07,
-        4.45,
+        4.9856,
         0.07
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          3.915,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -290,12 +238,12 @@
       "name": "mast-collar-mid",
       "from": [
         -0.115,
-        4.45,
+        4.9856,
         -0.115
       ],
       "to": [
         0.115,
-        4.82,
+        5.3556,
         0.115
       ],
       "faces": {
@@ -359,14 +307,23 @@
       "name": "mast-upper",
       "from": [
         -0.065,
-        4.82,
+        5.3556,
         -0.065
       ],
       "to": [
         0.065,
-        5.67,
+        6.2056,
         0.065
       ],
+      "rotation": {
+        "angle": 0,
+        "axis": "y",
+        "origin": [
+          0,
+          3.915,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -428,12 +385,12 @@
       "name": "mast-top-collar",
       "from": [
         -0.12,
-        5.67,
+        6.2056,
         -0.12
       ],
       "to": [
         0.12,
-        5.96,
+        6.4956,
         0.12
       ],
       "faces": {
@@ -444,7 +401,7 @@
             16,
             16
           ],
-          "texture": "#g"
+          "texture": "#d"
         },
         "east": {
           "uv": [
@@ -453,7 +410,7 @@
             16,
             16
           ],
-          "texture": "#g"
+          "texture": "#d"
         },
         "south": {
           "uv": [
@@ -462,7 +419,7 @@
             16,
             16
           ],
-          "texture": "#g"
+          "texture": "#d"
         },
         "west": {
           "uv": [
@@ -471,7 +428,7 @@
             16,
             16
           ],
-          "texture": "#g"
+          "texture": "#d"
         },
         "up": {
           "uv": [
@@ -480,169 +437,40 @@
             16,
             16
           ],
-          "texture": "#g"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#g"
-        }
-      }
-    },
-    {
-      "name": "apex-hub",
-      "from": [
-        -0.22,
-        5.62,
-        -0.22
-      ],
-      "to": [
-        0.22,
-        6.24,
-        0.22
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            15,
-            12,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "east": {
-          "uv": [
-            0,
-            12,
-            3.75,
-            16
-          ],
-          "texture": "#d"
-        },
-        "south": {
-          "uv": [
-            15,
-            12,
-            16,
-            16
-          ],
-          "texture": "#d"
-        },
-        "west": {
-          "uv": [
-            0,
-            12,
-            3.75,
-            16
-          ],
-          "texture": "#d"
-        },
-        "up": {
-          "uv": [
-            15,
-            12,
-            16,
-            16
-          ],
           "texture": "#d"
         },
         "down": {
           "uv": [
-            15,
-            12,
+            0,
+            0,
             16,
             16
           ],
           "texture": "#d"
-        }
-      }
-    },
-    {
-      "name": "top-cap",
-      "from": [
-        -0.18,
-        6.24,
-        -0.18
-      ],
-      "to": [
-        0.18,
-        6.48,
-        0.18
-      ],
-      "faces": {
-        "north": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#m"
-        },
-        "east": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#m"
-        },
-        "south": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#m"
-        },
-        "west": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#m"
-        },
-        "up": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#m"
-        },
-        "down": {
-          "uv": [
-            0,
-            0,
-            16,
-            16
-          ],
-          "texture": "#m"
         }
       }
     },
     {
       "name": "arm-left",
       "from": [
-        -10,
-        5.8940600000000005,
+        -9.901,
+        6.4297,
         -0.00594
       ],
       "to": [
-        -0.22,
-        5.90594,
+        -0.2178,
+        6.4415,
         0.00594
       ],
+      "rotation": {
+        "angle": 36,
+        "axis": "z",
+        "origin": [
+          0,
+          6.4356,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -698,29 +526,29 @@
           ],
           "texture": "#w"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          5.9,
-          0
-        ],
-        "axis": "z",
-        "angle": 36
       }
     },
     {
       "name": "arm-right",
       "from": [
-        0.22,
-        5.8940600000000005,
+        0.2178,
+        6.4297,
         -0.00594
       ],
       "to": [
-        10,
-        5.90594,
+        9.901,
+        6.4415,
         0.00594
       ],
+      "rotation": {
+        "angle": -36,
+        "axis": "z",
+        "origin": [
+          0,
+          6.4356,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -776,29 +604,29 @@
           ],
           "texture": "#w"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          5.9,
-          0
-        ],
-        "axis": "z",
-        "angle": -36
       }
     },
     {
       "name": "end-cap-left",
       "from": [
-        -10.08,
-        5.84,
+        -9.9802,
+        6.3756,
         -0.035
       ],
       "to": [
-        -9.96,
-        5.96,
+        -9.8614,
+        6.4956,
         0.035
       ],
+      "rotation": {
+        "angle": 36,
+        "axis": "z",
+        "origin": [
+          0,
+          6.4356,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -854,29 +682,29 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          5.9,
-          0
-        ],
-        "axis": "z",
-        "angle": 36
       }
     },
     {
       "name": "end-cap-right",
       "from": [
-        9.96,
-        5.84,
+        9.8614,
+        6.3756,
         -0.035
       ],
       "to": [
-        10.08,
-        5.96,
+        9.9802,
+        6.4956,
         0.035
       ],
+      "rotation": {
+        "angle": -36,
+        "axis": "z",
+        "origin": [
+          0,
+          6.4356,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -932,29 +760,29 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          5.9,
-          0
-        ],
-        "axis": "z",
-        "angle": -36
       }
     },
     {
       "name": "strain-left",
       "from": [
-        -0.32,
-        5.84,
+        -0.3168,
+        6.3756,
         -0.035
       ],
       "to": [
-        -0.05,
-        5.96,
+        -0.0495,
+        6.4956,
         0.035
       ],
+      "rotation": {
+        "angle": 36,
+        "axis": "z",
+        "origin": [
+          0,
+          6.4356,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1010,29 +838,29 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          5.9,
-          0
-        ],
-        "axis": "z",
-        "angle": 36
       }
     },
     {
       "name": "strain-right",
       "from": [
-        0.05,
-        5.84,
+        0.0495,
+        6.3756,
         -0.035
       ],
       "to": [
-        0.32,
-        5.96,
+        0.3168,
+        6.4956,
         0.035
       ],
+      "rotation": {
+        "angle": -36,
+        "axis": "z",
+        "origin": [
+          0,
+          6.4356,
+          0
+        ]
+      },
       "faces": {
         "north": {
           "uv": [
@@ -1088,15 +916,6 @@
           ],
           "texture": "#d"
         }
-      },
-      "rotation": {
-        "origin": [
-          0,
-          5.9,
-          0
-        ],
-        "axis": "z",
-        "angle": -36
       }
     }
   ]

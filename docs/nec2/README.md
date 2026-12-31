@@ -1,8 +1,10 @@
 # HF / VHF antenna NEC-2 results
 
-> **Current data for Skyfield 0.4.52 / Groundwave 0.3.1:** every antenna in the catalog now uses NEC-2 SWR tables and full 3D gain patterns. See [Current all-antenna NEC-2 data](#current-all-antenna-nec-2-data-0452--groundwave-031) below. The earlier "7 MHz first batch" sections are kept as history; several geometries, wire gauges and heights were corrected in 0.4.52, so use the current tables for gameplay.
+> **Current data for Skyfield 0.4.53 / Groundwave 0.3.2:** see [0.4.53 / Groundwave 0.3.2 fixes](#0-453--groundwave-032-fixes-for-the-five-remaining-caveats) below for the latest A-IV-070, A-FD-3B, A-GP-185, Yagi boom/mast, EFHW unun, height-pattern and polarisation changes. The 0.4.52 all-antenna section is kept as the baseline; where the two differ, the 0.4.53 section wins. The earlier "7 MHz first batch" sections are history only.
 
-## Current all-antenna NEC-2 data (0.4.52 / Groundwave 0.3.1)
+## 0.4.52 baseline all-antenna NEC-2 data
+
+> **Superseded where noted by 0.4.53:** this section records the 0.4.52 baseline. The 0.4.53 section below replaces A-IV-070, A-FD-3B, A-GP-185, all three Yagis (boom/mast included), mounted pattern heights, the EFHW unun model and polarisation handling. Use the 0.4.53 numbers for gameplay.
 
 Engine: `nec2-wasm` 0.2.0 (NEC-2), with official LLNL NEC-2D cross-checks for the new GP, FD and Yagi designs. Ground for ground-mounted antennas: `GE 1`, `GN 2 0 0 0 13.000 0.005000 0 0` (average ground). Yagis and the handheld rubber duck are free-space. Every SWR/gain number below is from a NEC run, not from an R/Q or Gaussian approximation.
 
@@ -33,7 +35,7 @@ The three dual-band Yagis were re-designed as cross-polarised shared-boom arrays
 | A-Y-U5V3-15 | 3 horizontal / 5 vertical | 30.1 − j4.3 Ω / 1.68 | 43.3 − j15.4 Ω / 1.43 | 8.28 / 10.78 dBi | 16.6 / 11.9 dB | 62.9×98.6° / 54.3×46.1° |
 | A-Y-U7V4-15 | 4 horizontal / 7 vertical | 37.2 − j5.4 Ω / 1.38 | 50.8 + j10.6 Ω / 1.23 | 9.51 / 11.90 dBi | 10.3 / 22.6 dB | 53.3×70.0° / 44.7×40.2° |
 
-Band SWR ranges: U4V7 144–148 MHz 1.69–1.81, 430–440 MHz 1.48–1.82; U5V3 1.81–1.67 (min 1.67 at 146) / 1.79–1.09; U7V4 1.79–1.32 (min 1.32 at 146.5) / 1.13–1.82. Official NEC-2D at 145.5/435 MHz matches the wasm values to 0.01 Ω. Element tables (lengths/positions) are in `yagi_final.json` and in the three `a_y_*_15.json` models.
+Band SWR ranges: U4V7 144–148 MHz 1.69–1.81, 430–440 MHz 1.48–1.82; U5V3 1.81–1.67 (min 1.67 at 146) / 1.79–1.09; U7V4 1.79–1.32 (min 1.32 at 146.5) / 1.13–1.82. Official NEC-2D at 145.5/435 MHz matches the wasm values to 0.01 Ω (0.4.52 model, boom/mast not included; the full-model re-check is in 0.4.53). Element tables (lengths/positions) are in `yagi_final.json` and in the three `a_y_*_15.json` models.
 
 ### Direct-ground HF antennas
 
@@ -63,7 +65,55 @@ The 10 m band is narrow because the three bands load each other in a true common
 
 `NecPatternLibrary` loads 25 full 3D grids. `YagiGeometry`, `GroundPlaneGeometry`, `WhipGeometry` and `HfAntennaGeometry` interpolate the grids bilinearly; SWR tables are linearly interpolated. Mounted antennas rotate the target into the mount yaw/pitch frame; Yagis use their FACING/rotator yaw. `AntennaKind` no longer contains any hand-written HF elevation curves or R/Q formulas. Handheld TX/RX now uses the A-B-0487 rubber-duck gain and SWR model; the A-I-0487 block whip uses its own model. Feed heights were corrected (whip 0.081 m, AGP-144 1.256 m, AGP-185 2.038 m, Yagi boom 1.953 m, IV 5.96 m, LV 0.29 m, EF 6 m, GP 2 m, DP/FD 10 m plus mount height).
 
-Known modelling limits: Yagis are free-space thin-wire models (metal boom/mast and element mounts are not included); the AGP/Yagi thick-element meshes use NEC's thin-wire kernel; the FD and EF ununs/baluns are ideal (no core loss); patterns are at the stated nominal heights, not re-solved for every mount height; polarization is not tracked by the game's scalar gain path. These are limits of the present NEC model, not hand-written replacements.
+Known modelling limits of the 0.4.52 baseline (Yagi boom/mast, height-dependent patterns, FD traps, EFHW unun loss and polarisation are addressed in 0.4.53 below; AGP/Yagi thin-wire-kernel approximations remain): Yagis are free-space thin-wire models (metal boom/mast and element mounts are not included); the AGP/Yagi thick-element meshes use NEC's thin-wire kernel; the FD and EF ununs/baluns are ideal (no core loss); patterns are at the stated nominal heights, not re-solved for every mount height; polarization is not tracked by the game's scalar gain path.
+
+## 0.4.53 / Groundwave 0.3.2 fixes for the five remaining caveats
+
+This update closes the five items listed as open in 0.4.52; raw outputs are in `nec-harness/hf_design/iv_final.json`, `nec-harness/hf_design/iv_official_check.json`, `nec-harness/fd_design/fd_trap_final.json`, `nec-harness/yagi_design/yagi_full_design.json`, `nec-harness/yagi_design/yagi_full_final.json`, `nec-harness/yagi_design/yagi_full_maxgain.json`, `nec-harness/yagi_design/yagi_full_official_check.json`, `nec-harness/height_patterns.json` (generated by `nec-harness/yagi_design/height_patterns_1deg.mjs`), and `nec-harness/nec_patterns_input.json`. The cross-check manifest is `docs/nec2/official/current_checks.json`, and the version-2 pack is built by `nec-harness/nec_pack.py`.
+
+### 1) A-IV-070: raised for a real 50-ohm match
+
+The model was raised so the wire apex is 6.50 m (was 5.96 m) and the arms were trimmed from 10.1 m to 10.0 m at 36° (ends ≈0.62 m) to compensate the real 12 mm wire. `nec2-wasm` at 7.05 MHz: **57.61 + j5.59 Ω, SWR 1.19**; 7.0–7.3 MHz: 1.15 / 1.19 / 1.37 / 1.60 / 1.86 / 2.16 / 2.49; max gain 2.01 dBi at 90°. Official LLNL NEC-2D at 7.05 MHz gives **54.50 + j5.47 Ω, SWR 1.15** (7.0–7.3 MHz: 1.10 / 1.15 / 1.35 / 1.59 / 1.86 / 2.17 / 2.52); the near-ground wire ends make the two engines differ by about 3 Ω in R, but both confirm a direct 50 Ω match at the 40 m band centre. The raised model no longer needs an AT-100 for that band centre.
+
+### 2) + 3) A-FD-3B: original-looking fan restored, 10 m band fixed with real traps
+
+The fan is restored to the **exact original 20°/40° appearance**: 40 m horizontal, 20 m arms at +20°, 10 m arms at +40° (left and right arms mirrored, as in the original model). To stop the 40/20 m elements loading the 10 m element, each 40 m and 20 m arm has a **28.5 MHz parallel RLC trap** (L=0.4 µH, C≈77.97 pF, Q=100, shunt R≈7163 Ω) at 2.35 m / 1.78 m from the feed; the traps are visible in the model. The complete two-terminal common-feed NEC model (traps modelled as `LD 1` parallel RLC) was re-optimised at the restored angles:
+
+- final local half lengths: 40 m 9.5324, 20 m 4.90, 10 m 2.44 (physical tip spans 19.52 / 10.03 / 5.00 m);
+- 7.05 MHz: **42.70 − j7.49 Ω, SWR 1.25**, 10 m max gain 7.97 dBi; 7.0–7.3 MHz SWR 1.40–1.43.
+- 14.2 MHz: **27.02 + j14.76 Ω, SWR 2.07**, 10 m max gain 9.09 dBi; 14.0–14.35 MHz SWR 2.25 / 2.14 / 2.08 / 2.06 / 2.07 / 2.11 / 2.17 / 2.26 (narrow minimum near 14.15; the 20 m centre is 2.07 at the exact original 20° angle, versus 1.98 in the earlier 18°/44° trial).
+- 28.5 MHz: **51.70 + j14.93 Ω, SWR 1.34**, 10 m max gain 8.77 dBi; 28.0/28.5/29.0/29.7 MHz SWR **1.52 / 1.34 / 2.04 / 1.70** — the old 4.13/4.33 band-edge failure is gone. The 29.2–29.5 MHz region still rises to ≈2.3–2.4 (a real trap/array residual); 29.6 is 2.22 and 29.7 is 1.70. 28.0–29.0 MHz stays below 2.1.
+- 40 m efficiency 99.8%, 20 m 96.9%, 10 m 77.1% — the 10 m drop is the real loss in the Q=100 traps, not an ideal transformer.
+- Official NEC-2D at 7.05 MHz: 42.71 − j5.52 Ω, SWR 1.22 (wasm 42.70 − j7.49 Ω, SWR 1.25).
+
+### 4) A-GP-185: WIP model completed
+
+The four-cell `TallAntennaBlock` now has a complete `agp_185_base` / `agp_185_middle` / `agp_185_top` / `agp_185_topcap` set. The 5 radials use exact Euler rotations for the original **36°/108°/180°/252°/324°** azimuths (72° apart), all 45° down, and the missing `particle` texture references were fixed. The electrical data remains the intended 2.038 m feed, 1.2879 m 5/8λ element, 5×0.6375 m radials, Q=100 93.65 nH base coil: 59.29 Ω, SWR 1.19, max 6.29 dBi, efficiency 98.6%; official NEC-2D with the same 36°/108°/180°/252°/324° radial set gives 59.29 − j0.01 Ω. This also removes the "missing texture references in model agp_185_top/base" warnings from the game log.
+
+### 5) Yagi metal boom/mast, EFHW unun loss, height-dependent patterns, polarisation
+
+**Yagis:** the NEC model now includes the 1.5 m metal boom (15 mm equivalent radius, 30 mm below the element plane), the 2 m metal support mast (25 mm radius) and a mast down to ground; UHF vertical elements are on 40 mm insulating standoffs. UHF lengths were re-tuned with the boom/mast present:
+
+| Yagi | 145.5 Ω / SWR | 435 Ω / SWR | VHF band SWR | UHF band SWR | 10 m max VHF/UHF |
+|---|---|---|---|---|---|
+| U4V7 | 32.85+j2.85 / 1.53 | 54.37+j0.85 / 1.09 | 1.53–1.81 | 1.08–1.19 | 15.21 / 14.91 dBi |
+| U5V3 | 30.05−j4.20 / 1.68 | 51.47−j1.29 / 1.04 | 1.67–1.82 | 1.04–1.33 | 14.16 / 16.39 dBi |
+| U7V4 | 37.23−j5.42 / 1.38 | 54.54−j1.85 / 1.10 | 1.32–1.79 | 1.10–1.31 | 15.36 / 16.38 dBi |
+
+Official LLNL NEC-2D, run on the same full models (boom + mast included, free space), gives U4V7 32.85+j2.85 / 54.37+j0.85 Ω, U5V3 30.05−j4.20 / 51.47−j1.28 Ω, and U7V4 37.23−j5.42 / 54.54−j1.85 Ω at 145.5/435 MHz — matching the wasm SWR to 0.01.
+
+**Height-dependent patterns:** all mounted antennas now use NEC 3D grids at 1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10, 12, 15, 20, 25 and 30 m above average ground (165 patterns):
+- Yagis: 6 band patterns × 15 heights, boom + mast to ground at each height;
+- DP: 15 heights; FD: 3 bands × 15 heights; mounted A-I whip: 15 heights.
+The mounted grids are sampled at **1° elevation × 5° azimuth (181 elevation rows)**, not the fixed catalog's 5° elevation. That matters for horizontal Yagis over ground: U4V7 VHF at 10 m has 9.4 dBi at 1° elevation and 15.2 dBi at 3°, whereas dB interpolation across a 5° grid (0° null to 5° sample) produced a false near-horizon dead zone. The exact 0° sample of a horizontal Yagi over perfectly flat ground is a mathematical deep null; where the 0° row is such a deep null it is null-filled from the +1° row. Only that horizon row is filled — all other 1° samples are raw NEC-2 values. DP/FD keep their true 0° values (e.g. DP −23.5 dBi, FD −21.6 dBi at 10 m) because they are not deep nulls at these geometries. The fixed catalog patterns (AGP, whip, IV, EF, LV, GP) remain 5° elevation grids. Pack version 2 stores each pattern's elevation row count; the final pack contains 180 patterns (15 fixed at 5° + 165 height patterns at 1°), 5° azimuth, 0.1 dBi quantisation, gzipped ≈776 KB.
+
+`AntennaSupport` scans down through tower sections/anchor to the local ground; `AntennaMountBlockEntity` adds the head seat (0.53125 m) and each antenna's own feed offset, so the feed point and pattern height now track the adjustable mount and stacked tower. Static Yagis on the ground use the same height model at their 1.953 m boom height. At `height=10 m`, the 1° DP/FD maxima are 6.02 dBi (DP), 7.97/9.09/8.77 dBi (FD 40/20/10 m); these are ground-reflection maxima, not free-space directivity. The 10 m Yagi maxima in the table above are also from the 1° grids; they are higher than the earlier 5° values (for example U5V3 UHF 16.39 vs 13.05 dBi) because the 5° grid missed the low-elevation ground lobes. The full 1° maxima by height are in `yagi_full_maxgain.json`.
+
+**EFHW unun:** the ideal 49:1 transformer is replaced by an ideal 49:1 transformer plus the measured insertion loss of a commercial 49:1 EFHW transformer: 0.06 dB at 5.7 MHz to 0.25 dB at 28.3 MHz, interpolated (MyAntennas MEF-530-3K measured 0.06–0.25 dB, 5.7–28.3 MHz, two units back-to-back divided by two; https://myantennas.com/product/mef-530-3k/). Equivalent series loss at the 50 Ω port is included in SWR. Updated 49:1 SWR: 7.05 1.38, 14.1 2.53, 21.1 4.77, 28.5 4.89; 80 m 76–98, 30 m 27.7, 17 m 15.6, 12 m 11.4–11.6. Updated max gain: 5.54 dBi (7.05), 6.22 (14.1), 7.70 (21.1), 9.37 (28.5).
+
+**Polarisation:** `Polarization` H/V is now exposed by every endpoint. The receiver applies 20 dB cross-polarisation isolation when TX and RX are orthogonal on line-of-sight/VHF-UHF/HF-groundwave paths; HF skywave leaves polarisation to ionospheric Faraday rotation and uses total gain. Handheld and CW beacons are vertical; DP/IV/FD/EF are horizontal, GP/AGP/LV/whip/handheld are vertical, Yagis are horizontal on VHF and vertical on UHF. The external HamRadio bridge remains untracked (no endpoint metadata).
+
+Remaining approximations after this pass: the 20 dB cross-polarisation figure is a fixed finite-isolation cap (NEC's perfect orthogonal Yagis would be much deeper); HF skywave does not model Faraday rotation; Yagi SWR is still free-space while gain is over ground; AGP/legacy thick elements still use NEC's thin-wire kernel; trap component Q and the unun loss curve are design/measured assumptions; height patterns use 1° elevation sampling with the +1° horizon null-fill described above, fixed patterns stay at 5°, and azimuth is sampled every 5°.
 
 ## Historical: HF antenna NEC-2 results (7 MHz first batch)
 

@@ -25,6 +25,11 @@ public final class GroundHfAntennaBlockEntity extends BlockEntity implements Ant
 	}
 
 	@Override
+	public dev.groundwave.antenna.Polarization polarizationAt(long frequencyHz) {
+		return kind.polarizationAt(frequencyHz);
+	}
+
+	@Override
 	public Vec3 feedPoint() {
 		return new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + kind.feedHeightMeters(),
 			worldPosition.getZ() + 0.5);

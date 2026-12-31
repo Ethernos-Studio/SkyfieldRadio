@@ -153,15 +153,28 @@ public final class AntennaMountBlockEntity extends BlockEntity implements Antenn
 	@Override
 	public Vec3 feedPoint() {
 		// Mount height raises the electrical feed point; the renderer uses the
-		// same height state for its column/head model.
-		return new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + 0.42 + slewer.heightMeters(),
+		// same height state for its column/head model. SMALL_BASE has a fixed
+		// 0.25 m head instead of the 0.42 m + adjustable column.
+		double headY = kind == MountKind.SMALL_BASE ? 0.25 : 0.42 + slewer.heightMeters();
+		double antennaSeat = antenna == null ? 0.0 : 0.53125 + antenna.mountFeedOffsetMeters();
+		return new Vec3(worldPosition.getX() + 0.5,
+			worldPosition.getY() + headY + antennaSeat,
 			worldPosition.getZ() + 0.5);
 	}
 
 	@Override
 	public double gainDbiToward(double dx, double dy, double dz, long frequencyHz) {
-		return antenna == null ? -120.0 : antenna.gainDbiToward(frequencyHz, dx, dy, dz,
-			slewer.yaw(), slewer.pitch());
+		if (antenna == null) return -120.0;
+		double height = 10.0;
+		if (this.level != null) {
+			height = AntennaSupport.heightAboveGround(this.level, worldPosition, feedPoint().y);
+		}
+		return antenna.gainDbiToward(frequencyHz, dx, dy, dz, slewer.yaw(), slewer.pitch(), height);
+	}
+
+	@Override
+	public dev.groundwave.antenna.Polarization polarizationAt(long frequencyHz) {
+		return antenna == null ? dev.groundwave.antenna.Polarization.VERTICAL : antenna.polarizationAt(frequencyHz);
 	}
 
 	@Override
