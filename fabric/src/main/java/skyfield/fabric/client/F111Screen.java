@@ -446,8 +446,8 @@ final class F111Screen extends Screen {
 		g.outline(left + 1, top + 1, W - 2, H - 2, 0xFF39424B);
 		screw(g, 5, 5); screw(g, 370, 5); screw(g, 5, 222); screw(g, 370, 222);
 
-		text(g, str("model"), left + 20, top + 10, C_TEXT);
-		text(g, "VHF 2m · FM/NFM", left + 150, top + 10, C_TEXT_DIM);
+		text(g, str("model"), 20, 10, C_TEXT);
+		text(g, "VHF 2m · FM/NFM", 150, 10, C_TEXT_DIM);
 		key(g, 350, 6, 20, 14, "×", "close", 0, false, in(mxL, myL, 350, 6, 20, 14));
 
 		// Recessed LCD bezel and screen.
@@ -668,7 +668,6 @@ final class F111Screen extends Screen {
 		String line2;
 		if (bool("antennaConnected")) {
 			line2 = String.format(Locale.ROOT, "馈线损耗 %.2f dB · 馈线 %d m", num("feedlineLossDb"), (int)num("coaxMeters"));
-			if (bool("hasSignal")) line2 += String.format(Locale.ROOT, " · SNR %.1f", num("snrDb"));
 		} else {
 			line2 = "未接天线馈线";
 		}

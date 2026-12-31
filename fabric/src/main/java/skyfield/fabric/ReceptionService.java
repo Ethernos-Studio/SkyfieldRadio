@@ -11,7 +11,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import java.util.UUID;
-import dev.groundwave.core.receiver.FmReceiver;
+import dev.groundwave.core.receiver.SquelchGate;
 import dev.groundwave.core.receiver.SMeterAgc;
 import java.util.HashMap;
 import java.util.Map;
@@ -70,6 +70,10 @@ final class ReceptionService {
 	/** Parallel signal-only IF filters used to measure true post-IF signal power (excluding noise). */
 	private static final Map<Long, ComplexLowPass> HF_SIGNAL_FILTERS = new HashMap<>();
 	private static final Map<Long, Double> HF_NOISE_FACTORS = new HashMap<>();
+	/** Persistent per-receiver FM IF filters and squelch gates (must survive across 50 ms frames). */
+	private static final Map<Long, ComplexLowPass> FM_IF_FILTERS = new HashMap<>();
+	private static final Map<Long, ComplexLowPass> FM_SIGNAL_FILTERS = new HashMap<>();
+	private static final Map<Long, SquelchGate> FM_SQUELCH_GATES = new HashMap<>();
 	private static final Map<Long, CachedEnv> ENV_CACHE = new HashMap<>();
 	private static final double FM_CAPTURE_RATIO_DB = 6.0;
 	private static volatile long lastCoChannelLogTick = Long.MIN_VALUE;
@@ -325,10 +329,14 @@ final class ReceptionService {
 				rxGainDbi = groundWaveAzimuthGainDbi(
 					level, receiverBlockPos, -dx, -dz, receiverFrequencyHz);
 			} else {
-				// Terrestrial VHF/UHF: far-field patterns over ground are not defined below
-				// the local horizon; ground reflection/diffraction is handled in path loss.
-				txGainDbi = txAnt.gainDbiToward(dx, Math.max(dy, 0.0), dz, tx.frequencyHz);
-				rxGainDbi = receiverAntennaGainDbi(level, receiverBlockPos, -dx, Math.max(-dy, 0.0), -dz, receiverFrequencyHz);
+				// Terrestrial VHF/UHF: ground reflection/diffraction is already modeled in
+				// LinkEngine path loss. NEC far-field ground patterns have deep grazing-angle
+				// nulls (-120 dBi at <=0 deg, and elevation null lobes at specific angles), so
+				// looking up raw/clamped elevation caused total signal loss whenever antennas
+				// were level or one antenna lay slightly below the other. Use azimuth-only
+				// directivity relative to the antenna's best azimuth at a reference elevation.
+				txGainDbi = vhfTerrestrialGainDbi(txAnt, dx, dz, tx.frequencyHz);
+				rxGainDbi = vhfTerrestrialReceiverGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
 			}
 			Polarization txPol = txAnt.polarizationAt(tx.frequencyHz);
 			Polarization rxPol = receiverPolarization(level, receiverBlockPos, receiverFrequencyHz);
@@ -385,7 +393,7 @@ final class ReceptionService {
 				&& skywaveFor(level, txAntenna, rxAntenna, txFrequency).supported();
 			double rxGainDbi = hhSky
 				? receiverAntennaGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz)
-				: receiverAntennaGainDbi(level, receiverBlockPos, -dx, Math.max(-dy, 0.0), -dz, receiverFrequencyHz);
+				: vhfTerrestrialReceiverGainDbi(level, receiverBlockPos, -dx, -dy, -dz, receiverFrequencyHz);
 				double pathLossDb;
 				if (txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ) {
 					pathLossDb = hhSky
@@ -466,16 +474,39 @@ final class ReceptionService {
 			? BLOCK_METERS.computeIfAbsent(receiverBlockPos.asLong(), ignored -> new SMeterAgc())
 			: HANDHELD_METERS.computeIfAbsent(excludePlayer, ignored -> new SMeterAgc());
 		if (receiverMode == Mode.FM || receiverMode == Mode.NFM) {
-			Awgn.add(baseband, Math.pow(10.0, noiseFloorDbm / 10.0), 0x5EEDL + noiseSeed + receiverFrequencyHz);
-			if (level.getGameTime() % 20L == 0L) org.slf4j.LoggerFactory.getLogger("Skyfield Radio").info(
-				"Skyfield dsp path=FM receiverMode={} frequencyHz={} txCount={} txModes={}",
-				receiverMode, receiverFrequencyHz, transmitters.size(),
-				transmitters.stream().map(t -> t.mode().name() + "@" + t.offsetHz() + "Hz/" + String.format(java.util.Locale.ROOT, "%.1fdBm", t.receivedDbm())).toList());
-			FmReceiver.Result result = new FmReceiver(SAMPLE_RATE, DEVIATION_HZ,
-				FM_AUDIO_IF_HZ, 8.0, 2.0, 1024).receive(baseband, noiseFloorDbm);
-			double smoothedDbm = agc.update(result.signalPowerDbm());
+			// Measure signal-only power through a persistent IF filter before adding noise.
+			// Passing noiseFloorDbm (noise in mode.ifBandwidthHz) directly to FmReceiver while
+			// injecting unscaled full-band white noise made it subtract the wrong noise power
+			// from post-filter total power; weak signals went negative, got floored at 1e-300
+			// and produced absurd SNR values like -2879 dB plus false squelch lockout.
+			long fmKey = receiverBlockPos != null ? receiverBlockPos.asLong() : noiseSeed;
+			if (FM_IF_FILTERS.size() > 512) {
+				FM_IF_FILTERS.clear();
+				FM_SIGNAL_FILTERS.clear();
+				FM_SQUELCH_GATES.clear();
+			}
+			ComplexLowPass ifFilter = FM_IF_FILTERS.computeIfAbsent(fmKey,
+				ignored -> new ComplexLowPass(FM_AUDIO_IF_HZ / 2.0, SAMPLE_RATE, 3));
+			ComplexLowPass signalFilter = FM_SIGNAL_FILTERS.computeIfAbsent(fmKey,
+				ignored -> new ComplexLowPass(FM_AUDIO_IF_HZ / 2.0, SAMPLE_RATE, 3));
+			SquelchGate squelch = FM_SQUELCH_GATES.computeIfAbsent(fmKey,
+				ignored -> new SquelchGate(FM_SQUELCH_THRESHOLD_DB, FM_SQUELCH_HYSTERESIS_DB));
+			Complex[] sigOnly = signalFilter.process(baseband);
+			double signalPower = 0.0;
+			for (int i = 0; i < sigOnly.length; i++) signalPower += sigOnly[i].abs() * sigOnly[i].abs();
+			signalPower /= Math.max(1, sigOnly.length);
+			double powerDbm = 10.0 * Math.log10(Math.max(1.0e-20, signalPower));
+			double snrDb = Math.clamp(powerDbm - noiseFloorDbm, -60.0, 80.0);
+			boolean open = squelch.update(snrDb);
+
+			// White noise variance per complex sample matching noiseFloorDbm in the channel BW.
+			double noiseDensity = Math.pow(10.0, noiseFloorDbm / 10.0) / Math.max(100.0, receiverMode.ifBandwidthHz());
+			Awgn.add(baseband, noiseDensity * SAMPLE_RATE, 0x5EEDL + noiseSeed + receiverFrequencyHz);
+			Complex[] filtered = ifFilter.process(baseband);
+			double[] audio = open ? FmBaseband.discriminate(filtered, SAMPLE_RATE, DEVIATION_HZ) : new double[samples];
+			double smoothedDbm = agc.update(powerDbm);
 			SMeter meter = SMeter.of(smoothedDbm, true);
-			return new Result(true, smoothedDbm, result.snrDb(), meter.sUnits(), meter.display(), result.squelched(), result.audio());
+			return new Result(true, smoothedDbm, snrDb, meter.sUnits(), meter.display(), !open, audio);
 		}
 		// HF narrowband modes: SSB product detection, CW BFO product detection,
 		// or AM envelope detection. The receiver mode was already checked against
@@ -850,4 +881,41 @@ final class ReceptionService {
 	}
 
 	private static final double FM_AUDIO_IF_HZ = 46_000.0;
+	private static final double FM_SQUELCH_THRESHOLD_DB = 8.0;
+	private static final double FM_SQUELCH_HYSTERESIS_DB = 2.0;
+	/** Reference sky elevation for terrestrial VHF azimuth directivity (avoids grazing/null lobes). */
+	private static final double VHF_REFERENCE_EL_DEG = 10.0;
+
+	/**
+	 * Terrestrial VHF/UHF antenna gain: relative azimuth directivity at {@link #VHF_REFERENCE_EL_DEG},
+	 * bounded to [-12, 0] dB relative to the antenna's best azimuth. Omnidirectional GPs score ~0 dB
+	 * in every direction and at any relative height; Yagis keep forward preference and side/back rejection.
+	 * Ground reflection and terrain diffraction are handled separately by the path-loss model.
+	 */
+	private static double vhfTerrestrialGainDbi(AntennaEndpoint ant, double dx, double dz, long frequencyHz) {
+		if (ant == null) return 0.0;
+		double dh = Math.hypot(dx, dz);
+		double ux = dh < 1.0e-9 ? 0.0 : dx / dh, uz = dh < 1.0e-9 ? -1.0 : dz / dh;
+		double el = Math.toRadians(VHF_REFERENCE_EL_DEG), ce = Math.cos(el), se = Math.sin(el);
+		double gTarget = ant.gainDbiToward(ux * ce * 32.0, se * 32.0, uz * ce * 32.0, frequencyHz);
+		double maxG = -200.0;
+		for (int i = 0; i < 36; i++) {
+			double a = i * (2.0 * Math.PI / 36.0);
+			double g = ant.gainDbiToward(Math.cos(a) * ce * 32.0, se * 32.0, Math.sin(a) * ce * 32.0, frequencyHz);
+			if (g > maxG) maxG = g;
+		}
+		if (!Double.isFinite(gTarget) || !Double.isFinite(maxG)) return 0.0;
+		return Math.clamp(gTarget - maxG, -12.0, 0.0);
+	}
+
+	private static double vhfTerrestrialReceiverGainDbi(Level level, BlockPos receiverBlockPos,
+			double dxToTx, double dyToTx, double dzToTx, long frequencyHz) {
+		if (receiverBlockPos != null
+			&& level.getBlockEntity(receiverBlockPos) instanceof TransceiverBlockEntity receiver
+			&& receiver.rxAntenna() != null) {
+			return vhfTerrestrialGainDbi(receiver.rxAntenna(), dxToTx, dzToTx, frequencyHz);
+		}
+		// Handheld rubber-duck free-space pattern is smooth through the horizon (no -120 dB grazing null).
+		return AntennaBlockEntity.handheldGainDbiToward(dxToTx, dyToTx, dzToTx);
+	}
 }
