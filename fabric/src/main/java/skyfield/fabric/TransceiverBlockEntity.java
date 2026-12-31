@@ -412,6 +412,14 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		this.transmitting = input.getBooleanOr("transmitting", false);
 		this.microphoneEnabled = input.getBooleanOr("microphone_enabled", false);
 		this.battery = input.read("battery", ItemStack.OPTIONAL_CODEC).orElse(ItemStack.EMPTY);
+		for (int i = 0; i < 6; i++) {
+			this.memFreqHz[i] = input.getLongOr("mem_f" + i, 0L);
+			try {
+				this.memMode[i] = Mode.valueOf(input.getStringOr("mem_m" + i, "FM"));
+			} catch (IllegalArgumentException ex) {
+				this.memMode[i] = Mode.FM;
+			}
+		}
 	}
 
 	@Override
@@ -440,6 +448,56 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		output.putBoolean("transmitting", this.transmitting);
 		output.putBoolean("microphone_enabled", this.microphoneEnabled);
 		output.store("battery", ItemStack.OPTIONAL_CODEC, this.battery);
+		for (int i = 0; i < 6; i++) {
+			output.putLong("mem_f" + i, this.memFreqHz[i]);
+			output.putString("mem_m" + i, this.memMode[i].name());
+		}
+	}
+
+	// F1-111 front-panel memory channels (six on-screen slots stored in this block entity).
+	private final long[] memFreqHz = new long[6];
+	private final Mode[] memMode = {Mode.FM, Mode.FM, Mode.FM, Mode.FM, Mode.FM, Mode.FM};
+
+	public long memoryFreqHz(int slot) {
+		return memFreqHz[Math.clamp(slot, 0, 5)];
+	}
+
+	public Mode memoryMode(int slot) {
+		return memMode[Math.clamp(slot, 0, 5)];
+	}
+
+	public void storeMemory(int slot) {
+		int s = Math.clamp(slot, 0, 5);
+		this.memFreqHz[s] = this.frequencyHz;
+		this.memMode[s] = this.mode;
+		this.sync();
+	}
+
+	public void clearMemory(int slot) {
+		int s = Math.clamp(slot, 0, 5);
+		this.memFreqHz[s] = 0L;
+		this.memMode[s] = Mode.FM;
+		this.sync();
+	}
+
+	public void recallMemory(int slot) {
+		int s = Math.clamp(slot, 0, 5);
+		long f = this.memFreqHz[s];
+		if (f <= 0L) return;
+		this.setMode(this.memMode[s]);
+		this.setFrequencyHz(f);
+	}
+
+	public boolean setPowerWatts(double watts) {
+		java.util.List<Double> levels = this.definition().powerLevelsWatts();
+		for (int i = 0; i < levels.size(); i++) {
+			if (Math.abs(levels.get(i) - watts) < 0.01) {
+				this.powerIndex = i;
+				this.sync();
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static int normalizeCoaxMeters(int meters) {

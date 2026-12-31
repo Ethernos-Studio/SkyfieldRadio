@@ -88,12 +88,30 @@ final class PanelService {
 		json.addProperty("foldbackFactor", foldbackFactor);
 		json.addProperty("foldedPowerWatts", foldedPowerWatts);
 		json.addProperty("swrMismatchLossDb", mismatchLossDb);
+		json.addProperty("inputSwr", inputSwr);
+		json.addProperty("antennaSwr", swr);
+		json.addProperty("tuneStepHz", station.tuneStepHz());
+		json.addProperty("coaxMeters", station.txCoaxMeters());
+		if (!definition.bands().isEmpty()) {
+			json.addProperty("bandLowHz", definition.bands().get(0).lowHz());
+			json.addProperty("bandHighHz", definition.bands().get(definition.bands().size() - 1).highHz());
+		}
 		json.addProperty("effectivePowerWatts", foldedPowerWatts * Math.pow(10.0, -(feedlineLossDb + mismatchLossDb) / 10.0));
 		json.addProperty("transmitting", station.transmitting);
 		json.addProperty("beaconKeying", station.beaconKeyingActive());
 		json.addProperty("microphoneEnabled", station.microphoneEnabled);
 		json.addProperty("cwKeyed", station.cwKeyed);
 		ReceptionService.Result reception = ReceptionService.receive(player.level(), station);
+		if (station.getBlockState().is(SkyfieldMod.TRANSCEIVER)) {
+			json.addProperty("ui", "f111_lcd");
+			JsonArray mf = new JsonArray(), mm = new JsonArray();
+			for (int i = 0; i < 6; i++) {
+				mf.add(station.memoryFreqHz(i));
+				mm.add(station.memoryMode(i).name());
+			}
+			json.add("memFreq", mf);
+			json.add("memMode", mm);
+		}
 		json.addProperty("hasSignal", reception != null);
 		if (reception != null) {
 			json.addProperty("signalDbm", reception.signalDbm());
@@ -285,6 +303,18 @@ final class PanelService {
 				case "rx_up" -> station.tuneRx(station.tuneStepHz());
 			case "mode" -> station.cycleMode();
 			case "power" -> station.cyclePower();
+			case "mode_set" -> {
+				try {
+					station.setMode(skyfield.rig.Mode.valueOf(action.arg().trim().toUpperCase(java.util.Locale.ROOT)));
+				} catch (IllegalArgumentException ignored) { }
+			}
+			case "power_set" -> {
+				try { station.setPowerWatts(Double.parseDouble(action.arg().trim())); }
+				catch (NumberFormatException ignored) { }
+			}
+			case "mem_store" -> station.storeMemory(parseSlot(action.arg()));
+			case "mem_recall" -> station.recallMemory(parseSlot(action.arg()));
+			case "mem_clear" -> station.clearMemory(parseSlot(action.arg()));
 			case "ptt" -> station.toggleTransmitting();
 			case "ptt_on" -> station.setTransmitting(true);
 			case "ptt_off" -> station.setTransmitting(false);
@@ -301,6 +331,11 @@ final class PanelService {
 			}
 		}
 		sendState(player, station, "update");
+	}
+
+	private static int parseSlot(String arg) {
+		try { return Math.clamp(Integer.parseInt(arg.trim()), 0, 5); }
+		catch (NumberFormatException e) { return 0; }
 	}
 
 	private static void insertBatteryFromInventory(ServerPlayer player, BatteryChargerBlockEntity charger) {
