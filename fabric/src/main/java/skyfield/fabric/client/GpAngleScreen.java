@@ -44,11 +44,19 @@ final class GpAngleScreen extends Screen {
 			.bounds(left + w - 24, y(3), 18, Math.max(14, btnH)).build());
 
 		int gap = w < 280 ? 3 : 5;
-		// 6 equal columns: -5, +5, 15, 25, 45, 70.
+		// 6 equal columns: -step, +step, and 4 model presets.
+		double step = n("stepDeg") > 0 ? n("stepDeg") : 5.0;
+		double[] presets = {15, 25, 45, 70};
+		if (data.has("presets") && data.get("presets").isJsonArray()) {
+			var arr = data.getAsJsonArray("presets");
+			for (int i = 0; i < 4 && i < arr.size(); i++) presets[i] = arr.get(i).getAsDouble();
+		}
 		int bw6 = (innerW - 5 * gap) / 6;
-		String[] labels6 = {"−5°", "+5°", "15°", "25°", "45°", "70°"};
-		String[][] ops6 = {{"gp_droop_down", ""}, {"gp_droop_up", ""}, {"gp_preset", "15"},
-			{"gp_preset", "25"}, {"gp_preset", "45"}, {"gp_preset", "70"}};
+		String[] labels6 = {"−" + fmtDeg(step) + "°", "+" + fmtDeg(step) + "°",
+			fmtDeg(presets[0]) + "°", fmtDeg(presets[1]) + "°", fmtDeg(presets[2]) + "°", fmtDeg(presets[3]) + "°"};
+		String[][] ops6 = {{"gp_droop_down", ""}, {"gp_droop_up", ""},
+			{"gp_preset", String.valueOf(presets[0])}, {"gp_preset", String.valueOf(presets[1])},
+			{"gp_preset", String.valueOf(presets[2])}, {"gp_preset", String.valueOf(presets[3])}};
 		for (int i = 0; i < 6; i++) {
 			String op = ops6[i][0], arg = ops6[i][1];
 			this.addRenderableWidget(Button.builder(Component.literal(labels6[i]), b -> send(op, arg))
@@ -58,7 +66,7 @@ final class GpAngleScreen extends Screen {
 		int boxW = Math.min(72, innerW / 3);
 		droopBox = new EditBox(this.font, left + 12, y(144), boxW, btnH + 2, Component.literal("下垂角"));
 		droopBox.setMaxLength(6);
-		droopBox.setValue(focusedDroop != null ? focusedDroop : String.format(Locale.ROOT, "%.0f", n("droopDeg")));
+		droopBox.setValue(focusedDroop != null ? focusedDroop : fmtDeg(n("droopDeg")));
 		this.addRenderableWidget(droopBox);
 		EditBox droopRef = droopBox;
 		this.addRenderableWidget(Button.builder(Component.literal("设定下垂角"), b -> send("gp_droop_set", droopRef.getValue().trim()))
@@ -66,7 +74,8 @@ final class GpAngleScreen extends Screen {
 
 		// Bottom row: reset, refresh, close in 3 equal slots.
 		int bw3 = (innerW - 2 * gap) / 3;
-		this.addRenderableWidget(Button.builder(Component.literal("默认 45°"), b -> send("gp_reset", ""))
+		double defaultDeg = data.has("defaultDeg") ? n("defaultDeg") : 45.0;
+		this.addRenderableWidget(Button.builder(Component.literal("默认 " + fmtDeg(defaultDeg) + "°"), b -> send("gp_reset", ""))
 			.bounds(left + 12, y(170), bw3, btnH).build());
 		this.addRenderableWidget(Button.builder(Component.literal("刷新读数"), b -> send("gp_refresh", ""))
 			.bounds(left + 12 + bw3 + gap, y(170), bw3, btnH).build());
@@ -104,6 +113,11 @@ final class GpAngleScreen extends Screen {
 	private double n(String key) { return data.has(key) ? data.get(key).getAsDouble() : 0.0; }
 	private String str(String key) { return data.has(key) ? data.get(key).getAsString() : ""; }
 
+	private static String fmtDeg(double v) {
+		if (Math.abs(v - Math.rint(v)) < 1.0e-6) return String.valueOf((long) Math.rint(v));
+		return String.format(Locale.ROOT, "%.1f", v);
+	}
+
 	String debugBounds() {
 		boolean fits = left >= 0 && top >= 0 && left + w <= width && top + h <= height;
 		return String.format(Locale.ROOT, "left=%d,top=%d,w=%d,h=%d,screenW=%d,screenH=%d,fits=%b", left, top, w, h, width, height, fits);
@@ -121,19 +135,23 @@ final class GpAngleScreen extends Screen {
 		int maxW = w - 24;
 		g.fill(left + 10, y(24), left + w - 10, y(105), 0xFF071115);
 		g.text(font, font.plainSubstrByWidth(str("modelName"), maxW - 8), x, y(28), 0xFF9FB3C8, false);
-		g.text(font, String.format(Locale.ROOT, "地网下垂角 %.0f°（15°–75°，步进 5°）", n("droopDeg")), x, y(40), 0xFF6FD1A8, false);
+		double minDeg = data.has("minDeg") ? n("minDeg") : 15.0;
+		double maxDeg = data.has("maxDeg") ? n("maxDeg") : 75.0;
+		g.text(font, String.format(Locale.ROOT, "地网下垂角 %s°（%s–%s°）",
+			fmtDeg(n("droopDeg")), fmtDeg(minDeg), fmtDeg(maxDeg)), x, y(40), 0xFF6FD1A8, false);
 		g.text(font, font.plainSubstrByWidth(String.format(Locale.ROOT,
 			"汇聚节高度 %.3f m · 上移抬升 +%.1f cm", n("hubHeightMeters"), n("liftMeters") * 100.0), maxW - 8),
 			x, y(53), 0xFFE8EEF2, false);
 		g.text(font, font.plainSubstrByWidth(String.format(Locale.ROOT,
 			"地网末端离地 %.3f m（默认 %.3f m，不低于默认）", n("tipHeightMeters"), n("defaultTipHeightMeters")), maxW - 8),
 			x, y(66), 0xFF6FD1A8, false);
+		String freqLabel = data.has("swrFreqLabel") ? data.get("swrFreqLabel").getAsString() : "145.5 MHz";
 		g.text(font, font.plainSubstrByWidth(String.format(Locale.ROOT,
-			"SWR 145.5 MHz %.2f · 全段 %.2f–%.2f · 增益 %.2f dBi", n("swr1455"), n("swrMin"), n("swrMax"), n("maxGain")), maxW - 8),
+			"SWR %s %.2f · 全段 %.2f–%.2f · 增益 %.2f dBi", freqLabel, n("swr1455"), n("swrMin"), n("swrMax"), n("maxGain")), maxW - 8),
 			x, y(79), 0xFFE8EEF2, false);
 		g.text(font, font.plainSubstrByWidth("角度越大汇聚节越高，防止下垂地网插地", maxW - 8), x, y(93), 0xFF9FB3C8, false);
 
-		g.text(font, "输入下垂角（15–75，回车应用）", x, y(131), 0xFF9FB3C8, false);
+		g.text(font, String.format(Locale.ROOT, "输入下垂角（%s–%s，回车应用）", fmtDeg(minDeg), fmtDeg(maxDeg)), x, y(131), 0xFF9FB3C8, false);
 		super.extractRenderState(g, mx, my, d);
 	}
 }

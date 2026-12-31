@@ -41,7 +41,7 @@
 - 天线物品：`items/a_dp_070.json`, `items/a_iv_070.json`, `items/a_fd_3b.json`, `items/a_ef_100.json`, `items/a_lv_070.json`, `items/a_gp_070.json`
 - 设备物品：`items/at_100.json`, `items/cw_beacon.json`, `items/tower_section.json`, `items/tower_anchor.json`, `items/tower_section_2m.json`, `items/tower_section_5m.json`
 - 支架 blockstates（`blockstates/tripod_127.json`, `tripod_196`, `antenna_mount_1m`, `antenna_mount_2m`, `remote_mount_1m`, `remote_mount_2m`, `small_antenna_base`）里 `model_index=9..14` 映射到六款 HF 天线模型。
-- 落地设备 blockstates：`blockstates/a_lv_070.json`, `a_ef_100.json`, `a_iv_070.json`（指向空模型，实际由 `GroundHfAntennaRenderer` 绘制）；`a_gp_070.json` 指向真正的静态底座模型 `block/a_gp_070.json`，振子/地网由 BER 叠加。
+- 落地设备 blockstates：`blockstates/a_lv_070.json`, `a_ef_100.json`, `a_iv_070.json`（指向空模型，实际由 `GroundHfAntennaRenderer` 绘制）；`a_gp_070.json` 自 0.4.59 起指向空模型，底座+桅杆+hub+振子/地网全部由 `GroundHfAntennaRenderer` → `HfGpProgrammaticRenderer` 绘制（物品图标仍用 `block/a_gp_070`）。
 
 ## ⚠️ BER 缩放与坐标原点\n**所有挂架天线和落地天线模型必须以安装座 (0,0,0) 为原点（x/z 居中，y=0 在座面/地面）**；BER 会平移到支架/方块中心，不要再使用 x=8,z=8 的方块中心坐标。DP 用户版已按此规则。
 六个天线不是 1:1 方块：游戏渲染时还会按下面缩放（模型坐标单位是 1/16 m）。保留现在的坐标结构就不用改：
@@ -59,7 +59,7 @@
 AT-100、BC-7030、塔节、地锚是正常 1:1 方块模型（16 单位 = 1 m）。
 
 ## A-GP-070 / A-EF-100 当前结构
-- A-GP-070 静态模型 `block/a_gp_070.json` 只含地面底座、2 m 支撑桅和馈电 hub；`mount/antenna_hf_gp_070.json` 由 BER 绘制 2 m 馈点以上的 10.4 m 垂直振子（下段约 36 mm、上段 24 mm）和 4 根 10.5 m 全尺寸地网（下倾 9.5°，末端离地约 0.27 m）。
+- A-GP-070（0.4.59 起独立落地版）：`blockstates/a_gp_070.json` 指向空模型 `empty_antenna`，由 `HfGpProgrammaticRenderer` 纯 Java 按米级程序化绘制底座、固定外套杆、伸缩内杆、汇聚节/馈电 hub、10.4 m 振子（下 6 m r=18 mm、上 4.4 m r=12 mm）与 4 根 10.5 m 地网（r=17 mm）。地网下垂角 0°–45° 可调（默认 9.5°，右键打开面板）：超过 9.5° 时汇聚节/馈点/振子整体上移 `10.5×(sinθ−sin9.5°)` 米，内杆自动接长，地网末端始终不低于默认 0.267 m、绝不插地；NEC-2 各角度 SWR/方向图表在 `HfGpDroopModel.java`。`block/a_gp_070.json` 仍作为物品栏图标模型保留，`mount/antenna_hf_gp_070.json` 仍供旧支架兼容分支使用。
 - A-EF-100 的 BER 模型含 6 m 细支撑桅、顶部 49:1 unun、6 m 高 20.2 m 长线和 2 m 北向 counterpoise；碰撞箱同步到真实高度。
 
 ## A-GP-185 完整模型

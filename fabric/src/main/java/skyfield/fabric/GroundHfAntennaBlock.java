@@ -76,10 +76,11 @@ public final class GroundHfAntennaBlock extends BaseEntityBlock {
 	protected net.minecraft.world.InteractionResult useWithoutItem(BlockState state, net.minecraft.world.level.Level level,
 			net.minecraft.core.BlockPos pos, net.minecraft.world.entity.player.Player player,
 			net.minecraft.world.phys.BlockHitResult hit) {
-		if (kind != AntennaKind.HF_IV_070) return super.useWithoutItem(state, level, pos, player, hit);
+		if (kind != AntennaKind.HF_IV_070 && kind != AntennaKind.HF_GP_070) return super.useWithoutItem(state, level, pos, player, hit);
 		if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer
 				&& level.getBlockEntity(pos) instanceof GroundHfAntennaBlockEntity be) {
-			IvPanelService.sendState(serverPlayer, be, "open");
+			if (kind == AntennaKind.HF_GP_070) HfGpPanelService.sendState(serverPlayer, be, "open");
+			else IvPanelService.sendState(serverPlayer, be, "open");
 		}
 		return net.minecraft.world.InteractionResult.SUCCESS;
 	}

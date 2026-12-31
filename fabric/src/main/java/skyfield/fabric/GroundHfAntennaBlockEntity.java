@@ -21,6 +21,7 @@ public final class GroundHfAntennaBlockEntity extends BlockEntity implements Ant
 	private AntennaKind kind = AntennaKind.HF_LV_070;
 	private double armAngleDeg = DEFAULT_IV_ANGLE_DEG;
 	private double yawDeg = 0.0;
+	private double gpDroopDeg = HfGpDroopModel.DEFAULT_DROOP_DEG;
 
 	public GroundHfAntennaBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.GROUND_HF_ANTENNA_ENTITY, pos, state);
@@ -51,6 +52,17 @@ public final class GroundHfAntennaBlockEntity extends BlockEntity implements Ant
 		syncState();
 	}
 
+	public double gpDroopDeg() { return gpDroopDeg; }
+
+	/** Feed/radial-hub height above the base of the A-GP-070 at its current droop angle. */
+	public double gpHubHeightMeters() { return HfGpDroopModel.feedHeightMeters(gpDroopDeg); }
+
+	/** Set A-GP-070 radial droop angle (snapped to the nearest NEC-simulated angle in 0°–45°). */
+	public void setGpDroopDeg(double droopDeg) {
+		this.gpDroopDeg = HfGpDroopModel.normalizeDroopDeg(droopDeg);
+		syncState();
+	}
+
 	private void syncState() {
 		this.setChanged();
 		if (this.level != null) {
@@ -73,6 +85,7 @@ public final class GroundHfAntennaBlockEntity extends BlockEntity implements Ant
 		super.saveAdditional(output);
 		output.putDouble("arm_angle_deg", this.armAngleDeg);
 		output.putDouble("yaw_deg", this.yawDeg);
+		output.putDouble("gp_droop_deg", this.gpDroopDeg);
 	}
 
 	@Override
@@ -82,12 +95,16 @@ public final class GroundHfAntennaBlockEntity extends BlockEntity implements Ant
 		// Snap loaded legacy/WIP values onto a supported NEC-simulated angle.
 		this.armAngleDeg = dev.groundwave.antenna.HfAntennaGeometry.nearestIvAngleDeg(angle);
 		this.yawDeg = Math.floorMod((long)Math.round(input.getDoubleOr("yaw_deg", 0.0)), 360L);
+		this.gpDroopDeg = HfGpDroopModel.normalizeDroopDeg(input.getDoubleOr("gp_droop_deg", HfGpDroopModel.DEFAULT_DROOP_DEG));
 	}
 
 	@Override
 	public double swrAtCurrentModel(long frequencyHz) {
 		if (kind == AntennaKind.HF_IV_070) {
 			return kind.hfGeometry().swr50(frequencyHz, this.armAngleDeg);
+		}
+		if (kind == AntennaKind.HF_GP_070) {
+			return HfGpDroopModel.swr50(this.gpDroopDeg, frequencyHz);
 		}
 		return kind.swrAt(frequencyHz);
 	}
@@ -102,6 +119,9 @@ public final class GroundHfAntennaBlockEntity extends BlockEntity implements Ant
 			double rz = -s * dx + c * dz;
 			return kind.hfGeometry().ivGainDbiToward(frequencyHz, rx, dy, rz, armAngleDeg);
 		}
+		if (kind == AntennaKind.HF_GP_070) {
+			return HfGpDroopModel.gainDbiToward(this.gpDroopDeg, dx, dy, dz);
+		}
 		return kind.gainDbiToward(frequencyHz, dx, dy, dz, 0.0f, 0.0f);
 	}
 
@@ -112,7 +132,7 @@ public final class GroundHfAntennaBlockEntity extends BlockEntity implements Ant
 
 	@Override
 	public Vec3 feedPoint() {
-		return new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + kind.feedHeightMeters(),
-			worldPosition.getZ() + 0.5);
+		double h = kind == AntennaKind.HF_GP_070 ? gpHubHeightMeters() : kind.feedHeightMeters();
+		return new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + h, worldPosition.getZ() + 0.5);
 	}
 }

@@ -32,6 +32,7 @@ final class GroundHfAntennaRenderer implements BlockEntityRenderer<GroundHfAnten
 	static final class State extends BlockEntityRenderState {
 		AntennaKind kind = AntennaKind.HF_LV_070;
 		double armAngleDeg = GroundHfAntennaBlockEntity.DEFAULT_IV_ANGLE_DEG;
+		double gpDroopDeg = 9.5;
 		double yawDeg = 0.0;
 		BlockPos pos;
 		int packedLight = 0xF000F0;
@@ -44,6 +45,7 @@ final class GroundHfAntennaRenderer implements BlockEntityRenderer<GroundHfAnten
 		BlockEntityRenderer.super.extractRenderState(be, s, tickDelta, cameraPos, crumbling);
 		s.kind = be.kind();
 		s.armAngleDeg = be.armAngleDeg();
+		s.gpDroopDeg = be.gpDroopDeg();
 		s.yawDeg = be.yawDeg();
 		s.pos = be.getBlockPos();
 		if (Minecraft.getInstance().level != null) {
@@ -60,6 +62,14 @@ final class GroundHfAntennaRenderer implements BlockEntityRenderer<GroundHfAnten
 			pose.pushPose();
 			pose.translate(0.5f, 0.0f, 0.5f);
 			IvProgrammaticRenderer.submit(pose, nodes, s.armAngleDeg, s.yawDeg, s.packedLight);
+			pose.popPose();
+			return;
+		}
+		if (s.kind == AntennaKind.HF_GP_070) {
+			// Programmatic full-size GP: hub/radiator rise with radial droop so tips never enter ground.
+			pose.pushPose();
+			pose.translate(0.5f, 0.0f, 0.5f);
+			HfGpProgrammaticRenderer.submit(pose, nodes, s.gpDroopDeg, s.packedLight);
 			pose.popPose();
 			return;
 		}

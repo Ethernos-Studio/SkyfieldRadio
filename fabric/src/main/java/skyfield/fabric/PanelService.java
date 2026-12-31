@@ -136,9 +136,15 @@ final class PanelService {
 		if (player.distanceToSqr(Vec3.atCenterOf(pos)) > Math.pow(player.blockInteractionRange() + 1.5, 2.0)) {
 			return;
 		}
-		if (level.getBlockEntity(pos) instanceof GroundHfAntennaBlockEntity ghbe && ghbe.kind() == AntennaKind.HF_IV_070) {
-			IvPanelService.handleAction(player, ghbe, action.op(), action.arg());
-			return;
+		if (level.getBlockEntity(pos) instanceof GroundHfAntennaBlockEntity ghbe) {
+			if (ghbe.kind() == AntennaKind.HF_IV_070) {
+				IvPanelService.handleAction(player, ghbe, action.op(), action.arg());
+				return;
+			}
+			if (ghbe.kind() == AntennaKind.HF_GP_070) {
+				HfGpPanelService.handleAction(player, ghbe, action.op(), action.arg());
+				return;
+			}
 		}
 		if (level.getBlockEntity(pos) instanceof AntennaBlockEntity abe
 			&& (abe.getBlockState().is(SkyfieldMod.AGP_144) || abe.getBlockState().is(SkyfieldMod.AGP_185))) {
