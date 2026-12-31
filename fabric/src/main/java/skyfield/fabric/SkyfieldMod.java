@@ -504,7 +504,7 @@ public final class SkyfieldMod implements ModInitializer {
 		new DescribedBlockItem(CW_BEACON, new Item.Properties()
 			.setId(ResourceKey.create(Registries.ITEM, CW_BEACON_ID)).stacksTo(16).useBlockDescriptionPrefix(),
 			java.util.List.of("BC-7030 CW 信标激励器：本身不直接发射，必须供电并连接收发信机与天线",
-				"用 PB-1 电源线给信标供电，用控制线连接信标与电台（也可在面板一键绑定附近电台）",
+				"用 PB-1 电源线给信标供电；必须用控制线右键信标再右键电台（物理走线，无隔空绑定）",
 				"电台需处于 CW 模式并接好天线；信标按电台频率、功率与天线方向图发报，频率默认从 7.030 MHz 起步",
 				"放置时正面朝玩家；潜行空手右键或面板按钮可旋转 90°"))
 	);

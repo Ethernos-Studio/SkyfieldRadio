@@ -71,23 +71,16 @@ final class BeaconScreen extends Screen {
 		int gap = 5;
 		int bw3 = (innerW - 2 * gap) / 3;
 		String[] labels = this.bool("linked")
-			? new String[]{"电台设为 CW", "断开连接", "旋转 90°"}
-			: new String[]{"绑定附近电台", "旋转 90°", "手控线接入"};
+			? new String[]{"电台设为 CW", "断开控制线", "旋转 90°"}
+			: new String[]{"接线说明", "旋转 90°", "刷新状态"};
 		String[] ops = this.bool("linked")
 			? new String[]{"beacon_radio_cw", "beacon_unlink", "beacon_rotate"}
-			: new String[]{"beacon_link_nearest", "beacon_rotate", ""};
+			: new String[]{"beacon_wiring_help", "beacon_rotate", "beacon_refresh"};
 		for (int i = 0; i < 3; i++) {
 			String op = ops[i];
 			final int col = i;
-			Button b = Button.builder(Component.literal(labels[i]), btn -> {
-				if (op.isEmpty()) return;
-				this.send(op, "");
-			}).bounds(x0 + col * (bw3 + gap), dy(170), bw3, btnH).build();
-			if (op.isEmpty()) {
-				b.active = false;
-				b.setMessage(Component.literal("或接控制线"));
-			}
-			this.addRenderableWidget(b);
+			this.addRenderableWidget(Button.builder(Component.literal(labels[i]), btn -> this.send(op, ""))
+				.bounds(x0 + col * (bw3 + gap), dy(170), bw3, btnH).build());
 		}
 
 		this.addRenderableWidget(Button.builder(Component.literal(this.bool("enabled") ? "停止发报" : "开始发报"),

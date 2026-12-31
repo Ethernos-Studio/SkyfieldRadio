@@ -87,7 +87,7 @@ public final class CwBeaconBlockEntity extends BlockEntity {
 		}
 		TransceiverBlockEntity st = linkedStation();
 		if (transceiverPos == null || st == null) {
-			return "未连收发信机：接控制线或点下方绑定";
+			return "未连电台：用控制线右键信标再右键电台";
 		}
 		if (!st.definition().modes().contains(Mode.CW)) {
 			return "该电台机型不支持 CW 模式";
