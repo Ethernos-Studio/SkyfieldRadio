@@ -71,7 +71,17 @@ public final class TallAntennaBlock extends BaseEntityBlock {
 
 	@Override
 	protected RenderShape getRenderShape(BlockState state) {
-		return RenderShape.MODEL;
+		return RenderShape.INVISIBLE;
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		BlockPos canonical = pos.below(state.getValue(PART).ordinal());
+		if (!level.isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer sp
+			&& level.getBlockEntity(canonical) instanceof AntennaBlockEntity be) {
+			GpPanelService.open(sp, be);
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override
@@ -141,6 +151,7 @@ public final class TallAntennaBlock extends BaseEntityBlock {
 		BlockPos canonical = pos.below(state.getValue(PART).ordinal());
 		if (stack.getItem() instanceof CableToolItem tool) return tool.tryCut(player, level);
 		if (stack.getItem() instanceof CoaxWireItem) return CoaxWireItem.useOnBlock(player, level, canonical, stack);
+		if (!player.isShiftKeyDown()) return useWithoutItem(state, level, canonical, player, hit);
 		return super.useItemOn(stack, state, level, pos, player, hand, hit);
 	}
 

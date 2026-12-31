@@ -51,7 +51,20 @@ public final class AntennaBlock extends BaseEntityBlock {
 
 	@Override
 	protected RenderShape getRenderShape(BlockState state) {
+		if (state.is(SkyfieldMod.AGP_144)) return RenderShape.INVISIBLE;
 		return RenderShape.MODEL;
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		if (state.is(SkyfieldMod.AGP_144)) {
+			if (!level.isClientSide() && player instanceof net.minecraft.server.level.ServerPlayer sp
+				&& level.getBlockEntity(pos) instanceof AntennaBlockEntity be) {
+				GpPanelService.open(sp, be);
+			}
+			return InteractionResult.SUCCESS;
+		}
+		return super.useWithoutItem(state, level, pos, player, hit);
 	}
 
 	@Override
@@ -75,6 +88,9 @@ public final class AntennaBlock extends BaseEntityBlock {
 		}
 		if (stack.getItem() instanceof CoaxWireItem) {
 			return CoaxWireItem.useOnBlock(player, level, pos, stack);
+		}
+		if (state.is(SkyfieldMod.AGP_144) && !player.isShiftKeyDown()) {
+			return useWithoutItem(state, level, pos, player, hit);
 		}
 		return super.useItemOn(stack, state, level, pos, player, hand, hit);
 	}

@@ -33,6 +33,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 		BlockEntityRendererRegistry.register(SkyfieldMod.TRANSCEIVER_ENTITY, TransceiverRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.MOUNT_ENTITY, AntennaMountRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.GROUND_HF_ANTENNA_ENTITY, GroundHfAntennaRenderer::new);
+		BlockEntityRendererRegistry.register(SkyfieldMod.ANTENNA_ENTITY, GpAntennaRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.ADVANCED_POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_HUB_ENTITY, PowerLinkRenderer::new);
@@ -58,6 +59,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 			boolean atu = data.has("kind") && "atu".equals(data.get("kind").getAsString());
 			boolean cwBeacon = data.has("kind") && "cw_beacon".equals(data.get("kind").getAsString());
 			boolean ivAngle = data.has("kind") && "iv_angle".equals(data.get("kind").getAsString());
+			boolean gpDroop = data.has("kind") && "gp_droop".equals(data.get("kind").getAsString());
 			if ("open".equals(op)) {
 				if (adapter) {
 					RadioAudio.stop();
@@ -96,6 +98,9 @@ public final class SkyfieldClient implements ClientModInitializer {
 				} else if (ivAngle) {
 					RadioAudio.stop();
 					client.gui.setScreen(new IvAngleScreen(data));
+				} else if (gpDroop) {
+					RadioAudio.stop();
+					client.gui.setScreen(new GpAngleScreen(data));
 				} else {
 					QuickPtt.setActivePos(data.has("pos") ? data.get("pos").getAsLong() : 0L);
 					RadioAudio.start();
@@ -120,6 +125,8 @@ public final class SkyfieldClient implements ClientModInitializer {
 			} else if (cwBeacon && client.gui.screen() instanceof BeaconScreen screen) {
 				screen.update(data);
 			} else if ("update".equals(op) && ivAngle && client.gui.screen() instanceof IvAngleScreen screen) {
+				screen.update(data);
+			} else if ("update".equals(op) && gpDroop && client.gui.screen() instanceof GpAngleScreen screen) {
 				screen.update(data);
 			} else if ("update".equals(op) && client.gui.screen() instanceof TransceiverScreen screen) {
 				screen.update(data);

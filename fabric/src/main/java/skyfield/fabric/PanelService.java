@@ -140,6 +140,11 @@ final class PanelService {
 			IvPanelService.handleAction(player, ghbe, action.op(), action.arg());
 			return;
 		}
+		if (level.getBlockEntity(pos) instanceof AntennaBlockEntity abe
+			&& (abe.getBlockState().is(SkyfieldMod.AGP_144) || abe.getBlockState().is(SkyfieldMod.AGP_185))) {
+			GpPanelService.handleAction(player, abe, action.op(), action.arg());
+			return;
+		}
 		if (level.getBlockEntity(pos) instanceof AudioConsoleBlockEntity console) {
 			switch (action.op()) {
 				case "console_toggle" -> console.toggleBroadcasting();

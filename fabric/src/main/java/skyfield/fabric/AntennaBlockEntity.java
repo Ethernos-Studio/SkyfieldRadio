@@ -24,8 +24,61 @@ public final class AntennaBlockEntity extends BlockEntity implements AntennaEndp
 	public static final double DEFAULT_SWR = GEOMETRY.swr50(145_500_000.0);
 	public static final double DEFAULT_GAIN_DBI = GEOMETRY.gainDbi();
 
+	private double gpDroopDeg = GpDroopModel.DEFAULT_DROOP_DEG;
+
 	public AntennaBlockEntity(BlockPos pos, BlockState state) {
 		super(SkyfieldMod.ANTENNA_ENTITY, pos, state);
+	}
+
+	/** Canonical bottom block entity for multi-cell A-GP-185, or self for single-block antennas. */
+	private AntennaBlockEntity canonicalGp() {
+		if (this.getBlockState().is(SkyfieldMod.AGP_185) && this.getBlockState().hasProperty(TallAntennaBlock.PART)
+			&& this.getBlockState().getValue(TallAntennaBlock.PART) != TallAntennaBlock.Part.LOWER && this.level != null) {
+			BlockPos bottom = this.worldPosition.below(this.getBlockState().getValue(TallAntennaBlock.PART).ordinal());
+			if (this.level.getBlockEntity(bottom) instanceof AntennaBlockEntity b) return b;
+		}
+		return this;
+	}
+
+	public double gpDroopDeg() { return canonicalGp().gpDroopDegLocal(); }
+
+	private double gpDroopDegLocal() { return gpDroopDeg; }
+
+	public void setGpDroopDeg(double angleDeg) {
+		AntennaBlockEntity c = canonicalGp();
+		c.gpDroopDegLocalSet(GpDroopModel.normalizeDroopDeg(angleDeg));
+		c.syncGp();
+	}
+
+	private void gpDroopDegLocalSet(double v) { this.gpDroopDeg = v; }
+
+	@Override
+	public net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket getUpdatePacket() {
+		return net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket.create(this);
+	}
+
+	private void syncGp() {
+		setChanged();
+		if (this.level instanceof net.minecraft.server.level.ServerLevel sl) {
+			sl.sendBlockUpdated(this.worldPosition, getBlockState(), getBlockState(), 2);
+		}
+	}
+
+	@Override
+	public net.minecraft.nbt.CompoundTag getUpdateTag(net.minecraft.core.HolderLookup.Provider provider) {
+		return this.saveWithoutMetadata(provider);
+	}
+
+	@Override
+	protected void loadAdditional(net.minecraft.world.level.storage.ValueInput input) {
+		super.loadAdditional(input);
+		this.gpDroopDeg = GpDroopModel.normalizeDroopDeg(input.getDoubleOr("gp_droop_deg", GpDroopModel.DEFAULT_DROOP_DEG));
+	}
+
+	@Override
+	protected void saveAdditional(net.minecraft.world.level.storage.ValueOutput output) {
+		super.saveAdditional(output);
+		output.putDouble("gp_droop_deg", this.gpDroopDeg);
 	}
 
 	public static double swrAt(long frequencyHz) {
@@ -43,8 +96,8 @@ public final class AntennaBlockEntity extends BlockEntity implements AntennaEndp
 
 	public double swrAtCurrentModel(long frequencyHz) {
 		var block = this.getBlockState().getBlock();
-		if (block == SkyfieldMod.AGP_144) return GP_144.swr50(frequencyHz);
-		if (block == SkyfieldMod.AGP_185) return GP_185.swr50(frequencyHz);
+		if (block == SkyfieldMod.AGP_144) return GpDroopModel.swr50(true, gpDroopDeg(), frequencyHz);
+		if (block == SkyfieldMod.AGP_185) return GpDroopModel.swr50(false, gpDroopDeg(), frequencyHz);
 		if (block == SkyfieldMod.A_Y_U4V7_15) return YAGI_U4V7_15.swr50(frequencyHz);
 		if (block == SkyfieldMod.A_Y_U5V3_15) return YAGI_U5V3_15.swr50(frequencyHz);
 		if (block == SkyfieldMod.A_Y_U7V4_15) return YAGI_U7V4_15.swr50(frequencyHz);
@@ -53,16 +106,16 @@ public final class AntennaBlockEntity extends BlockEntity implements AntennaEndp
 
 	public double gainDbiCurrentModel() {
 		var block = this.getBlockState().getBlock();
-		if (block == SkyfieldMod.AGP_144) return GP_144.gainDbi();
-		if (block == SkyfieldMod.AGP_185) return GP_185.gainDbi();
+		if (block == SkyfieldMod.AGP_144) return GpDroopModel.maxGainDbi(true, gpDroopDeg());
+		if (block == SkyfieldMod.AGP_185) return GpDroopModel.maxGainDbi(false, gpDroopDeg());
 		return DEFAULT_GAIN_DBI;
 	}
 
 	/** Directional gain toward (dx,dy,dz) from the antenna feed point. */
 	public double gainDbiToward(double dx, double dy, double dz, long frequencyHz) {
 		var block = this.getBlockState().getBlock();
-		if (block == SkyfieldMod.AGP_144) return GP_144.gainDbiToward(dx, dy, dz);
-		if (block == SkyfieldMod.AGP_185) return GP_185.gainDbiToward(dx, dy, dz);
+		if (block == SkyfieldMod.AGP_144) return GpDroopModel.gainDbiToward(true, gpDroopDeg(), dx, dy, dz);
+		if (block == SkyfieldMod.AGP_185) return GpDroopModel.gainDbiToward(false, gpDroopDeg(), dx, dy, dz);
 		if (block == SkyfieldMod.A_Y_U4V7_15 || block == SkyfieldMod.A_Y_U5V3_15 || block == SkyfieldMod.A_Y_U7V4_15) {
 			Direction facing = this.getBlockState().getValue(YagiAntennaBlock.FACING);
 			double fx = facing.getStepX(), fz = facing.getStepZ();
@@ -86,12 +139,21 @@ public final class AntennaBlockEntity extends BlockEntity implements AntennaEndp
 	public Vec3 feedPoint() {
 		var block = this.getBlockState().getBlock();
 		double height;
-		if (block == SkyfieldMod.AGP_144) height = 1.25625;
-		else if (block == SkyfieldMod.AGP_185) height = 2.0375;
-		else if (block == SkyfieldMod.A_Y_U4V7_15 || block == SkyfieldMod.A_Y_U5V3_15
+		double baseY = worldPosition.getY();
+		double lift = 0.0;
+		if (block == SkyfieldMod.AGP_144) {
+			height = 1.25625;
+			lift = GpDroopModel.hubLiftMeters(0.5625, gpDroopDeg());
+		} else if (block == SkyfieldMod.AGP_185) {
+			height = 2.0375;
+			lift = GpDroopModel.hubLiftMeters(0.6375, gpDroopDeg());
+			if (this.getBlockState().hasProperty(TallAntennaBlock.PART)) {
+				baseY -= this.getBlockState().getValue(TallAntennaBlock.PART).ordinal();
+			}
+		} else if (block == SkyfieldMod.A_Y_U4V7_15 || block == SkyfieldMod.A_Y_U5V3_15
 				|| block == SkyfieldMod.A_Y_U7V4_15) height = 1.953;
 		else height = GEOMETRY.feedHeightMeters();
-		return new Vec3(worldPosition.getX() + 0.5, worldPosition.getY() + height, worldPosition.getZ() + 0.5);
+		return new Vec3(worldPosition.getX() + 0.5, baseY + height + lift, worldPosition.getZ() + 0.5);
 	}
 
 	@Override
