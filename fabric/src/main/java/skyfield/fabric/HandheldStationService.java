@@ -188,7 +188,7 @@ final class HandheldStationService {
 	static double[] transmitAudio(ServerPlayer player, int samples) {
 		MicBuffer buffer = MICROPHONES.get(player.getUUID());
 		if (buffer == null || samples > MIC_BUFFER_SAMPLES) return null;
-		double[] frame = buffer.framer.next(player.level().getGameTime(), 10);
+		double[] frame = buffer.framer.next(player.level().getGameTime(), 40);
 		if (frame == null) return null;
 		double[] result = new double[samples];
 		System.arraycopy(frame, 0, result, 0, Math.min(samples, frame.length));
@@ -392,7 +392,7 @@ final class HandheldStationService {
 	}
 
 	private static final class MicBuffer {
-		final dev.groundwave.audio.MicFramer framer = new dev.groundwave.audio.MicFramer(2_400, 4);
+		final VoiceBuffer framer = new VoiceBuffer(20);
 		final dev.groundwave.audio.Agc agc = new dev.groundwave.audio.Agc(8.0, 220.0, 10.0, 48_000);
 	}
 }

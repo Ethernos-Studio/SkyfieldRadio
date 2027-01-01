@@ -75,7 +75,19 @@ final class ReceptionService {
 	private static final Map<Long, ComplexLowPass> FM_SIGNAL_FILTERS = new HashMap<>();
 	private static final Map<Long, SquelchGate> FM_SQUELCH_GATES = new HashMap<>();
 	private static final Map<Long, Ctcss.Detector> RX_CTCSS_DETECTORS = new HashMap<>();
+	private static final Map<Long, Long> RX_CTCSS_LAST_HIT = new HashMap<>();
 	private static final Map<Long, CachedEnv> ENV_CACHE = new HashMap<>();
+	private static final long CTCSS_HOLD_TICKS = 10L; // 500 ms sub-audio tone squelch hang
+
+	/** One authoritative receive evaluation per station per game tick (stateful DSP filters/CTCSS run once). */
+	private record StationRxCacheKey(long posKey, long tick, int samples, long freqHz, double ctcssHz) { }
+	private static final Map<StationRxCacheKey, Result> STATION_RX_CACHE = new HashMap<>();
+
+	/** Short-lived path-loss cache so LinkEngine terrain/voxel tracing is not re-run for every listener every tick. */
+	private record PathLossKey(long txKey, long rxKey, long freqHz, long powerKey, boolean thunder) { }
+	private record PathLossVal(long tick, double lossDb) { }
+	private static final long PATH_LOSS_TTL_TICKS = 10L;
+	private static final Map<PathLossKey, PathLossVal> PATH_LOSS_CACHE = new HashMap<>();
 	private static final double FM_CAPTURE_RATIO_DB = 6.0;
 	private static volatile long lastCoChannelLogTick = Long.MIN_VALUE;
 
@@ -261,8 +273,38 @@ final class ReceptionService {
 		if (rxAntenna == null || receiver.energyStorage.amount <= 0L) {
 			return null;
 		}
-		return receiveAt(level, rxAntenna.feedPoint(), receiver.getBlockPos(), receiver.getBlockPos(),
+		StationRxCacheKey cacheKey = new StationRxCacheKey(receiver.getBlockPos().asLong(),
+			level.getGameTime(), samples, receiver.receiveFrequencyHz(), receiver.ctcssRxHz);
+		if (STATION_RX_CACHE.size() > 512) STATION_RX_CACHE.clear();
+		Result cached = STATION_RX_CACHE.get(cacheKey);
+		if (cached != null) return cached;
+		Result computed = receiveAt(level, rxAntenna.feedPoint(), receiver.getBlockPos(), receiver.getBlockPos(),
 			receiver.receiveFrequencyHz(), receiver.rxCoaxMeters(), samples, null, receiver.getBlockPos().asLong(), receiver.mode);
+		STATION_RX_CACHE.put(cacheKey, computed);
+		return computed;
+	}
+
+	/** Clears per-receiver CTCSS detector/hold state when squelch settings change. */
+	static void resetCtcssState(long receiverPosKey) {
+		RX_CTCSS_DETECTORS.remove(receiverPosKey);
+		RX_CTCSS_LAST_HIT.remove(receiverPosKey);
+	}
+
+	private static double vhfPathLossCached(Level level, Vec3 txAntenna, Vec3 rxAntenna, BlockPos rxHeightPos,
+			long frequencyHz, double powerWatts) {
+		long now = level.getGameTime();
+		PathLossKey key = new PathLossKey(BlockPos.containing(txAntenna).asLong(),
+			(BlockPos.containing(rxAntenna).asLong() * 31L) ^ rxHeightPos.asLong(),
+			frequencyHz, Math.round(powerWatts * 10.0), level.isThundering());
+		PathLossVal pv = PATH_LOSS_CACHE.get(key);
+		if (pv != null && now - pv.tick() >= 0L && now - pv.tick() < PATH_LOSS_TTL_TICKS) return pv.lossDb();
+		if (PATH_LOSS_CACHE.size() > 4096) PATH_LOSS_CACHE.clear();
+		Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos, frequencyHz, powerWatts);
+		double loss = gatewayLoss != null ? gatewayLoss
+			: FresnelDiffraction.freeSpaceLossDb(Math.max(1.0, txAntenna.distanceTo(rxAntenna)), frequencyHz)
+				+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, BlockPos.containing(txAntenna), rxHeightPos, frequencyHz);
+		PATH_LOSS_CACHE.put(key, new PathLossVal(now, loss));
+		return loss;
 	}
 
 	static Result receiveHandheld(ServerPlayer player, ItemStack stack, int samples) {
@@ -303,6 +345,7 @@ final class ReceptionService {
 			if (Math.abs(offsetHz) > SAMPLE_RATE * 0.45) {
 				continue;
 			}
+			if (!modesCompatible(receiverMode, tx.mode)) continue;
 		Vec3 txAntenna = txAnt.feedPoint();
 			double dx = rxAntenna.x - txAntenna.x;
 			double dy = rxAntenna.y - txAntenna.y;
@@ -348,11 +391,8 @@ final class ReceptionService {
 				pathLossDb = skywavePath ? hfSky.lossDb()
 					: hfGroundWaveLoss(level, txAntenna, rxAntenna, tx.frequencyHz, txPol, rxPol);
 			} else {
-				Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos,
+				pathLossDb = vhfPathLossCached(level, txAntenna, rxAntenna, rxHeightPos,
 					tx.frequencyHz, tx.foldedPowerWatts());
-				pathLossDb = gatewayLoss != null ? gatewayLoss
-					: FresnelDiffraction.freeSpaceLossDb(distance, tx.frequencyHz)
-						+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, BlockPos.containing(txAntenna), rxHeightPos, tx.frequencyHz);
 			}
 			double txSwr = txAnt.swrAtCurrentModel(tx.frequencyHz);
 			double tunerLossDb = txAnt instanceof At100BlockEntity atu ? atu.insertionLossDb(tx.frequencyHz) : 0.0;
@@ -405,11 +445,8 @@ final class ReceptionService {
 						: hfGroundWaveLoss(level, txAntenna, rxAntenna, txFrequency,
 							Polarization.VERTICAL, receiverPolarization(level, receiverBlockPos, receiverFrequencyHz));
 				} else {
-					Double gatewayLoss = groundwaveVhfLoss(level, txAntenna, rxAntenna, rxHeightPos,
+					pathLossDb = vhfPathLossCached(level, txAntenna, rxAntenna, rxHeightPos,
 						txFrequency, HandheldStationService.foldedPowerWatts(handheld));
-					pathLossDb = gatewayLoss != null ? gatewayLoss
-						: FresnelDiffraction.freeSpaceLossDb(distance, txFrequency)
-							+ terrainDiffractionLossDb(level, txAntenna, rxAntenna, player.blockPosition(), rxHeightPos, txFrequency);
 				}
 				double txSwr = AntennaBlockEntity.handheldSwrAt(txFrequency);
 				boolean skywavePath = txFrequency >= Skywave.MIN_HF_HZ && txFrequency <= Skywave.MAX_HF_HZ
@@ -524,7 +561,11 @@ final class ReceptionService {
 				if (RX_CTCSS_DETECTORS.size() > 512) RX_CTCSS_DETECTORS.clear();
 				Ctcss.Detector det = RX_CTCSS_DETECTORS.computeIfAbsent(receiverBlockPos.asLong(), ignored -> new Ctcss.Detector());
 				det.push(audio);
-				open = open && det.detected(rxCtcssHz, gameTick);
+				boolean toneNow = det.detected(rxCtcssHz, gameTick);
+				if (toneNow) RX_CTCSS_LAST_HIT.put(receiverBlockPos.asLong(), gameTick);
+				Long lastHit = RX_CTCSS_LAST_HIT.get(receiverBlockPos.asLong());
+				boolean ctcssOpen = lastHit != null && gameTick - lastHit <= CTCSS_HOLD_TICKS;
+				open = open && ctcssOpen;
 			}
 			double smoothedDbm = agc.update(powerDbm);
 			SMeter meter = SMeter.of(smoothedDbm, true);

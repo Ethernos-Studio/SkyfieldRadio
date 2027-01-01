@@ -74,8 +74,10 @@ public final class TransceiverBlockEntity extends BlockEntity {
 
 	public final SimpleEnergyStorage energyStorage;
 	private static final int MIC_BUFFER_SAMPLES = 4_800;
-	private final dev.groundwave.audio.MicFramer micFramer =
-		new dev.groundwave.audio.MicFramer(MIC_BUFFER_SAMPLES / 2, 4);
+	private final VoiceBuffer micBuffer = new VoiceBuffer(20);
+	/** Direct per-tick TX frame supplied by a linked repeater controller (bypasses mic FIFO). */
+	private double[] repeaterTxFrame;
+	private long repeaterTxTick = Long.MIN_VALUE;
 	private final dev.groundwave.audio.Agc microphoneAgc =
 		new dev.groundwave.audio.Agc(8.0, 220.0, 10.0, 48_000);
 
@@ -135,21 +137,38 @@ public final class TransceiverBlockEntity extends BlockEntity {
 			samples = dev.groundwave.audio.AudioResampler.linear(samples, MIC_BUFFER_SAMPLES / 2);
 		}
 		for (int i = 0; i < samples.length; i++) samples[i] = microphoneAgc.apply(samples[i]);
-		if (this.level != null) this.micFramer.accept(samples, this.level.getGameTime());
+		if (this.level != null) this.micBuffer.accept(samples, this.level.getGameTime());
 	}
 
 	void acceptSamples(double[] samples) {
-		if (this.level != null) this.micFramer.accept(samples, this.level.getGameTime());
+		if (this.level != null) this.micBuffer.accept(samples, this.level.getGameTime());
 	}
 
 	void clearAudioBuffer() {
-		this.micFramer.clear();
+		this.micBuffer.clear();
+	}
+
+	/** Publishes one exact TX frame from a repeater controller for this game tick. */
+	void setRepeaterTxFrame(double[] frame) {
+		this.repeaterTxFrame = frame;
+		this.repeaterTxTick = this.level != null ? this.level.getGameTime() : Long.MIN_VALUE;
+	}
+
+	void clearRepeaterTxFrame() {
+		this.repeaterTxFrame = null;
 	}
 
 	double[] transmitAudio(int samples) {
 		if (samples > MIC_BUFFER_SAMPLES || this.level == null) return null;
-		double[] frame = this.micFramer.next(this.level.getGameTime(), 10);
-		if (frame == null) return null;
+		long now = this.level.getGameTime();
+		// Repeater-forwarded audio comes straight from the controller's frame for this tick
+		// (allow 1 tick tolerance for block-entity ordering skew), never via a lossy FIFO.
+		if (this.repeaterTxFrame != null && now - this.repeaterTxTick >= 0L && now - this.repeaterTxTick <= 1L) {
+			double[] result = new double[samples];
+			System.arraycopy(this.repeaterTxFrame, 0, result, 0, Math.min(samples, this.repeaterTxFrame.length));
+			return result;
+		}
+		double[] frame = this.micBuffer.next(now, 40);
 		double[] result = new double[samples];
 		System.arraycopy(frame, 0, result, 0, Math.min(samples, frame.length));
 		return result;
@@ -377,8 +396,8 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		if (level.getGameTime() % 20L == 0L && (station.transmitting || station.microphoneEnabled)) {
 			SkyfieldMod.LOGGER.info("Skyfield tx [{}] tick={} transmitting={} mic={} queued={} accepted={} underrun={} overflow={} energy={}",
 				pos, level.getGameTime(), station.transmitting, station.microphoneEnabled,
-				station.micFramer.queuedSamples(), station.micFramer.acceptedSamples(),
-				station.micFramer.underrunSamples(), station.micFramer.overflowSamples(),
+				station.micBuffer.queuedSamples(), station.micBuffer.acceptedSamples(),
+				station.micBuffer.underrunSamples(), station.micBuffer.overflowSamples(),
 				station.energyStorage.amount);
 		}
 		if (level instanceof ServerLevel serverLevel) {
@@ -589,6 +608,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		double clean = Ctcss.sanitizeHz(hz);
 		if (clean < 0.0) return;
 		this.ctcssRxHz = clean;
+		ReceptionService.resetCtcssState(this.worldPosition.asLong());
 		this.sync();
 	}
 
@@ -840,7 +860,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		this.microphoneEnabled = enabled;
 		if (enabled) {
 			// Enabling the local microphone discards any recent audio-cable frame.
-			this.micFramer.clear();
+			this.micBuffer.clear();
 		}
 		this.sync();
 	}

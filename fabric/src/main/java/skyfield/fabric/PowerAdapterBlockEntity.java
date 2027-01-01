@@ -49,6 +49,8 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 	private final int maxLinks;
 
 	private final List<PowerLink> links = new ArrayList<>();
+	/** Game tick of the last distribution run; prevents double draw from block ticker + END_SERVER_TICK. */
+	private long lastDistributeGameTick = Long.MIN_VALUE;
 
 	public PowerAdapterBlockEntity(BlockPos pos, BlockState state) {
 		super(state.getBlock() == SkyfieldMod.POWER_HUB ? SkyfieldMod.POWER_HUB_ENTITY
@@ -219,6 +221,11 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 		if (level.isClientSide()) {
 			return;
 		}
+		long gameTick = level.getGameTime();
+		if (adapter.lastDistributeGameTick == gameTick) {
+			return;
+		}
+		adapter.lastDistributeGameTick = gameTick;
 		PowerLinkIndex.track(level, pos);
 		// Broken radio: remove its link and recover the exact wire item. Only
 		// prune loaded chunks so unloaded radios keep their links.
@@ -309,15 +316,21 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 		if (room <= 0L) {
 			return budget;
 		}
-		long wanted = Math.min(budget, room);
 		double keep = Math.max(0.2, 1.0 - 0.01 * lossBlocks);
-		long delivered = (long)Math.floor(wanted * keep);
+		// Supply wire loss from the adapter side so the target actually receives its deficit
+		// (previously floor(wanted*keep) under-delivered below PA draw and browned out transmitters).
+		// Cap per-link intake at 64 E so two devices sharing an adapter never starve each other.
+		long targetIntake = Math.min(room, 64L);
+		long wanted = Math.min(budget, (long)Math.ceil(targetIntake / keep));
+		long delivered = Math.min(room, (long)Math.floor(wanted * keep));
 		if (delivered > 0L) {
-			adapter.energyStorage.amount -= delivered;
+			adapter.energyStorage.amount -= wanted;
 			transceiver.energyStorage.amount += delivered;
-			transceiver.sync();
+			// Energy refill only marks dirty; open panels already get JSON updates every 10 ticks.
+			// Calling sync() here sent full BE NBT packets 20-40 times/sec per powered radio.
+			transceiver.setChanged();
 		}
-		return budget - delivered;
+		return budget - wanted;
 	}
 
 	private static long feedHub(PowerAdapterBlockEntity adapter, PowerAdapterBlockEntity hub, long budget, int lossBlocks) {
@@ -390,14 +403,17 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			long budget, int lossBlocks) {
 		long room = controller.energyStorage.capacity - controller.energyStorage.amount;
 		if (room <= 0L) return budget;
-		long wanted = Math.min(budget, room);
 		double keep = Math.max(0.2, 1.0 - 0.01 * lossBlocks);
-		long delivered = (long)Math.floor(wanted * keep);
+		// Top up controller logic supply gradually (max 32 E/t delivered) so a large 8000 E controller
+		// tank never drains the shared adapter budget away from transceiver PA draws.
+		long targetIntake = Math.min(room, 32L);
+		long wanted = Math.min(budget, (long)Math.ceil(targetIntake / keep));
+		long delivered = Math.min(room, (long)Math.floor(wanted * keep));
 		if (delivered > 0L) {
-			adapter.energyStorage.amount -= delivered;
+			adapter.energyStorage.amount -= wanted;
 			controller.energyStorage.amount += delivered;
 			controller.setChanged();
 		}
-		return budget - delivered;
+		return budget - wanted;
 	}
 }

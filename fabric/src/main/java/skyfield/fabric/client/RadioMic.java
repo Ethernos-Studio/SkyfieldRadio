@@ -105,8 +105,9 @@ final class RadioMic {
 					}
 					for (long target : targets) {
 						framesSent++;
-						Minecraft.getInstance().execute(() ->
-							ClientPlayNetworking.send(new SkyfieldPackets.MicFrame(target, frame)));
+						// Send directly from the audio thread; routing through Minecraft.execute
+						// batched packets behind render stalls and burst-overflowed mic queues.
+						ClientPlayNetworking.send(new SkyfieldPackets.MicFrame(target, frame));
 					}
 					if (framesCaptured % 40 == 0) {
 						SkyfieldMod.LOGGER.info("RadioMic: captured={} sent={} targets={} running={}",

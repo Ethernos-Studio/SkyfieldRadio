@@ -167,7 +167,7 @@ final class RepeaterControllerScreen extends Screen {
 			g.fill(barLeft, barTop, barLeft + used, barTop + 8, 0xFF63C7A2);
 		}
 		g.text(this.font, String.format(Locale.ROOT, "%d / %d E · %d E/t", energy, capacity, (long)this.num("energyPerTick")), barLeft, this.top + 37, 0xFFE8EEF2, false);
-		g.text(this.font, "状态：" + this.str("state") + " · 转发：" + (this.data.has("enabled") && this.data.get("enabled").getAsBoolean() ? "开" : "关") + "   TX " + this.str("txFrequencyText") + " RX " + this.str("rxFrequencyText"), barLeft, this.top + 51, 0xFF6FD1A8, false);
+		g.text(this.font, font.plainSubstrByWidth("状态：" + this.str("state") + " · " + this.str("modeText") + " · 转发：" + (this.data.has("enabled") && this.data.get("enabled").getAsBoolean() ? "开" : "关"), this.w - 24), barLeft, this.top + 51, 0xFF6FD1A8, false);
 
 		g.text(this.font, "CTCSS 亚音频（67.0–254.1 Hz，OFF/0 关闭）", barLeft, this.top + 75, 0xFF6FD1A8, false);
 		g.text(this.font, "接收", barLeft, this.top + 98, 0xFFE8EEF2, false);
@@ -182,7 +182,7 @@ final class RepeaterControllerScreen extends Screen {
 		g.text(this.font, font.plainSubstrByWidth(txInfo, this.w - 198), this.left + 188, this.top + 120, txHz <= 0.0 ? 0xFF9FB3C8 : 0xFF6FD1A8, false);
 
 		g.text(this.font, font.plainSubstrByWidth("开启接收亚音频后：仅带匹配亚音频的信号才触发转发与 DTMF 控制。", this.w - 24), barLeft, this.top + 138, 0xFF9FB3C8, false);
-		g.text(this.font, font.plainSubstrByWidth("F1-111 同频转发单台即可（异频转发需 DL-1 双工器）。DTMF: * 切换  # 台标", this.w - 24), barLeft, this.top + 151, 0xFF9FB3C8, false);
+		g.text(this.font, font.plainSubstrByWidth("TX " + this.str("txFrequencyText") + " · RX " + this.str("rxFrequencyText") + " · 半双工同频自动存储转发，全双工实时转发", this.w - 24), barLeft, this.top + 151, 0xFF9FB3C8, false);
 		g.text(this.font, "台标呼号", barLeft, this.top + this.h - 45, 0xFF9FB3C8, false);
 
 		super.extractRenderState(g, mouseX, mouseY, delta);

@@ -18,7 +18,8 @@ final class RepeaterPanelService {
 		json.addProperty("op", op);
 		json.addProperty("pos", rc.getBlockPos().asLong());
 		json.addProperty("title", "Skyfield™ RC-100 中继控制台");
-		json.addProperty("state", rc.state().name());
+		json.addProperty("state", rc.stateText());
+		json.addProperty("modeText", rc.modeText());
 		json.addProperty("enabled", rc.repeaterEnabled());
 		json.addProperty("energy", rc.energyStorage.amount);
 		json.addProperty("capacity", rc.energyStorage.capacity);
