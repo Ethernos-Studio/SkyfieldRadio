@@ -31,16 +31,18 @@ public final class SkyfieldBridge {
 	/**
 	 * Snapshot of active transmissions in one level.
 	 * Each element: {UUID id, String callsign, double x, double y, double z,
-	 * long frequencyHz, double watts, double[] audio}.
+	 * long frequencyHz, double watts, double[] audioOrKeyEnvelope, String modeName}.
+	 * CW entries carry the 0/1 keying envelope (as expected by CwBaseband.modulate),
+	 * not microphone PCM.
 	 */
 	public static List<Object[]> activeTransmitters(ServerLevel level) {
 		List<Object[]> result = new ArrayList<>();
 		for (BlockPos pos : CoaxLinkIndex.radios(level)) {
 			if (!level.hasChunkAt(pos)) continue;
-			if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity tx) || !tx.transmitting) continue;
+			if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity tx) || !tx.isRadiatingNow()) continue;
 			AntennaEndpoint txAntenna = tx.txAntenna();
 			if (txAntenna == null) continue;
-			double[] audio = tx.transmitAudio(FRAME_SAMPLES);
+			double[] audio = tx.mode == Mode.CW ? tx.cwKeying(FRAME_SAMPLES) : tx.transmitAudio(FRAME_SAMPLES);
 			if (audio == null) audio = new double[FRAME_SAMPLES];
 			UUID id = new UUID(SKYFIELD_BLOCK_NAMESPACE, pos.asLong());
 			var center = txAntenna.feedPoint();

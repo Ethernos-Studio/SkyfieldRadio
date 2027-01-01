@@ -467,7 +467,7 @@ final class ReceptionService {
 		}
 		if (level instanceof ServerLevel serverLevel) {
 			addHamRadioTransmitters(serverLevel, rxAntenna, rxHeightPos, receiverFrequencyHz,
-				receiverCoaxLossDb, samples, transmitters);
+				receiverCoaxLossDb, samples, receiverMode, transmitters);
 		}
 		if (transmitters.isEmpty()) {
 			return null;
@@ -715,7 +715,7 @@ final class ReceptionService {
 	}
 
 	private static void addHamRadioTransmitters(ServerLevel level, Vec3 rxAntenna, BlockPos rxHeightPos,
-			long receiverFrequencyHz, double receiverCoaxLossDb, int samples, List<Transmitter> out) {
+			long receiverFrequencyHz, double receiverCoaxLossDb, int samples, Mode receiverMode, List<Transmitter> out) {
 		List<Object[]> rows;
 		try {
 			Class<?> c = Class.forName("radio.RadioInterop");
@@ -728,7 +728,7 @@ final class ReceptionService {
 		if (!rows.isEmpty() && !HAMRADIO_BRIDGE_LOGGED) {
 			HAMRADIO_BRIDGE_LOGGED = true;
 			org.slf4j.LoggerFactory.getLogger("Skyfield Radio").info(
-				"Cross-mod bridge received {} HamRadio FM transmitter(s)", rows.size());
+				"Cross-mod bridge received {} HamRadio transmitter(s)", rows.size());
 		}
 		for (Object[] row : rows) {
 			try {
@@ -763,6 +763,7 @@ final class ReceptionService {
 				if (row.length > 8 && row[8] instanceof String modeName) {
 					try { txMode = Mode.valueOf(modeName); } catch (IllegalArgumentException ignored) { }
 				}
+				if (!modesCompatible(receiverMode, txMode)) continue;
 				out.add(new Transmitter(offsetHz, receivedDbm, audio,
 					((UUID)row[0]).getMostSignificantBits() ^ ((UUID)row[0]).getLeastSignificantBits(), txMode, 0.0));
 			} catch (RuntimeException ignored) {
