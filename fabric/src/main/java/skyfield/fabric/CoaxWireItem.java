@@ -95,10 +95,15 @@ public final class CoaxWireItem extends Item {
 			SELECTED.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, true, portName(dl, index), index));
 			serverPlayer.sendOverlayMessage(Component.literal("已选 DL-1 双工器 " + portChoices(dl, index) + "（" + wire.meters
 				+ " 米同轴）：点同源切换端口，点目标连接，右键空气取消"));
+		} else if (clickedEntity instanceof NetworkServerBlockEntity ns) {
+			SELECTED.put(serverPlayer.getUUID(), new Pending(clicked.immutable(), wire.meters, false, "ANT", 0));
+			String hint = ns.antennaPos != null ? "（ANT 口已有馈线，可在服务器面板断开旧馈线）" : "";
+			serverPlayer.sendOverlayMessage(Component.literal("已选网络服务器 ANT 口（" + wire.meters
+				+ " 米同轴）" + hint + "：右键目标天线或 DL-1 完成连接，右键空气取消"));
 		} else if (pending != null) {
-			serverPlayer.sendOverlayMessage(Component.literal("此处不是当前端口的连接目标；右键电台、AT-100 或 DL-1 可改选起点，右键空气取消"));
+			serverPlayer.sendOverlayMessage(Component.literal("此处不是当前端口的连接目标；右键电台、网络服务器、AT-100 或 DL-1 可改选起点，右键空气取消"));
 		} else {
-			serverPlayer.sendOverlayMessage(Component.literal("先用同轴右键电台、DL-1 或 AT-100（作为起点），再右键目标设备连接；右键空气取消选择"));
+			serverPlayer.sendOverlayMessage(Component.literal("先用同轴右键电台、网络服务器、DL-1 或 AT-100（作为起点），再右键目标设备连接；右键空气取消选择"));
 		}
 		return InteractionResult.SUCCESS;
 	}
@@ -174,6 +179,20 @@ public final class CoaxWireItem extends Item {
 				connected = "RX".equals(port) ? radio.connectRxAntenna(clicked, pending.meters())
 					: radio.connectAntenna(clicked, pending.meters());
 				targetLabel = port + " → DL-1";
+			} else {
+				return ConnectResult.NOT_TARGET;
+			}
+		} else if (sourceEntity instanceof NetworkServerBlockEntity ns) {
+			if (ns.antennaPos != null) {
+				player.sendOverlayMessage(Component.literal("网络服务器 ANT 口已连接馈线，请先在网络服务器面板断开旧馈线"));
+				return ConnectResult.KEEP_PENDING;
+			}
+			if (targetEntity instanceof DuplexerBlockEntity) {
+				connected = ns.connectAntenna(clicked, pending.meters());
+				targetLabel = "网络服务器 ANT → DL-1";
+			} else if (targetEntity instanceof AntennaEndpoint && !(targetEntity instanceof At100BlockEntity)) {
+				connected = ns.connectAntenna(clicked, pending.meters());
+				targetLabel = "网络服务器 ANT → 天线";
 			} else {
 				return ConnectResult.NOT_TARGET;
 			}

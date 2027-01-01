@@ -194,7 +194,7 @@ final class ReceptionService {
 	 * surface blocks rather than block entities, so a field of antennas is not
 	 * mistaken for an urban noise source. Cached per chunk for 10 seconds.
 	 */
-	private static int noiseEnvironmentIndex(Level level, BlockPos pos) {
+	static int noiseEnvironmentIndex(Level level, BlockPos pos) {
 		long key = ((long)(pos.getX() >> 4) << 32) ^ (pos.getZ() >> 4) & 0xFFFFFFFFL;
 		long now = level.getGameTime();
 		CachedEnv cached = ENV_CACHE.get(key);
@@ -290,7 +290,7 @@ final class ReceptionService {
 		RX_CTCSS_LAST_HIT.remove(receiverPosKey);
 	}
 
-	private static double vhfPathLossCached(Level level, Vec3 txAntenna, Vec3 rxAntenna, BlockPos rxHeightPos,
+	static double vhfPathLossCached(Level level, Vec3 txAntenna, Vec3 rxAntenna, BlockPos rxHeightPos,
 			long frequencyHz, double powerWatts) {
 		long now = level.getGameTime();
 		PathLossKey key = new PathLossKey(BlockPos.containing(txAntenna).asLong(),
@@ -781,7 +781,7 @@ final class ReceptionService {
 	 * two-ray ground reflection plus near-field coupling (GroundWave) instead of
 	 * free-space loss combined with underground far-field pattern nulls.
 	 */
-	private static double hfGroundWaveLoss(Level level, Vec3 tx, Vec3 rx, long frequencyHz,
+	static double hfGroundWaveLoss(Level level, Vec3 tx, Vec3 rx, long frequencyHz,
 			Polarization txPol, Polarization rxPol) {
 		double horizontal = Math.max(0.5, Math.hypot(rx.x - tx.x, rx.z - tx.z));
 		double hTx = feedHeightAboveGround(level, tx);
@@ -802,7 +802,7 @@ final class ReceptionService {
 	 * elevation, bounded to [-10, 0] dB. Preserves Yagi forward preference on
 	 * groundwave links without applying near-field/grazing ground nulls.
 	 */
-	private static double groundWaveAzimuthGainDbi(AntennaEndpoint ant, double dx, double dz, long frequencyHz) {
+	static double groundWaveAzimuthGainDbi(AntennaEndpoint ant, double dx, double dz, long frequencyHz) {
 		if (ant == null) return 0.0;
 		double dh = Math.hypot(dx, dz);
 		double ux = dh < 1.0e-9 ? 0.0 : dx / dh, uz = dh < 1.0e-9 ? -1.0 : dz / dh;
@@ -818,7 +818,7 @@ final class ReceptionService {
 		return Math.clamp(gTarget - maxG, -10.0, 0.0);
 	}
 
-	private static double groundWaveAzimuthGainDbi(Level level, BlockPos receiverBlockPos, double dx, double dz, long frequencyHz) {
+	static double groundWaveAzimuthGainDbi(Level level, BlockPos receiverBlockPos, double dx, double dz, long frequencyHz) {
 		if (receiverBlockPos != null && level.getBlockEntity(receiverBlockPos) instanceof TransceiverBlockEntity receiver
 			&& receiver.rxAntenna() != null) {
 			return groundWaveAzimuthGainDbi(receiver.rxAntenna(), dx, dz, frequencyHz);
@@ -826,7 +826,7 @@ final class ReceptionService {
 		return 0.0;
 	}
 
-	private static Skywave.Result skywaveFor(Level level, Vec3 tx, Vec3 rx, long frequencyHz) {
+	static Skywave.Result skywaveFor(Level level, Vec3 tx, Vec3 rx, long frequencyHz) {
 		double horizontalDistance = Math.hypot(rx.x - tx.x, rx.z - tx.z);
 		Skywave.Profile profile = level.getSkyDarken() < 4 ? Skywave.Profile.DAY : Skywave.Profile.NIGHT;
 		return Skywave.evaluate(frequencyHz, horizontalDistance * HF_VIRTUAL_SCALE, profile);
@@ -852,7 +852,7 @@ final class ReceptionService {
 
 	private static final double CROSS_POLARIZATION_ISOLATION_DB = 20.0;
 
-	private static double polarizationLossDb(Polarization tx, Polarization rx) {
+	static double polarizationLossDb(Polarization tx, Polarization rx) {
 		return tx == rx ? 0.0 : CROSS_POLARIZATION_ISOLATION_DB;
 	}
 
@@ -955,7 +955,7 @@ final class ReceptionService {
 	 * in every direction and at any relative height; Yagis keep forward preference and side/back rejection.
 	 * Ground reflection and terrain diffraction are handled separately by the path-loss model.
 	 */
-	private static double vhfTerrestrialGainDbi(AntennaEndpoint ant, double dx, double dz, long frequencyHz) {
+	static double vhfTerrestrialGainDbi(AntennaEndpoint ant, double dx, double dz, long frequencyHz) {
 		if (ant == null) return 0.0;
 		double dh = Math.hypot(dx, dz);
 		double ux = dh < 1.0e-9 ? 0.0 : dx / dh, uz = dh < 1.0e-9 ? -1.0 : dz / dh;

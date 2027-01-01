@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skyfield WebSDR · 总服务器</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 28px 20px; min-height: 100vh;
+    background: radial-gradient(1200px 600px at 50% -10%, #13253b 0%, #0a111b 55%, #070b12 100%);
+    color: #dbe7f3; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif;
+  }
+  .wrap { max-width: 1060px; margin: 0 auto; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 22px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: 1px; color: #eaf4ff; }
+  .sub { color: #7f98b3; font-size: 13px; margin-top: 6px; }
+  .pill { display: inline-flex; align-items: center; gap: 8px; padding: 7px 14px; border-radius: 999px;
+    background: rgba(46, 213, 115, 0.12); color: #5ce68a; border: 1px solid rgba(92, 230, 138, 0.35); font-size: 13px; font-weight: 600; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+  .info-bar { background: rgba(21, 36, 54, 0.75); border: 1px solid #1f3650; border-radius: 10px;
+    padding: 12px 16px; font-size: 13px; color: #9fb8d0; margin-bottom: 20px; line-height: 1.7; }
+  .info-bar code { background: #0c1622; color: #7dd3fc; padding: 2px 7px; border-radius: 4px; font-family: Consolas, monospace; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 18px; }
+  .card { background: linear-gradient(180deg, #132033 0%, #0e1724 100%); border: 1px solid #223953;
+    border-radius: 14px; padding: 20px; box-shadow: 0 10px 28px rgba(0,0,0,0.35); transition: transform .12s ease, border-color .12s ease; }
+  .card:hover { transform: translateY(-2px); border-color: #38bdf8; }
+  .card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .model { font-size: 12px; font-weight: 700; letter-spacing: 0.8px; color: #38bdf8; background: rgba(56,189,248,0.12);
+    border: 1px solid rgba(56,189,248,0.3); padding: 3px 8px; border-radius: 5px; }
+  .title { font-size: 14px; color: #94a3b8; }
+  .ip-link { display: block; font-family: Consolas, "Courier New", monospace; font-size: 28px; font-weight: 700;
+    color: #4ade80; text-decoration: none; margin: 10px 0 6px; letter-spacing: 1px; }
+  .ip-link:hover { color: #86efac; text-decoration: underline; }
+  .url-line { font-family: Consolas, monospace; font-size: 12px; color: #64748b; margin-bottom: 14px; word-break: break-all; }
+  .badges { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+  .badge { font-size: 12px; padding: 3px 9px; border-radius: 5px; border: 1px solid #2b3f55; background: #152234; color: #8fa6bf; }
+  .badge.ok { color: #4ade80; border-color: rgba(74,222,128,0.3); background: rgba(74,222,128,0.08); }
+  .badge.bad { color: #f87171; border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.08); }
+  .badge.warn { color: #fbbf24; border-color: rgba(251,191,36,0.3); background: rgba(251,191,36,0.08); }
+  .meta { font-size: 12px; color: #7188a3; margin-bottom: 16px; }
+  .enter { display: block; text-align: center; padding: 10px 12px; border-radius: 8px; font-weight: 600; text-decoration: none;
+    background: #1d4ed8; color: #fff; transition: background .12s; }
+  .enter:hover { background: #2563eb; }
+  .enter.disabled { background: #1e293b; color: #64748b; pointer-events: none; }
+  .empty { text-align: center; padding: 60px 20px; border: 1px dashed #29415c; border-radius: 14px; color: #8fa6bf; line-height: 1.9; }
+  footer { margin-top: 28px; text-align: center; color: #526b86; font-size: 12px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Skyfield WebSDR 总服务器</h1>
+      <div class="sub">RTL2832U-R820T 软件无线电远程接收平台</div>
+    </div>
+    <div class="pill"><span class="dot"></span><span id="srvStatus">Web 服务运行中</span></div>
+  </header>
+
+  <div class="info-bar" id="infoBar">
+    游戏内网络服务器分配的地址如下所示。<b>点击绿色分配的地址</b>（或下方按钮）即可进入该 SDR 接收机的 WebSDR 频谱与音频控制台。
+    局域网内其他电脑/手机打开本页时，会自动使用当前访问的主机地址连接对应设备。
+  </div>
+
+  <div class="grid" id="grid"></div>
+
+  <footer>Skyfield Radio · WebSDR · 由游戏内「开始总服务器」按钮手动开启</footer>
+</div>
+<script>
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+function fmtMhz(hz) {
+  return (hz / 1000000).toFixed(4) + ' MHz';
+}
+async function loadNodes() {
+  try {
+    const r = await fetch('/api/nodes', { cache: 'no-store' });
+    if (!r.ok) return;
+    const data = await r.json();
+    document.getElementById('srvStatus').textContent = 'Web 服务运行中 · 端口 ' + data.port + ' · 在线 ' + data.nodes.length + ' 台';
+    if (data.lanIp) {
+      document.getElementById('infoBar').innerHTML =
+        '本机浏览器入口：<code>http://127.0.0.1:' + data.port + '/</code> &nbsp; 局域网其他玩家入口：<code>http://' +
+        esc(data.lanIp) + ':' + data.port + '/</code><br>点击每台设备显示的<b>分配的地址</b>即可进入它的 WebSDR 接收界面。';
+    }
+    const grid = document.getElementById('grid');
+    if (!data.nodes || data.nodes.length === 0) {
+      grid.innerHTML = '<div class="empty" style="grid-column:1/-1">当前还没有可显示的网络服务器节点。<br>' +
+        '请在游戏中放置「Skyfield™ NS-2832 网络服务器」，放入「RTL2832U-R820T SDR模块」，<br>并用电源线供电、同轴馈线接好天线。<br>' +
+        '（打开本页后只要设备已加载并插好模块，几秒内会自动出现在这里。）</div>';
+      return;
+    }
+    let html = '';
+    for (const n of data.nodes) {
+      const url = location.protocol + '//' + location.host + '/sdr/' + encodeURIComponent(n.ip);
+      const ready = n.hasModule && n.powered;
+      const cardClass = n.hasModule ? '' : '';
+      html += '<div class="card">' +
+        '<div class="card-top"><span class="model">RTL2832U-R820T</span><span class="title">NS-2832 网络服务器</span></div>' +
+        '<a class="ip-link" href="' + url + '">' + esc(n.ip) + '</a>' +
+        '<div class="url-line">' + esc(url) + '</div>' +
+        '<div class="badges">' +
+          (n.hasModule ? '<span class="badge ok">SDR 模块 已插入</span>' : '<span class="badge bad">未插入模块</span>') +
+          (n.powered ? '<span class="badge ok">供电 正常</span>' : '<span class="badge bad">未供电</span>') +
+          (n.antennaConnected ? '<span class="badge ok">天线 已连接</span>' : '<span class="badge warn">天线 未接</span>') +
+          (n.online || (n.hasModule && n.powered) ? '<span class="badge ok">前端 可上线</span>' : '<span class="badge">待机</span>') +
+        '</div>' +
+        '<div class="meta">位置 ' + esc(n.posText) + ' · 维度 ' + esc(n.dimension) + ' · 当前连接 ' + n.clients + ' 人' +
+          (n.clients > 0 ? ' · LO ' + fmtMhz(n.centerHz) : '') + '</div>' +
+        '<a class="enter ' + (ready ? '' : 'disabled') + '" href="' + url + '">' +
+          (ready ? '进入 WebSDR 控制台 →' : (!n.hasModule ? '请先在游戏中装入 SDR 模块' : '请先在游戏中接好电源')) + '</a>' +
+        '</div>';
+    }
+    grid.innerHTML = html;
+  } catch (e) { /* retry on next interval */ }
+}
+loadNodes();
+setInterval(loadNodes, 2000);
+</script>
+</body>
+</html>

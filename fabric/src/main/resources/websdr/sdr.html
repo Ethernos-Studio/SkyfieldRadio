@@ -1,0 +1,593 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WebSDR __SDR_IP__ · Skyfield</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #070d16; color: #dbe7f3; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; user-select: none; }
+  .wrap { max-width: 1240px; margin: 0 auto; padding: 14px 16px 24px; }
+  .topbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; }
+  .brand { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .back { color: #7dd3fc; text-decoration: none; font-size: 13px; padding: 6px 10px; background: #101d2e; border-radius: 6px; border: 1px solid #1e334d; }
+  .back:hover { background: #162940; }
+  h1 { font-size: 19px; margin: 0; font-weight: 600; }
+  .tag { font-size: 12px; color: #38bdf8; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.3); padding: 3px 8px; border-radius: 5px; font-family: Consolas, monospace; }
+  .ip-tag { font-size: 13px; color: #4ade80; font-family: Consolas, monospace; background: rgba(74,222,128,0.08); padding: 3px 8px; border-radius: 5px; }
+  .btn { cursor: pointer; background: #142338; color: #dbe7f3; border: 1px solid #263d5c; border-radius: 6px; padding: 7px 12px; font-size: 13px; font-family: inherit; }
+  .btn:hover { background: #1b2f4b; border-color: #38bdf8; }
+  .btn.active { background: #0e4f6e; border-color: #38bdf8; color: #fff; font-weight: 700; }
+  .btn-audio { padding: 8px 16px; font-weight: 700; font-size: 14px; border-radius: 8px; }
+  .btn-audio.on { background: #065f46; border-color: #10b981; color: #6ee7b7; }
+  .btn-audio.off { background: #7c2d12; border-color: #ea580c; color: #fed7aa; }
+
+  .freq-panel { background: linear-gradient(180deg, #101b2b, #0c1420); border: 1px solid #1e324b; border-radius: 12px; padding: 12px 16px; margin-bottom: 12px; }
+  .freq-main { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; }
+  .readout { font-family: Consolas, "Courier New", monospace; font-size: 38px; font-weight: 700; color: #4ade80;
+    text-shadow: 0 0 14px rgba(74,222,128,0.35); letter-spacing: 2px; cursor: pointer; line-height: 1.1; }
+  .readout small { font-size: 17px; color: #34d399; margin-left: 6px; letter-spacing: 0; }
+  .subfreq { font-size: 12px; color: #7b93ad; font-family: Consolas, monospace; margin-top: 4px; }
+  .tune-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  input[type=text], select { background: #09121e; color: #e2e8f0; border: 1px solid #2a4363; border-radius: 6px; padding: 7px 10px; font-size: 13px; font-family: Consolas, "Microsoft YaHei", monospace; }
+  input[type=text] { width: 160px; user-select: text; }
+  .presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .presets span { font-size: 12px; color: #7f98b3; margin-right: 4px; align-self: center; }
+
+  .meter-panel { background: #0d1724; border: 1px solid #1d3048; border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 18px; }
+  .smeter-wrap { flex: 1; min-width: 240px; }
+  .smeter-labels { display: flex; justify-content: space-between; font-size: 11px; color: #8aa3be; font-family: Consolas, monospace; margin-bottom: 4px; }
+  .smeter-track { height: 12px; background: #070d15; border-radius: 4px; overflow: hidden; border: 1px solid #1f344d; }
+  .smeter-fill { height: 100%; width: 5%; background: linear-gradient(90deg, #22c55e 0%, #a3e635 55%, #facc15 75%, #ef4444 100%); transition: width .1s linear; }
+  .metrics { display: flex; flex-wrap: wrap; gap: 16px; font-family: Consolas, monospace; font-size: 13px; color: #cbd5e1; }
+  .metrics b { color: #38bdf8; font-weight: 600; }
+
+  .viz-wrap { position: relative; background: #050a12; border: 1px solid #1d334e; border-radius: 10px; overflow: hidden; margin-bottom: 12px; cursor: crosshair; }
+  #spec { display: block; width: 100%; height: 165px; }
+  #wf { display: block; width: 100%; height: 300px; }
+  .cursor-line { position: absolute; top: 0; bottom: 0; width: 1px; background: rgba(255, 60, 70, 0.9); pointer-events: none; z-index: 5; }
+  .band-box { position: absolute; top: 0; height: 165px; background: rgba(56, 189, 248, 0.13); border-left: 1px solid rgba(56,189,248,0.45); border-right: 1px solid rgba(56,189,248,0.45); pointer-events: none; z-index: 4; }
+
+  .ctrl-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; background: #0d1724; border: 1px solid #1d3048; border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .ctrl-row .lbl { font-size: 12px; color: #8aa3be; margin-right: 2px; }
+  .sep { width: 1px; height: 22px; background: #223854; margin: 0 4px; }
+  .sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; background: #0d1724; border: 1px solid #1d3048; border-radius: 10px; padding: 12px 14px; }
+  .slider-item label { display: flex; justify-content: space-between; font-size: 12px; color: #9cb4cf; margin-bottom: 4px; }
+  .slider-item input[type=range] { width: 100%; accent-color: #38bdf8; }
+  .banner { display: none; background: rgba(234,88,12,0.14); border: 1px solid rgba(234,88,12,0.45); color: #fdba74;
+    padding: 8px 12px; border-radius: 8px; margin-bottom: 10px; font-size: 13px; }
+  .tips { font-size: 12px; color: #637d99; margin-top: 10px; line-height: 1.7; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="brand">
+      <a class="back" href="/">← 设备列表</a>
+      <h1>Skyfield WebSDR</h1>
+      <span class="tag">RTL2832U-R820T</span>
+      <span class="ip-tag" id="nodeIp"></span>
+    </div>
+    <button class="btn btn-audio off" id="audioBtn">🔇 点击开启声音</button>
+  </div>
+
+  <div class="banner" id="banner"></div>
+
+  <div class="freq-panel">
+    <div class="freq-main">
+      <div>
+        <div class="readout" id="freqReadout" title="点击定位输入框">145.100.000<small>MHz</small></div>
+        <div class="subfreq" id="subFreq">LO 中心 145.000000 MHz · 带宽 192 kHz</div>
+      </div>
+      <div class="tune-controls">
+        <input type="text" id="freqInput" placeholder="频率 MHz，如 145.125">
+        <button class="btn" id="setFreqBtn">设定</button>
+        <button class="btn" id="stepDown">−</button>
+        <select id="stepSel">
+          <option value="10">10 Hz</option>
+          <option value="100">100 Hz</option>
+          <option value="1000" selected>1 kHz</option>
+          <option value="5000">5 kHz</option>
+          <option value="12500">12.5 kHz</option>
+          <option value="25000">25 kHz</option>
+          <option value="100000">100 kHz</option>
+          <option value="1000000">1 MHz</option>
+        </select>
+        <button class="btn" id="stepUp">＋</button>
+      </div>
+    </div>
+    <div class="presets">
+      <span>波段直达</span>
+      <button class="btn preset" data-f="7030000" data-m="CW">7.030 CW</button>
+      <button class="btn preset" data-f="7100000" data-m="LSB">7.100 LSB</button>
+      <button class="btn preset" data-f="14270000" data-m="USB">14.270 USB</button>
+      <button class="btn preset" data-f="29600000" data-m="AM">29.6 AM</button>
+      <button class="btn preset" data-f="145000000" data-m="NFM">145.0 NFM</button>
+      <button class="btn preset" data-f="145100000" data-m="FM">145.1 FM</button>
+      <button class="btn preset" data-f="438500000" data-m="NFM">438.5 NFM</button>
+      <button class="btn preset" data-f="446000000" data-m="FM">446.0 FM</button>
+    </div>
+  </div>
+
+  <div class="meter-panel">
+    <div class="smeter-wrap">
+      <div class="smeter-labels"><span>S1</span><span>S3</span><span>S5</span><span>S7</span><span>S9</span><span>+20</span><span>+40</span><span>+60dB</span></div>
+      <div class="smeter-track"><div class="smeter-fill" id="sFill"></div></div>
+    </div>
+    <div class="metrics">
+      <span><b id="sText">S0</b> <span id="dbmText">-130.0</span> dBm</span>
+      <span>SNR <b id="snrText">0.0</b> dB</span>
+      <span>静噪 <b id="sqlState">开放</b></span>
+      <span>在线 <b id="clientsText">1</b> 人</span>
+    </div>
+  </div>
+
+  <div class="viz-wrap" id="vizWrap">
+    <canvas id="spec" width="1200" height="155"></canvas>
+    <canvas id="wf" width="1200" height="300"></canvas>
+    <div class="band-box" id="bandBox"></div>
+    <div class="cursor-line" id="cursorLine"></div>
+  </div>
+
+  <div class="ctrl-row">
+    <span class="lbl">解调模式</span>
+    <button class="btn mode-btn active" data-m="FM">FM</button>
+    <button class="btn mode-btn" data-m="NFM">NFM</button>
+    <button class="btn mode-btn" data-m="AM">AM</button>
+    <button class="btn mode-btn" data-m="USB">USB</button>
+    <button class="btn mode-btn" data-m="LSB">LSB</button>
+    <button class="btn mode-btn" data-m="CW">CW</button>
+    <div class="sep"></div>
+    <span class="lbl">滤波带宽</span>
+    <select id="bwSel"></select>
+    <div class="sep"></div>
+    <span class="lbl">显示跨度</span>
+    <button class="btn span-btn" data-span="96000">96k</button>
+    <button class="btn span-btn active" data-span="192000">192k</button>
+    <button class="btn span-btn" data-span="384000">384k</button>
+    <button class="btn" id="centerLoBtn">LO 居中</button>
+  </div>
+
+  <div class="sliders">
+    <div class="slider-item">
+      <label><span>音频音量（本机）</span><span id="volVal">80%</span></label>
+      <input type="range" id="volSlider" min="0" max="150" value="80">
+    </div>
+    <div class="slider-item">
+      <label><span>静噪门限（0 = 关闭静噪）</span><span id="sqlVal">关闭</span></label>
+      <input type="range" id="sqlSlider" min="0" max="35" step="0.5" value="0">
+    </div>
+    <div class="slider-item">
+      <label><span>窄带增益 / AGC 上限</span><span id="gainVal">26 dB</span></label>
+      <input type="range" id="gainSlider" min="0" max="50" value="26">
+    </div>
+    <div class="slider-item">
+      <label><span>CW 音调（拍频）</span><span id="cwVal">700 Hz</span></label>
+      <input type="range" id="cwSlider" min="400" max="1000" step="10" value="700">
+    </div>
+  </div>
+
+  <div class="tips">
+    操作：左键点击/拖动瀑布图直接调谐 · 滚轮按步进调谐（Shift+滚轮 ×10） · 双击将本振 LO 居中到频率 · 右键按住拖动平移中心频率。<br>
+    提示：SSB 请选 USB/LSB 并微调光标位置；CW 点在信号峰正下方可获得设定音调；宽带 FM 用 FM，窄带对讲/中继用 FM 或 NFM。
+  </div>
+</div>
+<script>
+const IP = '__SDR_IP__';
+const sid = Math.random().toString(36).slice(2, 12);
+document.getElementById('nodeIp').textContent = IP;
+
+const S = {
+  tuneHz: 145100000, centerHz: 145000000, spanHz: 192000,
+  mode: 'FM', bwKhz: 0, sqlDb: 0, gainDb: 26, cwPitch: 700,
+  volume: 0.8, muted: false, stepHz: 1000
+};
+// Restore from hash if present.
+(function restoreHash() {
+  const h = location.hash.replace(/^#/, '');
+  const parts = new URLSearchParams(h);
+  const f = parseFloat(parts.get('f'));
+  const m = parts.get('m');
+  if (isFinite(f) && f > 100000) S.tuneHz = Math.round(f);
+  if (m && ['FM','NFM','AM','USB','LSB','CW'].includes(m)) S.mode = m;
+})();
+
+let spectrum = new Array(1024).fill(-135);
+let sigDbm = -130, snrDb = -20, squelched = false;
+let pendingCenter = null;
+let polling = false;
+let audioCtx = null, masterGain = null, audioOn = false, nextPlayTime = 0, audioGen = 0;
+
+const BW_OPTIONS = {
+  FM: [[0, '自动 (24 kHz)'], [16, '16 kHz'], [24, '24 kHz'], [32, '32 kHz']],
+  NFM: [[0, '自动 (18 kHz)'], [10, '10 kHz'], [14, '14 kHz'], [18, '18 kHz'], [24, '24 kHz']],
+  AM: [[0, '自动 (10 kHz)'], [6, '6 kHz'], [8, '8 kHz'], [10, '10 kHz'], [14, '14 kHz']],
+  USB: [[0, '自动 (2.7 kHz)'], [1.8, '1.8 kHz'], [2.4, '2.4 kHz'], [2.7, '2.7 kHz'], [3.4, '3.4 kHz']],
+  LSB: [[0, '自动 (2.7 kHz)'], [1.8, '1.8 kHz'], [2.4, '2.4 kHz'], [2.7, '2.7 kHz'], [3.4, '3.4 kHz']],
+  CW: [[0, '自动 (450 Hz)'], [0.25, '250 Hz'], [0.4, '400 Hz'], [0.6, '600 Hz'], [1.0, '1000 Hz']]
+};
+const MODE_BW_HZ = { FM: 20000, NFM: 14000, AM: 10000, USB: 2700, LSB: 2700, CW: 800 };
+
+// Build waterfall color LUT (1024 colors, Uint32 little-endian ABGR).
+const LUT = new Uint32Array(1024);
+(function buildLut() {
+  const stops = [
+    [0.00, 8, 4, 22], [0.18, 18, 12, 68], [0.35, 22, 52, 158], [0.50, 0, 150, 195],
+    [0.64, 32, 200, 96], [0.78, 235, 220, 42], [0.90, 240, 74, 24], [1.00, 255, 246, 235]
+  ];
+  for (let i = 0; i < 1024; i++) {
+    const t = i / 1023;
+    let k = 0;
+    while (k < stops.length - 2 && t > stops[k + 1][0]) k++;
+    const a = stops[k], b = stops[k + 1];
+    const f = Math.max(0, Math.min(1, (t - a[0]) / (b[0] - a[0])));
+    const r = Math.round(a[1] + (b[1] - a[1]) * f);
+    const g = Math.round(a[2] + (b[2] - a[2]) * f);
+    const bl = Math.round(a[3] + (b[3] - a[3]) * f);
+    LUT[i] = (255 << 24) | (bl << 16) | (g << 8) | r;
+  }
+})();
+
+const specCanvas = document.getElementById('spec');
+const sctx = specCanvas.getContext('2d');
+const wfCanvas = document.getElementById('wf');
+const wctx = wfCanvas.getContext('2d', { alpha: false });
+const WF_W = 1200, WF_H = 300;
+const wfPixels = new Uint32Array(WF_W * WF_H);
+const wfImage = wctx.createImageData(WF_W, WF_H);
+const wfView = new Uint32Array(wfImage.data.buffer);
+// Initial dark background color (opaque).
+(function initWf() {
+  const bg = (255 << 24) | (18 << 16) | (10 << 8) | 6;
+  wfPixels.fill(bg);
+})();
+
+function dbWindow() {
+  // Estimate noise floor from lower-middle percentile of current spectrum.
+  const sorted = spectrum.slice().sort((a, b) => a - b);
+  const noise = sorted[Math.floor(sorted.length * 0.35)] || -130;
+  return { floor: noise - 6, top: noise + 58 };
+}
+
+function drawSpectrum() {
+  const W = 1200, H = 155, topH = 118;
+  const win = dbWindow();
+  sctx.fillStyle = '#0a1320'; sctx.fillRect(0, 0, W, H);
+  // Passband shading behind trace.
+  const halfSpan = S.spanHz / 2;
+  const tuneX = (S.tuneHz - (S.centerHz - halfSpan)) / S.spanHz * W;
+  const bwHz = S.bwKhz > 0 ? S.bwKhz * 1000 : MODE_BW_HZ[S.mode];
+  let bx0 = tuneX - (bwHz / 2) / S.spanHz * W, bx1 = tuneX + (bwHz / 2) / S.spanHz * W;
+  if (S.mode === 'USB') { bx0 = tuneX; bx1 = tuneX + bwHz / S.spanHz * W; }
+  if (S.mode === 'LSB') { bx1 = tuneX; bx0 = tuneX - bwHz / S.spanHz * W; }
+  sctx.fillStyle = 'rgba(56, 189, 248, 0.10)';
+  sctx.fillRect(Math.max(0, bx0), 0, Math.max(0, Math.min(W, bx1) - Math.max(0, bx0)), topH);
+
+  // Horizontal grid.
+  sctx.strokeStyle = 'rgba(120, 160, 200, 0.10)'; sctx.lineWidth = 1;
+  for (let y = 18; y < topH; y += 25) { sctx.beginPath(); sctx.moveTo(0, y); sctx.lineTo(W, y); sctx.stroke(); }
+
+  // Spectrum area + line.
+  const pts = [];
+  for (let x = 0; x < W; x++) {
+    const idx = Math.min(spectrum.length - 1, Math.floor(x * spectrum.length / W));
+    const v = Math.max(0, Math.min(1, (spectrum[idx] - win.floor) / (win.top - win.floor)));
+    const y = topH - 4 - v * (topH - 12);
+    pts.push([x, y]);
+  }
+  sctx.beginPath(); sctx.moveTo(0, topH);
+  for (const p of pts) sctx.lineTo(p[0], p[1]);
+  sctx.lineTo(W, topH); sctx.closePath();
+  const grad = sctx.createLinearGradient(0, 0, 0, topH);
+  grad.addColorStop(0, 'rgba(56, 189, 248, 0.45)'); grad.addColorStop(1, 'rgba(56, 189, 248, 0.04)');
+  sctx.fillStyle = grad; sctx.fill();
+  sctx.beginPath();
+  pts.forEach((p, i) => i === 0 ? sctx.moveTo(p[0], p[1]) : sctx.lineTo(p[0], p[1]));
+  sctx.strokeStyle = '#38bdf8'; sctx.lineWidth = 1.4; sctx.stroke();
+
+  // Ruler background.
+  sctx.fillStyle = '#0e1b2c'; sctx.fillRect(0, topH, W, H - topH);
+  // Choose nice tick step (~7 labels).
+  const rawStep = S.spanHz / 7;
+  const mags = [1000, 2000, 2500, 5000, 10000, 20000, 25000, 50000, 100000, 200000, 500000];
+  let step = mags[mags.length - 1];
+  for (const m of mags) { if (m >= rawStep * 0.8) { step = m; break; } }
+  const leftHz = S.centerHz - halfSpan;
+  const first = Math.ceil(leftHz / step) * step;
+  sctx.font = '11px Consolas, monospace'; sctx.textAlign = 'center';
+  for (let f = first; f <= leftHz + S.spanHz; f += step) {
+    const x = (f - leftHz) / S.spanHz * W;
+    sctx.strokeStyle = '#294563'; sctx.beginPath(); sctx.moveTo(x, topH); sctx.lineTo(x, topH + 7); sctx.stroke();
+    const dec = step < 100000 ? 3 : (step < 1000000 ? 2 : 1);
+    sctx.fillStyle = '#8fb0d0'; sctx.fillText((f / 1000000).toFixed(dec), x, topH + 21);
+  }
+
+  // Cursor on spectrum.
+  if (tuneX >= 0 && tuneX <= W) {
+    sctx.strokeStyle = '#ff4757'; sctx.lineWidth = 1.5;
+    sctx.beginPath(); sctx.moveTo(tuneX, 0); sctx.lineTo(tuneX, H); sctx.stroke();
+  }
+  // Overlay tuning cursor & passband on waterfall via DOM.
+  const pct = Math.max(0, Math.min(100, tuneX / W * 100));
+  document.getElementById('cursorLine').style.left = pct + '%';
+  const bb = document.getElementById('bandBox');
+  bb.style.left = (Math.max(0, Math.min(W, bx0)) / W * 100) + '%';
+  bb.style.width = (Math.max(0, Math.min(W, bx1) - Math.max(0, Math.min(W, bx0))) / W * 100) + '%';
+}
+
+function pushWaterfall() {
+  wfPixels.copyWithin(WF_W, 0, WF_W * (WF_H - 1));
+  const win = dbWindow();
+  for (let x = 0; x < WF_W; x++) {
+    const i0 = Math.floor(x * spectrum.length / WF_W);
+    const i1 = Math.max(i0 + 1, Math.floor((x + 1) * spectrum.length / WF_W));
+    let best = -300;
+    for (let i = i0; i < i1 && i < spectrum.length; i++) if (spectrum[i] > best) best = spectrum[i];
+    const v = Math.max(0, Math.min(1, (best - win.floor) / (win.top - win.floor)));
+    wfPixels[x] = LUT[Math.min(1023, Math.max(0, Math.floor(v * 1023)))];
+  }
+  wfView.set(wfPixels);
+  wctx.putImageData(wfImage, 0, 0);
+}
+
+function fmtGrouped(hz) {
+  const m = Math.floor(hz / 1000000);
+  const k = Math.floor((hz % 1000000) / 1000);
+  const h = Math.floor(hz % 1000);
+  const pad = (v, n) => String(v).padStart(n, '0');
+  return pad(m, m >= 1000 ? 4 : 3) + '.' + pad(k, 3) + '.' + pad(h, 3);
+}
+
+function refreshFreqUi() {
+  document.getElementById('freqReadout').innerHTML = fmtGrouped(S.tuneHz) + '<small>MHz</small>';
+  document.getElementById('subFreq').textContent = 'LO 中心 ' + (S.centerHz / 1e6).toFixed(6) +
+    ' MHz · 跨度 ' + (S.spanHz / 1000) + ' kHz · 解调 ' + S.mode;
+  try { history.replaceState(null, '', '#f=' + S.tuneHz + '&m=' + S.mode); } catch (e) { }
+}
+
+function setTune(hz, centerToo) {
+  hz = Math.round(Math.max(500000, Math.min(1766000000, hz)));
+  S.tuneHz = hz;
+  if (centerToo) pendingCenter = hz;
+  refreshFreqUi();
+}
+
+function setMode(m) {
+  S.mode = m;
+  document.querySelectorAll('.mode-btn').forEach(b => b.classList.toggle('active', b.dataset.m === m));
+  populateBw();
+  refreshFreqUi();
+}
+
+function populateBw() {
+  const sel = document.getElementById('bwSel');
+  const opts = BW_OPTIONS[S.mode] || BW_OPTIONS.FM;
+  sel.innerHTML = '';
+  opts.forEach(([v, label]) => {
+    const o = document.createElement('option'); o.value = String(v); o.textContent = label;
+    if (v === S.bwKhz) o.selected = true;
+    sel.appendChild(o);
+  });
+  if (!opts.some(o => o[0] === S.bwKhz)) { S.bwKhz = 0; sel.value = '0'; }
+}
+
+async function pollState() {
+  if (polling) return;
+  polling = true;
+  try {
+    const p = new URLSearchParams({
+      ip: IP, session: sid, tune: String(S.tuneHz), mode: S.mode, span: String(S.spanHz),
+      sql: String(S.sqlDb), gain: String(S.gainDb), cw: String(S.cwPitch)
+    });
+    if (S.bwKhz > 0) p.set('bw', String(S.bwKhz));
+    if (pendingCenter !== null) { p.set('center', String(pendingCenter)); pendingCenter = null; }
+    const r = await fetch('/api/state?' + p.toString(), { cache: 'no-store' });
+    if (r.ok) {
+      const d = await r.json();
+      if (d.ok) {
+        const loChanged = S.centerHz !== d.centerHz || S.spanHz !== d.spanHz;
+        S.centerHz = d.centerHz;
+        S.spanHz = d.spanHz;
+        if (loChanged) refreshFreqUi();
+        document.querySelectorAll('.span-btn').forEach(b => b.classList.toggle('active', Number(b.dataset.span) === S.spanHz));
+        spectrum = d.spectrum;
+        sigDbm = d.signalDbm; snrDb = d.snrDb; squelched = d.squelched;
+        document.getElementById('clientsText').textContent = d.clients;
+        const banner = document.getElementById('banner');
+        let msg = '';
+        if (!d.hasModule) msg = '该网络服务器未安装 RTL2832U-R820T SDR 模块。';
+        else if (!d.powered) msg = '网络服务器未供电或电量不足，请用 PB-1 电源线连接电源适配器。';
+        else if (!d.antennaConnected) msg = '提示：未连接天线同轴馈线，当前仅接收本底噪声。';
+        banner.style.display = msg ? 'block' : 'none';
+        banner.textContent = msg;
+        drawSpectrum();
+        pushWaterfall();
+      }
+    } else {
+      refreshFreqUi();
+    }
+    updateMeter();
+  } catch (e) { window.__lastPollError = String(e && e.stack || e); }
+  finally { polling = false; }
+}
+
+function updateMeter() {
+  const s9Ref = S.tuneHz >= 30000000 ? -93 : -73;
+  const sUnits = Math.max(0, (sigDbm - s9Ref) / 6 + 9);
+  let label;
+  if (sUnits <= 9) label = 'S' + Math.max(1, Math.round(sUnits));
+  else label = 'S9+' + Math.round((sUnits - 9) * 6) + 'dB';
+  document.getElementById('sText').textContent = label;
+  document.getElementById('dbmText').textContent = sigDbm.toFixed(1);
+  document.getElementById('snrText').textContent = snrDb.toFixed(1);
+  document.getElementById('sqlState').textContent = squelched ? '关闭' : '开放';
+  // Map S0..S9+60dB to 0..100%.
+  const frac = Math.max(0, Math.min(1, (sigDbm - (s9Ref - 48)) / 108));
+  document.getElementById('sFill').style.width = Math.round(frac * 100) + '%';
+}
+
+async function toggleAudio(forceOn) {
+  const want = typeof forceOn === 'boolean' ? forceOn : !audioOn;
+  const btn = document.getElementById('audioBtn');
+  if (want) {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC({ sampleRate: 48000 });
+      masterGain = audioCtx.createGain();
+      masterGain.gain.value = S.volume;
+      masterGain.connect(audioCtx.destination);
+    }
+    await audioCtx.resume();
+    audioOn = true;
+    nextPlayTime = 0;
+    audioGen++;
+    btn.textContent = '🔊 声音已开启（点击关闭）';
+    btn.className = 'btn btn-audio on';
+    runAudioLoop(audioGen);
+  } else {
+    audioOn = false;
+    audioGen++;
+    if (audioCtx) await audioCtx.suspend();
+    btn.textContent = '🔇 声音已关闭（点击开启）';
+    btn.className = 'btn btn-audio off';
+  }
+}
+
+async function runAudioLoop(gen) {
+  while (audioOn && gen === audioGen) {
+    try {
+      const r = await fetch('/api/audio?ip=' + encodeURIComponent(IP) + '&session=' + encodeURIComponent(sid), { cache: 'no-store' });
+      if (gen !== audioGen) break;
+      if (r.status !== 200) {
+        await new Promise(res => setTimeout(res, 60));
+        continue;
+      }
+      const buf = await r.arrayBuffer();
+      if (!audioOn || gen !== audioGen || !buf.byteLength) continue;
+      const i16 = new Int16Array(buf);
+      const ab = audioCtx.createBuffer(1, i16.length, 48000);
+      const ch = ab.getChannelData(0);
+      for (let i = 0; i < i16.length; i++) ch[i] = i16[i] / 32768;
+      const src = audioCtx.createBufferSource();
+      src.buffer = ab;
+      src.connect(masterGain);
+      const now = audioCtx.currentTime;
+      if (nextPlayTime < now + 0.04 || nextPlayTime > now + 0.55) nextPlayTime = now + 0.09;
+      src.start(nextPlayTime);
+      nextPlayTime += ab.duration;
+    } catch (e) {
+      if (audioOn && gen === audioGen) await new Promise(res => setTimeout(res, 250));
+    }
+  }
+}
+
+// UI bindings.
+document.getElementById('audioBtn').addEventListener('click', () => toggleAudio());
+document.getElementById('freqReadout').addEventListener('click', () => {
+  const inp = document.getElementById('freqInput');
+  inp.value = (S.tuneHz / 1e6).toFixed(6);
+  inp.focus(); inp.select();
+});
+function applyFreqInput() {
+  const raw = document.getElementById('freqInput').value.trim().toLowerCase();
+  if (!raw) return;
+  let v = parseFloat(raw);
+  if (!isFinite(v)) return;
+  if (raw.endsWith('khz') || raw.endsWith('k')) v *= 1e3;
+  else if (raw.endsWith('hz') || raw > 100000) v = v;
+  else v *= 1e6; // plain numbers or "M" treated as MHz
+  setTune(v, true);
+}
+document.getElementById('setFreqBtn').addEventListener('click', applyFreqInput);
+document.getElementById('freqInput').addEventListener('keydown', e => { if (e.key === 'Enter') applyFreqInput(); });
+document.getElementById('stepSel').addEventListener('change', e => { S.stepHz = Number(e.target.value); });
+document.getElementById('stepUp').addEventListener('click', () => setTune(S.tuneHz + S.stepHz));
+document.getElementById('stepDown').addEventListener('click', () => setTune(S.tuneHz - S.stepHz));
+document.querySelectorAll('.preset').forEach(b => b.addEventListener('click', () => {
+  setMode(b.dataset.m);
+  setTune(Number(b.dataset.f), true);
+}));
+document.querySelectorAll('.mode-btn').forEach(b => b.addEventListener('click', () => setMode(b.dataset.m)));
+document.querySelectorAll('.span-btn').forEach(b => b.addEventListener('click', () => { S.spanHz = Number(b.dataset.span); }));
+document.getElementById('centerLoBtn').addEventListener('click', () => { pendingCenter = S.tuneHz; });
+document.getElementById('bwSel').addEventListener('change', e => { S.bwKhz = Number(e.target.value); });
+document.getElementById('volSlider').addEventListener('input', e => {
+  S.volume = Number(e.target.value) / 100;
+  document.getElementById('volVal').textContent = e.target.value + '%';
+  if (masterGain) masterGain.gain.value = S.volume;
+});
+document.getElementById('sqlSlider').addEventListener('input', e => {
+  S.sqlDb = Number(e.target.value);
+  document.getElementById('sqlVal').textContent = S.sqlDb <= 0 ? '关闭' : S.sqlDb + ' dB';
+});
+document.getElementById('gainSlider').addEventListener('input', e => {
+  S.gainDb = Number(e.target.value);
+  document.getElementById('gainVal').textContent = S.gainDb + ' dB';
+});
+document.getElementById('cwSlider').addEventListener('input', e => {
+  S.cwPitch = Number(e.target.value);
+  document.getElementById('cwVal').textContent = S.cwPitch + ' Hz';
+});
+
+// Canvas mouse interactions.
+const viz = document.getElementById('vizWrap');
+let mouseDown = false, panning = false, lastPanX = 0, lastPanTime = 0;
+function xToHz(clientX) {
+  const rect = viz.getBoundingClientRect();
+  const frac = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+  return S.centerHz + (frac - 0.5) * S.spanHz;
+}
+viz.addEventListener('contextmenu', e => e.preventDefault());
+viz.addEventListener('mousedown', e => {
+  if (e.button === 0) {
+    mouseDown = true;
+    // Clicking the spectrum enables audio context lazily only if user already opted in; do not auto-start loud audio.
+    setTune(xToHz(e.clientX));
+  } else if (e.button === 2) {
+    panning = true; lastPanX = e.clientX; lastPanTime = performance.now();
+  }
+});
+window.addEventListener('mousemove', e => {
+  if (mouseDown) setTune(xToHz(e.clientX));
+  if (panning) {
+    const dx = e.clientX - lastPanX;
+    lastPanX = e.clientX;
+    const shiftHz = -dx / viz.getBoundingClientRect().width * S.spanHz;
+    const now = performance.now();
+    if (now - lastPanTime > 180) {
+      pendingCenter = Math.round(S.centerHz + shiftHz);
+      S.centerHz = Math.round(S.centerHz + shiftHz);
+      lastPanTime = now;
+      refreshFreqUi();
+    }
+  }
+});
+window.addEventListener('mouseup', e => {
+  if (panning && e.button === 2) {
+    // Final pan commit on release using total delta is handled by periodic updates.
+  }
+  mouseDown = false; panning = false;
+});
+viz.addEventListener('dblclick', e => { e.preventDefault(); setTune(xToHz(e.clientX), true); });
+viz.addEventListener('wheel', e => {
+  e.preventDefault();
+  const mult = (e.shiftKey ? 10 : 1) * (e.deltaY < 0 ? 1 : -1);
+  setTune(S.tuneHz + mult * S.stepHz);
+}, { passive: false });
+
+// Keyboard tuning when not typing in an input.
+window.addEventListener('keydown', e => {
+  if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT')) return;
+  if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); setTune(S.tuneHz + S.stepHz); }
+  if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); setTune(S.tuneHz - S.stepHz); }
+  if (e.key === 'm' || e.key === 'M') toggleAudio();
+});
+
+populateBw();
+setMode(S.mode);
+refreshFreqUi();
+setInterval(pollState, 80);
+pollState();
+</script>
+</body>
+</html>

@@ -59,8 +59,12 @@ public final class CableToolItem extends Item {
 				}
 			}
 			case COAX -> {
-				if (radioAt(level, best.source) instanceof TransceiverBlockEntity radio
-					&& radio.removeAntenna(level, best.point)) {
+				if (radioAt(level, best.source) instanceof TransceiverBlockEntity radio) {
+					if (radio.removeAntenna(level, best.point)) {
+						serverPlayer.sendOverlayMessage(Component.literal("已剪断同轴馈线并回收线材"));
+					}
+				} else if (level.getBlockEntity(best.source) instanceof NetworkServerBlockEntity ns
+					&& ns.removeAntenna(level, best.point)) {
 					serverPlayer.sendOverlayMessage(Component.literal("已剪断同轴馈线并回收线材"));
 				}
 			}
@@ -128,6 +132,13 @@ public final class CableToolItem extends Item {
 				best = nearer(best, pick(Kind.CONTROL_BEACON, radioPos, radio.keyerPos, eye, look, reach,
 					radio.keyerCableMeters, radio.keyerCableLabel, start));
 			}
+		}
+		for (BlockPos serverPos : NetworkServerIndex.servers(level)) {
+			if (!(level.getBlockEntity(serverPos) instanceof NetworkServerBlockEntity ns) || ns.antennaPos == null) {
+				continue;
+			}
+			best = nearer(best, pick(Kind.COAX, serverPos, ns.antennaPos, eye, look, reach,
+				ns.coaxMeters, ns.coaxLabel, Vec3.atCenterOf(serverPos)));
 		}
 		return best;
 	}

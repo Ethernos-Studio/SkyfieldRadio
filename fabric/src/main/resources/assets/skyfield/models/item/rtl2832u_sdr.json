@@ -1,0 +1,8 @@
+{
+	"format_version": "26.3",
+	"parent": "minecraft:item/generated",
+	"textures": {
+		"layer0": "skyfield:item/rtl2832u_sdr",
+		"particle": "skyfield:item/rtl2832u_sdr"
+	}
+}

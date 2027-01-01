@@ -1,0 +1,8 @@
+{
+	"variants": {
+		"facing=north": { "model": "skyfield:block/network_server" },
+		"facing=east": { "model": "skyfield:block/network_server", "y": 90 },
+		"facing=south": { "model": "skyfield:block/network_server", "y": 180 },
+		"facing=west": { "model": "skyfield:block/network_server", "y": 270 }
+	}
+}

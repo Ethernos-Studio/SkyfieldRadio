@@ -74,5 +74,7 @@
 	"block.skyfield.a_gp_070": "A-GP-070 Full-Size Ground Plane",
 	"block.skyfield.a_lv_070": "A-LV-070 Loaded Short Vertical",
 	"block.skyfield.a_ef_100": "A-EF-100 End-Fed Long Wire",
-	"block.skyfield.a_iv_070": "A-IV-070 Free-standing Inverted-V"
+	"block.skyfield.a_iv_070": "A-IV-070 Free-standing Inverted-V",
+	"block.skyfield.network_server": "Skyfield™ NS-2832 Network Server",
+	"item.skyfield.rtl2832u_sdr": "RTL2832U-R820T SDR Module"
 }

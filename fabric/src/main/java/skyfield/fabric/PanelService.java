@@ -293,6 +293,10 @@ final class PanelService {
 			BeaconPanelService.handle(player, beacon, action);
 			return;
 		}
+		if (level.getBlockEntity(pos) instanceof NetworkServerBlockEntity ns) {
+			NetworkServerPanelService.handle(player, ns, action);
+			return;
+		}
 		if (!(level.getBlockEntity(pos) instanceof TransceiverBlockEntity station)) {
 			return;
 		}

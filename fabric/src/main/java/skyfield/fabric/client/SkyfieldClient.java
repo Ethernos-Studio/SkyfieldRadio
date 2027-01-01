@@ -37,6 +37,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.ADVANCED_POWER_ADAPTER_ENTITY, PowerLinkRenderer::new);
 		BlockEntityRendererRegistry.register(SkyfieldMod.POWER_HUB_ENTITY, PowerLinkRenderer::new);
+		BlockEntityRendererRegistry.register(SkyfieldMod.NETWORK_SERVER_ENTITY, NetworkServerRenderer::new);
 		ClientPlayNetworking.registerGlobalReceiver(SkyfieldPackets.OpenPanel.TYPE, (payload, context) -> {
 			JsonObject data;
 			try {
@@ -60,6 +61,7 @@ public final class SkyfieldClient implements ClientModInitializer {
 			boolean cwBeacon = data.has("kind") && "cw_beacon".equals(data.get("kind").getAsString());
 			boolean ivAngle = data.has("kind") && "iv_angle".equals(data.get("kind").getAsString());
 			boolean gpDroop = data.has("kind") && "gp_droop".equals(data.get("kind").getAsString());
+			boolean networkServer = data.has("kind") && "network_server".equals(data.get("kind").getAsString());
 			boolean f111Lcd = data.has("ui") && "f111_lcd".equals(data.get("ui").getAsString());
 			if ("open".equals(op)) {
 				if (adapter) {
@@ -102,6 +104,9 @@ public final class SkyfieldClient implements ClientModInitializer {
 				} else if (gpDroop) {
 					RadioAudio.stop();
 					client.gui.setScreen(new GpAngleScreen(data));
+				} else if (networkServer) {
+					RadioAudio.stop();
+					client.gui.setScreen(new NetworkServerScreen(data));
 				} else {
 					QuickPtt.setActivePos(data.has("pos") ? data.get("pos").getAsLong() : 0L);
 					RadioAudio.start();
@@ -128,6 +133,8 @@ public final class SkyfieldClient implements ClientModInitializer {
 			} else if ("update".equals(op) && ivAngle && client.gui.screen() instanceof IvAngleScreen screen) {
 				screen.update(data);
 			} else if ("update".equals(op) && gpDroop && client.gui.screen() instanceof GpAngleScreen screen) {
+				screen.update(data);
+			} else if ("update".equals(op) && networkServer && client.gui.screen() instanceof NetworkServerScreen screen) {
 				screen.update(data);
 			} else if ("update".equals(op) && f111Lcd && client.gui.screen() instanceof F111Screen screen) {
 				screen.update(data);

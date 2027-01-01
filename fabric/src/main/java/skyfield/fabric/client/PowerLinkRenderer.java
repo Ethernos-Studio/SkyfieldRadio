@@ -56,7 +56,8 @@ final class PowerLinkRenderer implements BlockEntityRenderer<PowerAdapterBlockEn
 		nodes.submitCustomGeometry(pose, RenderTypes.debugQuads(), (matrix, vertices) -> {
 			for (PowerAdapterBlockEntity.PowerLink link : state.links) {
 				BlockPos target = link.target();
-				if (minecraft.level == null || !(minecraft.level.getBlockEntity(target) instanceof TransceiverBlockEntity)) {
+				if (minecraft.level == null || !(minecraft.level.getBlockEntity(target) instanceof TransceiverBlockEntity)
+						&& !(minecraft.level.getBlockEntity(target) instanceof skyfield.fabric.NetworkServerBlockEntity)) {
 					continue;
 				}
 				Vec3 start = new Vec3(0.5, 0.5, 0.5);

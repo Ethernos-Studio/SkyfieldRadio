@@ -661,7 +661,7 @@ public final class TransceiverBlockEntity extends BlockEntity {
 		return resolveAntenna(this.level, this.isDuplex() ? this.rxAntennaPos : this.antennaPos);
 	}
 
-	private static AntennaEndpoint resolveAntenna(Level level, BlockPos endpoint) {
+	static AntennaEndpoint resolveAntenna(Level level, BlockPos endpoint) {
 		if (level == null || endpoint == null || !level.hasChunkAt(endpoint)) return null;
 		if (level.getBlockEntity(endpoint) instanceof At100BlockEntity atu) return atu.antenna() == null ? null : atu;
 		if (level.getBlockEntity(endpoint) instanceof AntennaEndpoint antenna) return antenna;

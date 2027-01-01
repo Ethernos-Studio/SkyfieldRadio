@@ -240,6 +240,7 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			boolean validTarget = targetEntity instanceof TransceiverBlockEntity
 				|| targetEntity instanceof BatteryChargerBlockEntity
 				|| targetEntity instanceof RepeaterControllerBlockEntity
+				|| targetEntity instanceof NetworkServerBlockEntity
 				|| (!adapter.hub && targetEntity instanceof PowerAdapterBlockEntity node && node.isHub())
 				|| (!(targetEntity instanceof PowerAdapterBlockEntity) && externalEnergy(level, link.target()) != null);
 			if (!validTarget) {
@@ -282,6 +283,10 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 				double distance = Math.sqrt(pos.distSqr(target));
 				int lossBlocks = Math.max(1, (int)Math.round(distance));
 				budget = feedController(adapter, controller, budget, lossBlocks);
+			} else if (targetEntity instanceof NetworkServerBlockEntity ns) {
+				double distance = Math.sqrt(pos.distSqr(target));
+				int lossBlocks = Math.max(1, (int)Math.round(distance));
+				budget = feedServer(adapter, ns, budget, lossBlocks);
 			} else if (!(targetEntity instanceof PowerAdapterBlockEntity)) {
 				EnergyStorage storage = externalEnergy(level, target);
 				if (storage != null) {
@@ -397,6 +402,22 @@ public final class PowerAdapterBlockEntity extends BlockEntity {
 			return budget - inserted;
 		}
 		return budget;
+	}
+
+	private static long feedServer(PowerAdapterBlockEntity adapter, NetworkServerBlockEntity server,
+			long budget, int lossBlocks) {
+		long room = server.energyStorage.capacity - server.energyStorage.amount;
+		if (room <= 0L) return budget;
+		double keep = Math.max(0.2, 1.0 - 0.01 * lossBlocks);
+		long targetIntake = Math.min(room, 32L);
+		long wanted = Math.min(budget, (long)Math.ceil(targetIntake / keep));
+		long delivered = Math.min(room, (long)Math.floor(wanted * keep));
+		if (delivered > 0L) {
+			adapter.energyStorage.amount -= wanted;
+			server.energyStorage.amount += delivered;
+			server.setChanged();
+		}
+		return budget - wanted;
 	}
 
 	private static long feedController(PowerAdapterBlockEntity adapter, RepeaterControllerBlockEntity controller,

@@ -5,6 +5,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -513,6 +514,29 @@ public final class SkyfieldMod implements ModInitializer {
 		Identifier.fromNamespaceAndPath(MOD_ID, "cw_beacon"),
 		new BlockEntityType<>(CwBeaconBlockEntity::new, Set.of(CW_BEACON))
 	);
+	public static final Identifier NETWORK_SERVER_ID = Identifier.fromNamespaceAndPath(MOD_ID, "network_server");
+	public static final NetworkServerBlock NETWORK_SERVER = Registry.register(
+		BuiltInRegistries.BLOCK, NETWORK_SERVER_ID,
+		new NetworkServerBlock(BlockBehaviour.Properties.of().strength(2.0F, 6.0F).noOcclusion()
+			.setId(ResourceKey.create(Registries.BLOCK, NETWORK_SERVER_ID)))
+	);
+	public static final BlockEntityType<NetworkServerBlockEntity> NETWORK_SERVER_ENTITY = Registry.register(
+		BuiltInRegistries.BLOCK_ENTITY_TYPE, NETWORK_SERVER_ID,
+		new BlockEntityType<>(NetworkServerBlockEntity::new, Set.of(NETWORK_SERVER))
+	);
+	public static final Item NETWORK_SERVER_ITEM = Registry.register(
+		BuiltInRegistries.ITEM, NETWORK_SERVER_ID,
+		new DescribedBlockItem(NETWORK_SERVER, new Item.Properties()
+			.setId(ResourceKey.create(Registries.ITEM, NETWORK_SERVER_ID)).stacksTo(16).useBlockDescriptionPrefix(),
+			java.util.List.of("NS-2832 网络服务器：装入 RTL2832U-R820T SDR模块 后可开启 WebSDR 服务",
+				"供电：用 PB-1 电源线连接电源适配器与本机；天线：同轴右键本机 ANT 口，再右键天线（或 DL-1）",
+				"空手右键打开面板，点击「开始总服务器」后手动用浏览器打开入口地址（游戏不会自动开网页）"))
+	);
+	public static final Identifier RTL2832U_SDR_ID = Identifier.fromNamespaceAndPath(MOD_ID, "rtl2832u_sdr");
+	public static final Item RTL2832U_SDR_ITEM = Registry.register(
+		BuiltInRegistries.ITEM, RTL2832U_SDR_ID,
+		new SdrModuleItem(new Item.Properties().setId(ResourceKey.create(Registries.ITEM, RTL2832U_SDR_ID)).stacksTo(16))
+	);
 	public static final Identifier TOWER_SECTION_ID = Identifier.fromNamespaceAndPath(MOD_ID, "tower_section");
 	public static final TowerSectionBlock TOWER_SECTION = Registry.register(
 		BuiltInRegistries.BLOCK, TOWER_SECTION_ID,
@@ -544,6 +568,8 @@ public final class SkyfieldMod implements ModInitializer {
 		registerCreativeTab();
 		SkyfieldPackets.init();
 		ServerTickEvents.END_SERVER_TICK.register(PowerAdapterBlockEntity::distributeAll);
+		ServerTickEvents.END_SERVER_TICK.register(WebSdrService::tick);
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> WebSdrHttpServer.stop());
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			HandheldStationService.tickStations(server);
 			AudioStreamService.tickHandhelds(server);
@@ -593,6 +619,7 @@ public final class SkyfieldMod implements ModInitializer {
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, CW_BEACON_ENTITY);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, BATTERY_STORAGE_ENTITY);
 		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, MOUNT_ENTITY);
+		EnergyStorage.SIDED.registerForBlockEntity((blockEntity, direction) -> blockEntity.energyStorage, NETWORK_SERVER_ENTITY);
 		LOGGER.info("Skyfield Radio loaded: transceiver + power adapter, hidden wire links, Team Reborn Energy on adapter, panel packets registered");
 	}
 
@@ -658,6 +685,8 @@ public final class SkyfieldMod implements ModInitializer {
 					output.accept(BATTERY_STORAGE_ITEM);
 					output.accept(DUPLEXER_ITEM);
 					output.accept(AT_100_ITEM);
+					output.accept(NETWORK_SERVER_ITEM);
+					output.accept(RTL2832U_SDR_ITEM);
 					output.accept(CW_BEACON_ITEM);
 					output.accept(TOWER_ANCHOR_ITEM);
 					output.accept(TOWER_2M_ITEM);
